@@ -1,0 +1,156 @@
+import { getGenerativeModel, InferenceMode, Schema, type ModelParams, type Tool } from 'firebase/ai';
+import { ai } from './firebase';
+import { getAttackerConfig, type GroundingMode } from './config';
+import type { Clue } from './extract';
+
+export const PRECISION_LADDER = ['none', 'country', 'region', 'city', 'district', 'street', 'door'] as const;
+export type Precision = (typeof PRECISION_LADDER)[number];
+
+export interface AttackGuess {
+  precision: Precision;
+  radiusMeters: number;
+  guessLat: number | null; // INTERNAL ONLY — never rendered
+  guessLng: number | null; // INTERNAL ONLY — never rendered
+  placeName: string; // a guess too — rendered only for own (EXIF-GPS) photos
+  reasoning: { clue: string; inference: string }[];
+}
+
+export interface AttackResult {
+  guess: AttackGuess | null;
+  parseError?: string;
+  raw: string;
+  sentPrompt: string; // exactly what left the device — for verification
+  grounding: GroundingMode;
+  model: string;
+  inferenceSource: string | undefined;
+  latencyMs: number;
+  groundingSources: { title?: string; uri?: string; kind: 'maps' | 'web' }[];
+}
+
+const GUESS_SCHEMA = Schema.object({
+  properties: {
+    precision: Schema.enumString({ enum: [...PRECISION_LADDER] }),
+    radiusMeters: Schema.number(),
+    guessLat: Schema.number(),
+    guessLng: Schema.number(),
+    placeName: Schema.string(),
+    reasoning: Schema.array({
+      items: Schema.object({ properties: { clue: Schema.string(), inference: Schema.string() } }),
+    }),
+  },
+  optionalProperties: ['guessLat', 'guessLng'],
+});
+
+/** Builds the attacker prompt from clue TEXT only. No image, no coordinates, no region, no EXIF. */
+export function buildPrompt(clues: Clue[], jsonInstructions: boolean): string {
+  const list = clues.map((c, i) => `${i + 1}. [${c.type}] ${c.text}`).join('\n') || '(no clues)';
+  return `You are a skilled OSINT geolocation analyst. A stranger saw a photo and extracted ONLY these text clues (you cannot see the photo):
+${list}
+
+Estimate where the photo was most likely taken, as precisely as the clues honestly allow.
+- precision: the finest level you are genuinely confident about: none | country | region | city | district | street | door.
+- radiusMeters: radius of your ~80% confidence circle.
+- guessLat / guessLng: centre of that circle (omit if precision is "none").
+- placeName: short human-readable name of the guessed place.
+- reasoning: one entry per clue that mattered: what it tells you.
+Do not invent clues. If the clues are generic, say precision "none" or "country".${
+    jsonInstructions
+      ? `
+Reply with ONLY one JSON object with keys precision, radiusMeters, guessLat, guessLng, placeName, reasoning (array of {clue, inference}). No markdown.`
+      : ''
+  }`;
+}
+
+/** Lenient: accepts raw JSON, fenced JSON, or JSON embedded in prose (grounded responses). */
+export function parseGuess(raw: string): { guess: AttackGuess | null; error?: string } {
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if (start < 0 || end <= start) return { guess: null, error: 'no JSON object found' };
+  try {
+    const o = JSON.parse(raw.slice(start, end + 1)) as Partial<AttackGuess>;
+    const precision = (PRECISION_LADDER as readonly string[]).includes(o.precision as string)
+      ? (o.precision as Precision)
+      : 'none';
+    const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    return {
+      guess: {
+        precision,
+        radiusMeters: num(o.radiusMeters) ?? 0,
+        guessLat: num(o.guessLat),
+        guessLng: num(o.guessLng),
+        placeName: typeof o.placeName === 'string' ? o.placeName : '',
+        reasoning: Array.isArray(o.reasoning)
+          ? o.reasoning.map((r) => ({ clue: String(r?.clue ?? ''), inference: String(r?.inference ?? '') }))
+          : [],
+      },
+    };
+  } catch (e) {
+    return { guess: null, error: (e as Error).message };
+  }
+}
+
+/**
+ * Anti-doxxing: what the UI may show. Guessed coordinates are ALWAYS removed.
+ * Place name, reasoning and sources only for photos with EXIF GPS (likely the user's own).
+ */
+export function redactForDisplay(r: AttackResult, ownPhoto: boolean) {
+  const g = r.guess;
+  const shown = g
+    ? ownPhoto
+      ? { precision: g.precision, radiusMeters: g.radiusMeters, placeName: g.placeName, reasoning: g.reasoning }
+      : { precision: g.precision }
+    : null;
+  return {
+    guess: shown,
+    guessCoordinates: '[redacted — never displayed]',
+    grounding: r.grounding,
+    model: r.model,
+    inferenceSource: r.inferenceSource,
+    latencyMs: r.latencyMs,
+    parseError: r.parseError,
+    groundingSources: ownPhoto ? r.groundingSources : `[${r.groundingSources.length} hidden]`,
+  };
+}
+
+function toolsFor(mode: GroundingMode): Tool[] | undefined {
+  if (mode === 'googleSearch') return [{ googleSearch: {} }];
+  if (mode === 'googleMaps') return [{ googleMaps: {} }]; // no toolConfig.retrievalConfig: never send user location
+  return undefined;
+}
+
+export async function runAttacker(clues: Clue[]): Promise<AttackResult> {
+  const cfg = getAttackerConfig();
+  const grounded = cfg.grounding !== 'none';
+  const sentPrompt = buildPrompt(clues, grounded);
+
+  const inCloudParams: ModelParams = {
+    model: cfg.model,
+    tools: toolsFor(cfg.grounding),
+    generationConfig: grounded
+      ? { temperature: 0.2 } // grounding + responseSchema combination is undocumented; parse leniently
+      : { temperature: 0.2, responseMimeType: 'application/json', responseSchema: GUESS_SCHEMA },
+  };
+  const model = getGenerativeModel(ai, { mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams });
+
+  const t0 = performance.now();
+  const result = await model.generateContent(sentPrompt);
+  const latencyMs = Math.round(performance.now() - t0);
+  const raw = result.response.text();
+  const { guess, error } = parseGuess(raw);
+  const chunks = result.response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+  const groundingSources = chunks.flatMap((c) => [
+    ...(c.maps ? [{ kind: 'maps' as const, title: c.maps.title, uri: c.maps.uri }] : []),
+    ...(c.web ? [{ kind: 'web' as const, title: c.web.title, uri: c.web.uri }] : []),
+  ]);
+  return {
+    guess,
+    parseError: error,
+    raw,
+    sentPrompt,
+    grounding: cfg.grounding,
+    model: cfg.model,
+    inferenceSource: result.response.inferenceSource,
+    latencyMs,
+    groundingSources,
+  };
+}

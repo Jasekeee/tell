@@ -1,0 +1,72 @@
+# Tell
+
+Entry for Google's #BuildHybridAI 2026 hackathon (Firebase AI Logic hybrid inference).
+Deadline: **Nov 30, 2026, 2:00 PM PT**. The owner is not a developer: explain decisions in plain
+language and ask before anything irreversible (billing, deletions, pushes, publishing).
+
+## Product
+Before you post a photo, Tell shows how close a stranger could get to where it was taken, and helps
+you fix it. The photo never leaves the device.
+
+## Core loop
+1. User picks a photo. An **on-device** model extracts location clues from pixels as structured JSON:
+   house number, street sign, school crest, shop sign, landmark, plate, architecture, vegetation,
+   window view. Each clue has a grid region. The photo is never uploaded.
+2. Only the clue **text** goes to the **cloud** (Gemini via Firebase AI Logic, optionally grounded).
+   The cloud plays the "attacker" and returns a precision level (country/city/district/street/door),
+   a radius, and reasoning per clue. It never receives the photo or the user's coordinates.
+3. The device compares the guess with the real EXIF GPS locally (haversine). The cloud never learns
+   how right it was.
+4. Fix: blur the riskiest regions, re-extract, re-attack, and show the precision drop.
+
+## Non-negotiable rules
+- All AI inference goes through **Firebase AI Logic only**. No other model APIs.
+- Clue extraction uses **`InferenceMode.ONLY_ON_DEVICE`**. Never use `PREFER_ON_DEVICE` for anything
+  that touches pixels, because it silently falls back to the cloud. If no local model is available,
+  refuse honestly: "We won't upload your photo."
+- Defence in depth: discard any extraction result whose `inferenceSource !== "on_device"`.
+- Anti-doxxing: never display the attacker's guessed coordinates. Show meters/map/place names/reasoning
+  ONLY when the photo has EXIF GPS (likely the user's own photo). Otherwise show only the precision
+  ladder.
+- The attacker prompt contains clue type + text only: no image, no region, no EXIF, no
+  `toolConfig.retrievalConfig.latLng`.
+- No secrets in git. Firebase config, the reCAPTCHA key and the App Check debug token live in
+  `.env.local` (gitignored). `results/` and `photos/` are gitignored because they hold private test data.
+- English UI.
+
+## Architecture (spike, Vite + React + TS, firebase@13.4.0)
+- `src/firebase.ts`: app init from env, App Check (reCAPTCHA Enterprise; debug token in DEV only),
+  `getAI(GoogleAIBackend, useLimitedUseAppCheckTokens: true)`
+- `src/extract.ts`: on-device clue extraction (ONLY_ON_DEVICE, JSON Schema via
+  `onDeviceParams.promptOptions.responseConstraint`), full image vs 2x2 tiles, latency, source guard
+- `src/image.ts`: local decode → JPEG (Nano accepts only JPEG/PNG inline data), ≤1024px, 2x2 tiles
+  cut from the original resolution
+- `src/attack.ts`: cloud attacker (ONLY_IN_CLOUD), grounding switch, lenient JSON parse,
+  `redactForDisplay`
+- `src/config.ts`: `getAttackerConfig()` holds the model and grounding mode
+  (`none | googleSearch | googleMaps`). It is the single place to move these to Remote Config later.
+- `src/netwatch.ts`: dev counter of outgoing requests during extraction (privacy proof, must be 0)
+- `src/geo.ts`: haversine. `src/exif.ts`: exifr GPS. `src/results.ts`: results table export.
+- Tests: `npm test` (vitest). Build: `npm run build`. Dev: `npm run dev` → http://localhost:5173
+
+## Verified API facts (from docs + SDK .d.ts, Nov 23, 2026; re-verify before relying on them)
+- `InferenceMode`: `PREFER_ON_DEVICE | ONLY_ON_DEVICE | PREFER_IN_CLOUD | ONLY_IN_CLOUD`.
+  `result.response.inferenceSource` is `"on_device" | "in_cloud"`.
+- `ONLY_ON_DEVICE` throws `API_NOT_ENABLED` / `UNSUPPORTED` when Nano is unavailable, and waits if it is
+  downloading. `model.initializeDeviceModel(cb)` needs a user gesture.
+- On-device limits: JPEG/PNG inline only, single-turn, ~9,216 tokens, no tools/grounding.
+  Chrome desktop 139+ with `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`.
+- Maps grounding: `tools: [{ googleMaps: {} }]`, response
+  `groundingMetadata.groundingChunks[].maps.{uri,title,placeId}`. Display rules: sources right after
+  the answer, viewable in one interaction, unmodified "Google Maps" attribution (`translate="no"`).
+- Pricing: Gemini 3+ plain tokens are free on the free tier. **Search and Maps grounding are NOT
+  available on the free tier.** The paid tier gets 5,000 free grounded requests/month, then $14/1,000.
+- App Check for AI Logic was auto-enforced on Nov 2, 2026.
+- Cloud model: `gemini-4-hydrogen` (stable, no billing required, supports Maps grounding).
+
+## Project state
+- Firebase project `tell-hybrid` (Spark). Web app "Tell Web" is registered. AI Logic uses the Gemini
+  Developer API.
+- Plan: enable billing around Nov 27, then set `VITE_ATTACKER_GROUNDING=googleMaps`.
+- Open question: the Maps display rules require showing sources, which may conflict with anti-doxxing
+  for non-GPS photos. Decide before enabling Maps.

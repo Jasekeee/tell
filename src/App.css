@@ -1,0 +1,22 @@
+main { max-width: 1100px; margin: 0 auto; padding: 24px; font: 14px/1.5 system-ui, sans-serif; color: #1f1f1f; }
+h1 { margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 0 0 8px; }
+h3 { font-size: 14px; margin: 0 0 6px; }
+section { border-top: 1px solid #ddd; padding: 14px 0; }
+.muted { color: #5e5e5e; }
+.row { display: flex; gap: 16px; align-items: flex-start; margin-top: 10px; }
+.preview { max-width: 280px; max-height: 220px; border-radius: 6px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+.card { border: 1px solid #ddd; border-radius: 8px; padding: 10px; overflow: auto; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+td { border-bottom: 1px solid #eee; padding: 3px 6px; vertical-align: top; }
+tr.ok { background: #e8f5e9; }
+tr.bad { background: #fdecea; }
+pre { background: #f6f6f6; padding: 8px; border-radius: 6px; white-space: pre-wrap; word-break: break-word; font-size: 12px; }
+.kpis { display: flex; gap: 20px; flex-wrap: wrap; margin: 10px 0; }
+.good { color: #1b7f3b; }
+.bad { color: #b3261e; }
+.busy { color: #0b57d0; font-weight: 600; }
+.block { display: block; margin-top: 8px; }
+.sources a { margin-right: 12px; }
+button { margin: 2px; }
