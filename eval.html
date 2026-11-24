@@ -2,10 +2,29 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Tell — eval harness (dev only)</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Tell — evaluation (dev only)</title>
+    <style>
+      body { font: 15px/1.5 system-ui, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; color: #1f1f1f; }
+      button { font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+      button#run { background: #0b57d0; color: #fff; border-color: #0b57d0; }
+      button:disabled { opacity: .5; cursor: default; }
+      pre { background: #f6f6f6; padding: 12px; border-radius: 8px; height: 420px; overflow: auto; font-size: 12px; white-space: pre-wrap; }
+      .muted { color: #5e5e5e; }
+    </style>
   </head>
   <body>
-    <p>Tell eval harness. Driven by <code>scripts/eval.mjs</code>.</p>
+    <h1>Tell — evaluation</h1>
+    <p class="muted">Runs the real pipeline on 29 public Wikimedia Commons photos: on-device extraction (full + 2×2 tiles),
+      cloud attacker on clue text, and an eval-only cloud grader. Takes ~25–35 min (free-tier rate limits). Keep this tab open.</p>
+    <p id="status">Checking Gemini Nano…</p>
+    <p>
+      <button id="prepare">Prepare Gemini Nano</button>
+      <button id="run">Run evaluation</button>
+      <label><input type="checkbox" id="force" /> re-run finished photos</label>
+      <label>only: <input id="only" placeholder="e01,e02" size="10" /></label>
+    </p>
+    <pre id="log"></pre>
     <script type="module" src="/src/eval/main.ts"></script>
   </body>
 </html>
