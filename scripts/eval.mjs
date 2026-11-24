@@ -111,10 +111,15 @@ for (const item of todo) {
         netwatchLocal: run.localFetches.length,
         cdpNetwork: spied,
         textMatch: matchVisibleText(item.visibleText ?? [], run.clues),
+        keyMatch: matchVisibleText(item.keyText ?? [], run.clues),
       };
     }
     const merged = await page.evaluate(([a, b]) => window.tellEval.merge(a, b), [out.full.clues, out.tiles.clues]);
-    out.merged = { clues: merged, textMatch: matchVisibleText(item.visibleText ?? [], merged) };
+    out.merged = {
+      clues: merged,
+      textMatch: matchVisibleText(item.visibleText ?? [], merged),
+      keyMatch: matchVisibleText(item.keyText ?? [], merged),
+    };
 
     for (const [key, clues] of [['attackFull', out.full.clues], ['attackMerged', merged]]) {
       const a = await withRetry(ATTACKER.model, () =>

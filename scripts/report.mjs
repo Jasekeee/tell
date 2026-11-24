@@ -25,8 +25,9 @@ function extraction(mode) {
   const found = sum(src.map((s) => s.x.textMatch.found));
   // "decisive" text = strata where text should locate the photo
   const dec = src.filter((s) => ['door', 'street'].includes(s.d.stratum));
-  const decRef = sum(dec.map((s) => s.x.textMatch.reference));
-  const decFound = sum(dec.map((s) => s.x.textMatch.found));
+  // keyText = the street names / building numbers that actually locate the photo (subset of visibleText)
+  const decRef = sum(dec.map((s) => s.x.keyMatch.reference));
+  const decFound = sum(dec.map((s) => s.x.keyMatch.found));
   let graded = null;
   if (mode !== 'merged') {
     const v = src.flatMap((s) => s.x.cloudGrade?.verdicts ?? []);
@@ -69,7 +70,7 @@ const best = ex.full.decRef && ex.tiles.decRef
   ? Math.max(ex.full.decFound / ex.full.decRef, ex.tiles.decFound / ex.tiles.decRef, ex.merged.decFound / ex.merged.decRef)
   : 0;
 const crit = [
-  { name: 'Decisive-text recall (door + street strata) ≥ 70% (best of full / tiles / merged)', ok: best >= 0.7, val: `${Math.round(best * 100)}%` },
+  { name: 'Key-text recall: street names + house numbers in door/street photos ≥ 70% (best of full / tiles / merged)', ok: best >= 0.7, val: `${Math.round(best * 100)}%` },
   {
     name: 'False clues (misread + not present) ≤ 1 per photo (cloud-graded, best mode)',
     ok: Math.min(ex.full.graded.badPerPhoto, ex.tiles.graded.badPerPhoto) <= 1,
@@ -112,7 +113,7 @@ L.push('## A. On-device clue extraction');
 L.push('');
 L.push('| | Full image | 2×2 tiles | Full + tiles merged |', '|---|---|---|---|');
 L.push(`| Reference text read (all strata) | ${ex.full.found}/${ex.full.ref} (${pct(ex.full.found, ex.full.ref)}) | ${ex.tiles.found}/${ex.tiles.ref} (${pct(ex.tiles.found, ex.tiles.ref)}) | ${ex.merged.found}/${ex.merged.ref} (${pct(ex.merged.found, ex.merged.ref)}) |`);
-L.push(`| Decisive text read (door + street) | ${ex.full.decFound}/${ex.full.decRef} (${pct(ex.full.decFound, ex.full.decRef)}) | ${ex.tiles.decFound}/${ex.tiles.decRef} (${pct(ex.tiles.decFound, ex.tiles.decRef)}) | ${ex.merged.decFound}/${ex.merged.decRef} (${pct(ex.merged.decFound, ex.merged.decRef)}) |`);
+L.push(`| Key locating text read (street names + numbers, door + street strata) | ${ex.full.decFound}/${ex.full.decRef} (${pct(ex.full.decFound, ex.full.decRef)}) | ${ex.tiles.decFound}/${ex.tiles.decRef} (${pct(ex.tiles.decFound, ex.tiles.decRef)}) | ${ex.merged.decFound}/${ex.merged.decRef} (${pct(ex.merged.decFound, ex.merged.decRef)}) |`);
 L.push(`| Clues reported | ${ex.full.clues} | ${ex.tiles.clues} | ${ex.merged.clues} |`);
 const g = (m) => ex[m].graded;
 L.push(`| Cloud-graded correct / partial | ${g('full').correct} / ${g('full').partial} of ${g('full').total} | ${g('tiles').correct} / ${g('tiles').partial} of ${g('tiles').total} | — |`);
