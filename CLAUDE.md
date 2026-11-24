@@ -54,6 +54,22 @@ you fix it. The photo never leaves the device.
 - `src/geo.ts`: haversine. `src/exif.ts`: exifr GPS. `src/results.ts`: results table export.
 - Tests: `npm test` (vitest). Build: `npm run build`. Dev: `npm run dev` → http://localhost:5173
 
+## Automated evaluation (Phase 0)
+- `npm run eval:chrome` starts a SEPARATE Chrome 158 with its own profile (`~/.tell-eval-chrome`), the
+  Nano flags pre-set in its `Local State`, and CDP on :9333. The user's own Chrome is never touched.
+  The first run downloads Gemini Nano into that profile (~1.5 h). Status:
+  `LanguageModel.availability()` on the page.
+- Don't let Playwright launch Chrome. Its default args (`--disable-component-update`, a
+  `--disable-features` list) block the model download. Always attach with `connectOverCDP`.
+- `chrome://on-device-internals` needs debug pages enabled first (button on `chrome://chrome-urls`).
+- `npm run dev`, then `npm run eval` (resumable, `--only e01,e02`, `--force`), then `npm run report`.
+  This writes `results/REPORT.md`.
+- The eval dataset is `eval/dataset.json`: public Wikimedia Commons photos with camera coordinates and
+  human-read `visibleText`. The photos themselves are gitignored; re-fetch them with
+  `node scripts/fetch-eval-photos.mjs`.
+- The cloud grader (`src/eval/main.ts`) sends PUBLIC eval photos to Gemini. It exists in the eval only
+  and must never be imported by the product.
+
 ## Verified API facts (from docs + SDK .d.ts, Nov 23, 2026; re-verify before relying on them)
 - `InferenceMode`: `PREFER_ON_DEVICE | ONLY_ON_DEVICE | PREFER_IN_CLOUD | ONLY_IN_CLOUD`.
   `result.response.inferenceSource` is `"on_device" | "in_cloud"`.

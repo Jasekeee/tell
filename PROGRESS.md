@@ -24,10 +24,15 @@ Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`
   - The "garbage clue" was that same `data:` URL printed by the counter.
   - Added the manual ground-truth field, which is DEV-only.
 
+- Nov 24: eval automation works. Chrome 158 runs with a dedicated profile, and Playwright attaches
+  over CDP (see CLAUDE.md). The broker reports all criteria true, and Nano is downloading (~1%/min).
+- Nov 24: harness committed (eba4bf4): runner, text matcher (19 tests), eval-only cloud grader, and the
+  report generator with pre-registered criteria.
+
 ## Next
-- Automate Nano-enabled Chrome for eval (dedicated profile, Playwright, system Chrome)
-- Eval dataset: 25–30 public Wikimedia Commons photos with camera coordinates
-- Eval harness and cloud grader (eval only), then results/REPORT.md
+- Wait for the Nano download in the eval profile and for the dataset agent to produce `eval/dataset.json`.
+- Smoke-test `npm run eval -- --limit 2`, then run the full eval, then `npm run report`, then write the verdict.
+- iOS docs research agent running in parallel (Phase 3 prep).
 
 ## Blockers
 - (none)
