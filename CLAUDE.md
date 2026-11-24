@@ -28,6 +28,8 @@ you fix it. The photo never leaves the device.
 - Anti-doxxing: never display the attacker's guessed coordinates. Show meters/map/place names/reasoning
   ONLY when the photo has EXIF GPS (likely the user's own photo). Otherwise show only the precision
   ladder.
+- The "Manual ground truth (lat, lng)" field is a DEV-ONLY test aid and must never ship. If anyone can
+  type coordinates and see the distance, they can probe for the attacker's hidden guess.
 - The attacker prompt contains clue type + text only: no image, no region, no EXIF, no
   `toolConfig.retrievalConfig.latLng`.
 - No secrets in git. Firebase config, the reCAPTCHA key and the App Check debug token live in
@@ -45,7 +47,10 @@ you fix it. The photo never leaves the device.
   `redactForDisplay`
 - `src/config.ts`: `getAttackerConfig()` holds the model and grounding mode
   (`none | googleSearch | googleMaps`). It is the single place to move these to Remote Config later.
-- `src/netwatch.ts`: dev counter of outgoing requests during extraction (privacy proof, must be 0)
+- `src/netwatch.ts`: records requests during extraction. Network requests (http/ws to another origin)
+  must be 0. `data:`/`blob:` fetches are listed as "in-browser only": the Firebase SDK itself calls
+  `fetch("data:image/jpeg;base64,…")` to turn the photo into an ImageBitmap for Chrome. On Nov 24 we
+  confirmed a data: fetch still works with the browser forced offline, while https fails.
 - `src/geo.ts`: haversine. `src/exif.ts`: exifr GPS. `src/results.ts`: results table export.
 - Tests: `npm test` (vitest). Build: `npm run build`. Dev: `npm run dev` → http://localhost:5173
 
@@ -55,7 +60,9 @@ you fix it. The photo never leaves the device.
 - `ONLY_ON_DEVICE` throws `API_NOT_ENABLED` / `UNSUPPORTED` when Nano is unavailable, and waits if it is
   downloading. `model.initializeDeviceModel(cb)` needs a user gesture.
 - On-device limits: JPEG/PNG inline only, single-turn, ~9,216 tokens, no tools/grounding.
-  Chrome desktop 139+ with `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`.
+  Chrome desktop 139+ with `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` AND
+  `chrome://settings/system` → "On-device AI" turned on. The docs omit the second; it was required on
+  Chrome 158, Nov 24.
 - Maps grounding: `tools: [{ googleMaps: {} }]`, response
   `groundingMetadata.groundingChunks[].maps.{uri,title,placeId}`. Display rules: sources right after
   the answer, viewable in one interaction, unmodified "Google Maps" attribution (`translate="no"`).
@@ -63,6 +70,10 @@ you fix it. The photo never leaves the device.
   available on the free tier.** The paid tier gets 5,000 free grounded requests/month, then $14/1,000.
 - App Check for AI Logic was auto-enforced on Nov 2, 2026.
 - Cloud model: `gemini-4-hydrogen` (stable, no billing required, supports Maps grounding).
+- Free tier limit: **5 generateContent requests/minute per model** (observed 429, Nov 23).
+- Attacker thinking: `thinkingConfig.thinkingLevel` (`MINIMAL|LOW|MEDIUM|HIGH`). Default model
+  thinking took 71 s on ambiguous clues versus 9.8 s on LOW with the same answer, so LOW is the default.
+  Clear clues (221B Baker St) gave door-level answers 8–13 m off in 6–9 s on hydrogen/3.8-flash/3.5-flash-lite.
 
 ## Project state
 - Firebase project `tell-hybrid` (Spark). Web app "Tell Web" is registered. AI Logic uses the Gemini

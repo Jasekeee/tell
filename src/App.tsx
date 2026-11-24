@@ -3,8 +3,8 @@ import { appCheckReady } from './firebase';
 import { readGps, type Gps } from './exif';
 import { extract, prepareOnDevice, mergeClues, type ExtractionRun, type Clue } from './extract';
 import { runAttacker, redactForDisplay, type AttackResult } from './attack';
-import { GROUNDING_MODES, getAttackerConfig, setAttackerOverride, type GroundingMode } from './config';
-import { haversineMeters } from './geo';
+import { GROUNDING_MODES, THINKING_SETTINGS, getAttackerConfig, setAttackerOverride, type GroundingMode, type ThinkingSetting } from './config';
+import { haversineMeters, parseLatLng } from './geo';
 import { buildMarkdownTable, type ResultRow } from './results';
 import './App.css';
 
@@ -17,6 +17,7 @@ export default function App() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string>('');
   const [gps, setGps] = useState<Gps | null>(null);
+  const [manualTruth, setManualTruth] = useState('');
   const [runs, setRuns] = useState<Partial<Record<Mode, ExtractionRun>>>({});
   const [verdicts, setVerdicts] = useState<Record<Mode, Record<string, Verdict>>>({ full: {}, tiles: {} });
   const [missed, setMissed] = useState('');
@@ -25,17 +26,23 @@ export default function App() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [grounding, setGrounding] = useState<GroundingMode>(getAttackerConfig().grounding);
+  const [thinking, setThinking] = useState<ThinkingSetting>(getAttackerConfig().thinking);
   const [results, setResults] = useState<ResultRow[]>(() => JSON.parse(localStorage.getItem('tell-results') ?? '[]'));
 
   useEffect(() => localStorage.setItem('tell-results', JSON.stringify(results)), [results]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  const ownPhoto = gps !== null;
+  // Manual ground truth is a DEV-ONLY test aid. It must never ship: letting anyone type coordinates
+  // and see the distance would turn the app into an oracle that leaks the attacker's guess.
+  const manualGps = import.meta.env.DEV && !gps ? parseLatLng(manualTruth) : null;
+  const truth = gps ?? manualGps;
+  const truthSource: 'exif' | 'manual' | 'none' = gps ? 'exif' : manualGps ? 'manual' : 'none';
+  const ownPhoto = truth !== null;
   const distanceM = useMemo(() => {
     const g = attack?.guess;
-    if (!gps || !g || g.guessLat === null || g.guessLng === null) return null;
-    return Math.round(haversineMeters(gps, { lat: g.guessLat, lng: g.guessLng }));
-  }, [gps, attack]);
+    if (!truth || !g || g.guessLat === null || g.guessLng === null) return null;
+    return Math.round(haversineMeters(truth, { lat: g.guessLat, lng: g.guessLng }));
+  }, [truth?.lat, truth?.lng, attack]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function guard(label: string, fn: () => Promise<void>) {
     setBusy(label);
@@ -43,7 +50,12 @@ export default function App() {
     try {
       await fn();
     } catch (e) {
-      setError((e as Error).message);
+      const msg = (e as Error).message;
+      setError(
+        msg.includes('429')
+          ? 'Free-tier limit reached (5 attacker calls per minute per model). Wait ~30 seconds and try again.'
+          : msg,
+      );
     } finally {
       setBusy('');
     }
@@ -63,6 +75,7 @@ export default function App() {
     setRuns({});
     setVerdicts({ full: {}, tiles: {} });
     setMissed('');
+    setManualTruth('');
     setAttack(null);
     setError('');
     setGps(await readGps(f));
@@ -82,7 +95,7 @@ export default function App() {
 
   const onAttack = () =>
     guard('Attacker running in cloud (clue text only)…', async () => {
-      setAttackerOverride({ grounding });
+      setAttackerOverride({ grounding, thinking });
       setAttack(await runAttacker(attackClues()));
     });
 
@@ -97,6 +110,7 @@ export default function App() {
       latencyMs: run.totalMs,
       perCallMs: run.calls.map((c) => c.latencyMs),
       outgoingRequests: run.outgoingRequests.length,
+      localFetches: run.localFetches.length,
     };
   }
 
@@ -104,7 +118,7 @@ export default function App() {
     if (!file) return;
     const row: ResultRow = {
       photo: file.name,
-      hasGps: ownPhoto,
+      groundTruth: truthSource,
       full: score('full'),
       tiles: score('tiles'),
       missed: missed.trim(),
@@ -112,6 +126,7 @@ export default function App() {
         ? {
             grounding: attack.grounding,
             model: attack.model,
+            thinking: attack.thinking,
             precision: attack.guess?.precision ?? 'parse-error',
             radiusMeters: attack.guess?.radiusMeters ?? null,
             distanceM,
@@ -152,6 +167,23 @@ export default function App() {
             <div>
               <div><b>{file.name}</b> ({file.type || 'unknown'}, {Math.round(file.size / 1024)} KB)</div>
               <div>EXIF GPS: {gps ? 'present (kept on device; enables distance)' : 'none → precision ladder only'}</div>
+              {!gps && import.meta.env.DEV && (
+                <label className="block">
+                  Manual ground truth (lat, lng) — test only:{' '}
+                  <input
+                    value={manualTruth}
+                    onChange={(e) => setManualTruth(e.target.value)}
+                    placeholder={'39.2715, -76.8299  or  39° 16′ 17.4″ N, 76° 49′ 47.6″ W'}
+                    size={44}
+                  />{' '}
+                  {manualTruth.trim() &&
+                    (manualGps ? (
+                      <span className="good">✓ {manualGps.lat.toFixed(5)}, {manualGps.lng.toFixed(5)}</span>
+                    ) : (
+                      <span className="bad">can't read that — use "lat, lng"</span>
+                    ))}
+                </label>
+              )}
             </div>
           </div>
         )}
@@ -200,6 +232,12 @@ export default function App() {
               {GROUNDING_MODES.map((g) => <option key={g}>{g}</option>)}
             </select>
           </label>{' '}
+          <label>
+            Thinking:{' '}
+            <select value={thinking} onChange={(e) => setThinking(e.target.value as ThinkingSetting)}>
+              {THINKING_SETTINGS.map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </label>{' '}
           <button onClick={onAttack} disabled={!!busy}>Run attacker</button>
           {attack && (
             <>
@@ -210,6 +248,7 @@ export default function App() {
                 <div>
                   Distance error:{' '}
                   {ownPhoto ? (distanceM !== null ? <b>{distanceM.toLocaleString()} m</b> : 'no coordinate guess') : 'hidden (no EXIF GPS)'}
+                  {truthSource === 'manual' && <span className="muted"> (vs manual ground truth)</span>}
                 </div>
               </div>
               <details>
@@ -265,9 +304,22 @@ function RunView(props: {
     <div className="card">
       <h3>{run.mode}: {run.clues.length} clues · {run.totalMs} ms</h3>
       <div className={run.outgoingRequests.length ? 'bad' : 'good'}>
-        Outgoing requests during extraction: {run.outgoingRequests.length}
-        {run.outgoingRequests.length > 0 && <pre>{run.outgoingRequests.join('\n')}</pre>}
+        Network requests that left the browser during extraction: <b>{run.outgoingRequests.length}</b>
+        {run.outgoingRequests.length > 0 && (
+          <pre>{run.outgoingRequests.map((r) => `${r.api}: ${r.url}`).join('\n')}</pre>
+        )}
       </div>
+      {run.localFetches.length > 0 && (
+        <div className="muted">
+          In-browser only, not network ({run.localFetches.length}):
+          <ul className="small">
+            {run.localFetches.map((r, i) => <li key={i}>{r.api}: {r.url}</li>)}
+          </ul>
+        </div>
+      )}
+      {run.calls.some((c) => c.parseError) && (
+        <div className="bad">Model output could not be parsed as clue JSON. See "Per-call debug" below.</div>
+      )}
       <table>
         <tbody>
           {run.clues.map((c) => {

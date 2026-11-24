@@ -11,6 +11,7 @@ interface ImportMetaEnv {
   readonly VITE_APPCHECK_DEBUG_TOKEN?: string;
   readonly VITE_ATTACKER_GROUNDING?: string;
   readonly VITE_ATTACKER_MODEL?: string;
+  readonly VITE_ATTACKER_THINKING?: string;
 }
 
 interface ImportMeta {

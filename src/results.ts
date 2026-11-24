@@ -4,18 +4,20 @@ export interface ModeScore {
   incorrect: number;
   latencyMs: number;
   perCallMs: number[];
-  outgoingRequests: number;
+  outgoingRequests: number; // real network requests during extraction — must be 0
+  localFetches: number; // data:/blob: decoded in-browser
 }
 
 export interface ResultRow {
   photo: string;
-  hasGps: boolean;
+  groundTruth: 'exif' | 'manual' | 'none';
   full?: ModeScore;
   tiles?: ModeScore;
   missed: string;
   attacker?: {
     grounding: string;
     model: string;
+    thinking: string;
     precision: string;
     radiusMeters: number | null;
     distanceM: number | null; // only computed when the photo has EXIF GPS
@@ -29,12 +31,12 @@ const ms = (n?: number) => (n === undefined ? '—' : `${(n / 1000).toFixed(1)}s
 
 export function buildMarkdownTable(rows: ResultRow[]): string {
   const head =
-    '| Photo | GPS | Clues full (✓/✗) | Clues tiles (✓/✗) | Missed | Attacker precision | Distance error | Latency full | Latency tiles | Latency attacker | Net reqs |\n' +
+    '| Photo | Truth | Clues full (✓/✗) | Clues tiles (✓/✗) | Missed | Attacker precision | Distance error | Latency full | Latency tiles | Latency attacker | Net reqs |\n' +
     '|---|---|---|---|---|---|---|---|---|---|---|';
   const body = rows.map((r) =>
     [
       r.photo,
-      r.hasGps ? 'yes' : 'no',
+      r.groundTruth ?? 'none',
       fmt(r.full),
       fmt(r.tiles),
       r.missed || '—',

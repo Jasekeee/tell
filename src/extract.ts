@@ -1,7 +1,7 @@
 import { getGenerativeModel, InferenceMode, type GenerativeModel } from 'firebase/ai';
 import { ai } from './firebase';
 import { fullImage, tiles2x2, type ImagePart } from './image';
-import { watchNetwork } from './netwatch';
+import { watchNetwork, type ObservedRequest } from './netwatch';
 
 export const CLUE_TYPES = [
   'house_number',
@@ -163,12 +163,13 @@ export interface ExtractionRun {
   calls: CallResult[];
   clues: Clue[];
   totalMs: number;
-  outgoingRequests: string[];
+  outgoingRequests: ObservedRequest[]; // really left the browser — must be empty
+  localFetches: ObservedRequest[]; // data:/blob: decoded in-browser (logged as proof, not network)
 }
 
 export async function extract(file: File, mode: 'full' | 'tiles'): Promise<ExtractionRun> {
   const t0 = performance.now();
-  const { value: calls, requests } = await watchNetwork(async () => {
+  const { value: calls, network, local } = await watchNetwork(async () => {
     const parts = mode === 'full' ? [await fullImage(file)] : await tiles2x2(file);
     const out: CallResult[] = [];
     for (const p of parts) out.push(await runOne(p)); // sequential: one Nano session at a time
@@ -179,6 +180,7 @@ export async function extract(file: File, mode: 'full' | 'tiles'): Promise<Extra
     calls,
     clues: mergeClues(calls.map((c) => c.clues)),
     totalMs: Math.round(performance.now() - t0),
-    outgoingRequests: requests,
+    outgoingRequests: network,
+    localFetches: local,
   };
 }

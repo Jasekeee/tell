@@ -22,6 +22,7 @@ export interface AttackResult {
   sentPrompt: string; // exactly what left the device — for verification
   grounding: GroundingMode;
   model: string;
+  thinking: string;
   inferenceSource: string | undefined;
   latencyMs: number;
   groundingSources: { title?: string; uri?: string; kind: 'maps' | 'web' }[];
@@ -123,12 +124,13 @@ export async function runAttacker(clues: Clue[]): Promise<AttackResult> {
   const grounded = cfg.grounding !== 'none';
   const sentPrompt = buildPrompt(clues, grounded);
 
+  const thinkingConfig = cfg.thinking === 'default' ? undefined : { thinkingLevel: cfg.thinking };
   const inCloudParams: ModelParams = {
     model: cfg.model,
     tools: toolsFor(cfg.grounding),
     generationConfig: grounded
-      ? { temperature: 0.2 } // grounding + responseSchema combination is undocumented; parse leniently
-      : { temperature: 0.2, responseMimeType: 'application/json', responseSchema: GUESS_SCHEMA },
+      ? { temperature: 0.2, thinkingConfig } // grounding + responseSchema combination is undocumented; parse leniently
+      : { temperature: 0.2, thinkingConfig, responseMimeType: 'application/json', responseSchema: GUESS_SCHEMA },
   };
   const model = getGenerativeModel(ai, { mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams });
 
@@ -149,6 +151,7 @@ export async function runAttacker(clues: Clue[]): Promise<AttackResult> {
     sentPrompt,
     grounding: cfg.grounding,
     model: cfg.model,
+    thinking: cfg.thinking,
     inferenceSource: result.response.inferenceSource,
     latencyMs,
     groundingSources,
