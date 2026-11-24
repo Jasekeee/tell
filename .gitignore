@@ -27,7 +27,7 @@ dist-ssr
 .env
 .env.*
 !.env.example
-results/
+results/private/
 photos/
 *.heic
 *.HEIC

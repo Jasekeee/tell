@@ -17,3 +17,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Chrome built-in Prompt API (only what we use directly; the Firebase SDK wraps the rest). */
+declare const LanguageModel: {
+  availability(options?: unknown): Promise<'unavailable' | 'downloadable' | 'downloading' | 'available'>;
+};
