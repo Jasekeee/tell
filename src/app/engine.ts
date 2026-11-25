@@ -183,7 +183,8 @@ async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
         // From here on the guessed coordinates are gone: only the distance and the level remain.
         return {
           gpsKnown: gps != null,
-          guessed: g.guessLat != null && g.guessLng != null && g.precision !== 'none',
+          // based only on whether coordinates came back, never on the model's own "none" claim
+          guessed: g.guessLat != null && g.guessLng != null,
           claimedPrecision: g.precision,
           claimedRadiusM: g.radiusMeters,
           distanceM,
@@ -346,12 +347,13 @@ export const LEVEL_NAME: Record<Precision, string> = { none: 'No idea', country:
 export const RING_M: Record<Exclude<Precision, 'none'>, number> = { door: 10, street: 100, district: 1_000, city: 10_000, region: 100_000, country: 1_000_000 };
 
 /** The device-measured level, or null when the photo has no GPS (nothing to check against). */
+// Whenever a distance was measured, it wins: nothing here trusts what the model says about itself.
 export const measuredLevel = (a: Attack): Precision | null =>
-  !a.gpsKnown ? null : !a.guessed || a.distanceM == null ? 'none' : levelOfMeters(a.distanceM);
-/** Far enough that the stranger can't get closer than a whole town (or no guess at all). Only defined with GPS. */
-export const isFar = (a: Attack): boolean | null => (!a.gpsKnown ? null : !a.guessed || a.distanceM == null || a.distanceM >= settings.safeDistanceM);
-/** Where the circle goes: the measured distance, or the outer edge when the stranger had no guess. */
-export const ringMeters = (a: Attack): number | null => (!a.gpsKnown ? null : a.guessed && a.distanceM != null ? a.distanceM : 2_500_000);
+  !a.gpsKnown ? null : a.distanceM != null ? levelOfMeters(a.distanceM) : 'none';
+/** Far enough that the stranger can't get closer than a whole town (or no coordinates at all). Only defined with GPS. */
+export const isFar = (a: Attack): boolean | null => (!a.gpsKnown ? null : a.distanceM != null ? a.distanceM >= settings.safeDistanceM : true);
+/** Where the circle goes: the measured distance, or the outer edge when the stranger gave no coordinates. */
+export const ringMeters = (a: Attack): number | null => (!a.gpsKnown ? null : a.distanceM ?? 2_500_000);
 /** The smallest ring the circle fits in. */
 export function levelOfMeters(m: number): Precision {
   for (const l of ['door', 'street', 'district', 'city', 'region', 'country'] as const) if (m <= RING_M[l]) return l;

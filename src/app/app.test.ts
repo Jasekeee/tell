@@ -27,6 +27,11 @@ describe('device verifies the cloud', () => {
   it('treats "no guess" on a GPS photo as the safest outcome', () => {
     expect(isFar(attack({ guessed: false, claimedPrecision: 'none' }))).toBe(true);
   });
+  it('measures coordinates even when the model claims "none"', () => {
+    const a = attack({ guessed: true, claimedPrecision: 'none', distanceM: 40 });
+    expect(isFar(a)).toBe(false);
+    expect(measuredLevel(a)).toBe('street');
+  });
   it('uses decade rings', () => {
     expect([9, 99, 999, 9_999, 99_999, 999_999, 2e6].map(levelOfMeters)).toEqual(['door', 'street', 'district', 'city', 'region', 'country', 'none']);
   });
