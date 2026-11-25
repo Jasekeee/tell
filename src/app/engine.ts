@@ -19,6 +19,7 @@ import { haversineMeters } from '../geo';
 import type { Gps } from '../exif';
 import { requestLog, type LoggedRequest } from '../netwatch';
 import { settings } from './settings';
+import { groundingFor, mapsAnswerFor, type MapsAnswer } from './maps';
 
 // ---------- dev switches (stripped from production builds) ----------
 const qs = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -63,6 +64,10 @@ export interface Attack {
   sentPrompt: string;
   cluesSent: Clue[];
   origin: 'live' | 'fixture' | 'synthetic';
+  /** Grounding actually used for this call. */
+  grounding: 'none' | 'googleMaps';
+  /** Maps place name + sources, only for photos with GPS and a Maps-grounded call (src/app/maps.ts). */
+  maps: MapsAnswer | null;
 }
 
 export interface Analysis {
@@ -172,9 +177,9 @@ async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
     if (exhausted().has(model)) continue;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        // Maps/Search grounding only for photos with GPS: grounded answers must show their sources,
-        // and those point at the stranger's guess (anti-doxxing for other people's photos).
-        const grounding = !gps && settings.groundingGpsOnly ? 'none' : undefined;
+        // Maps grounding only for photos with GPS: grounded answers must show their sources, and those
+        // point at the stranger's guess (anti-doxxing for other people's photos). Hard rule, see maps.ts.
+        const grounding = groundingFor(getAttackerConfig().grounding, gps != null);
         const r = await runAttacker(clues, { timeout: 60_000 }, model, { grounding, promptTemplate: settings.attackerPrompt || undefined });
         if (!r.guess) throw new Error(`The stranger test answered in an unexpected format (${r.parseError ?? 'no JSON'}).`);
         const g = r.guess;
@@ -195,6 +200,8 @@ async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
           sentPrompt: r.sentPrompt,
           cluesSent: clues,
           origin: 'live',
+          grounding: r.grounding === 'googleMaps' ? 'googleMaps' : 'none',
+          maps: mapsAnswerFor(r, gps != null),
         };
       } catch (e) {
         const msg = (e as Error).message ?? String(e);
@@ -221,7 +228,7 @@ async function fixtureAttack(clues: Clue[], input: PhotoInput, which: 'attackFul
   // after hiding: the one recorded real re-check (only meaningful for its sample; it says so on screen)
   const rec = phase === 'before' ? fx?.[which] : fx?.afterHiding;
   await sleep(rec ? Math.min(rec.latencyMs, 2500) : 1500);
-  const base = { reasoning: [], sentPrompt: buildPrompt(clues, false, settings.attackerPrompt || undefined), cluesSent: clues, inferenceSource: 'fixture', gpsKnown: input.gps != null, guessed: true };
+  const base = { reasoning: [], sentPrompt: buildPrompt(clues, false, settings.attackerPrompt || undefined), cluesSent: clues, inferenceSource: 'fixture', gpsKnown: input.gps != null, guessed: true, grounding: 'none' as const, maps: null };
   if (rec) {
     return { ...base, guessed: rec.guessed ?? true, claimedPrecision: rec.precision, claimedRadiusM: rec.radiusMeters, distanceM: input.gps ? rec.distanceM : null, model: rec.model ?? 'gemini-4-hydrogen', latencyMs: rec.latencyMs, origin: 'fixture' };
   }

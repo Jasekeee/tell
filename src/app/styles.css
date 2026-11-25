@@ -301,3 +301,17 @@ pre.code { margin: 8px 0 0; padding: var(--s-4); background: var(--sunken); bord
 .claims { margin: 10px 0 0; display: grid; gap: 14px; }
 .claims dt { font-weight: 700; font-size: var(--t-s); color: var(--ink-2); }
 .claims dd { margin: 2px 0 0; font-size: var(--t-m); }
+
+/* Grounding with Google Maps sources (src/app/MapsSources.tsx). Google's text-attribution rules:
+   "Google Maps" unmodified and untranslated, sans-serif, weight 400, normal style and spacing, 12-16 px,
+   colour #1F1F1F / #5E5E5E / white with at least 4.5:1 contrast, never wrapped. */
+.maps-src { border-top: 1.5px solid var(--rule); padding-top: var(--s-3); display: grid; gap: var(--s-2); }
+.maps-src.compact { border-top: 0; padding-top: 0; margin-top: var(--s-2); }
+.maps-note { margin: 0; font-size: var(--t-s); color: var(--ink-2); }
+.maps-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.maps-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--t-s); }
+.maps-list a { color: var(--water); font-weight: 700; text-underline-offset: 3px; }
+.gmaps { font-family: var(--font-text), system-ui, sans-serif; font-weight: 400; font-style: normal; letter-spacing: normal;
+  text-transform: none; font-size: 14px; white-space: nowrap; color: #5e5e5e; }
+[data-theme='dark'] .gmaps { color: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .gmaps { color: #fff; } }

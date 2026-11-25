@@ -10,7 +10,7 @@ export interface Settings {
   strongMinConfidence: number;
   /** Re-run the stranger test when the closer look finds new strong clues. */
   retestOnNewClues: boolean;
-  /** Use map/search grounding only for photos with GPS (their sources point at the guess; anti-doxxing). */
+  /** Kept for old Remote Config templates. Ignored: Maps grounding is ALWAYS limited to photos with GPS (src/app/maps.ts). */
   groundingGpsOnly: boolean;
   /** Optional replacement for the attacker's instructions. Must contain {clues}. Empty = built-in. */
   attackerPrompt: string;

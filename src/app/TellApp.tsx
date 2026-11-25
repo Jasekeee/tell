@@ -11,6 +11,7 @@ import { checkReader, prepareReader, type ReaderState } from './reader';
 import { shownClues, stillReadable, tagGroups, typeName, type ShownClue } from './clueview';
 import { PhotoView } from './PhotoView';
 import { RingMap, ringLabel } from './RingMap';
+import { MapsSources } from './MapsSources';
 import { download, hiddenFile, renderHidden } from './redact';
 import { SAMPLES, type Sample } from './samples';
 import * as I from './icons';
@@ -480,6 +481,7 @@ function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis
         <section className="sheet" style={{ display: 'grid', gap: 20 }}>
           <Verdict a={a.attack} strong={strong.length} />
           {d != null && <RingMap reachM={d} tone={isFar(a.attack) ? 'safe' : 'risk'} label={ringLabel(d, true)} />}
+          <MapsSources m={a.attack.maps} />
           <div className="actions">
             {strong.length > 0 && (
               <button className="btn risk" onClick={onFix}>
@@ -615,6 +617,7 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
           {m1 != null && m0 != null && (
             <RingMap reachM={m1} fromM={m0} ghostM={m0} tone={isFar(after.attack) ? 'safe' : 'risk'} label={after.attack.distanceM != null ? ringLabel(m1, true) : 'The stranger made no guess'} caption={`The dashed ring is where the stranger’s guess landed before: ${fmtDistance(m0).n} ${fmtDistance(m0).u}.${after.attack.distanceM != null ? '' : ' Now it has no guess, so the circle covers everything.'}`} />
           )}
+          <MapsSources m={after.attack.maps} />
           <div>
             <h3 className="h3" style={{ color: safe ? 'var(--safe)' : 'var(--overprint)' }}>{safe ? 'Safe to post' : isFar(after.attack) ? 'Clues still readable' : 'Still close'}</h3>
             <p className="muted" style={{ marginTop: 4 }}>
@@ -728,6 +731,7 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
                   ) : (
                     <>Not checked: this photo has no location data, so Tell doesn’t show a level or distance for it.</>
                   )}
+                  <MapsSources m={r.attack.maps} compact />
                 </dd>
               </div>
             ))}

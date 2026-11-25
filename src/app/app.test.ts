@@ -7,7 +7,7 @@ import { isFar, isNewClue, levelOfMeters, measuredLevel, type Attack } from './e
 
 const attack = (o: Partial<Attack>): Attack => ({
   claimedPrecision: 'street', claimedRadiusM: 100, distanceM: null, gpsKnown: true, guessed: true, reasoning: [],
-  model: 'm', latencyMs: 1, inferenceSource: 'in_cloud', sentPrompt: '', cluesSent: [], origin: 'live', ...o,
+  model: 'm', latencyMs: 1, inferenceSource: 'in_cloud', sentPrompt: '', cluesSent: [], origin: 'live', grounding: 'none', maps: null, ...o,
 });
 const clue = (text: string, type: Clue['type'] = 'street_sign'): Clue => ({ type, text, region: 'center', confidence: 1 });
 
@@ -65,5 +65,44 @@ describe('regions', () => {
   });
   it('fills holes inside a hidden area', () => {
     expect(fillBox([0, 2 * GRID + 2]).length).toBe(9);
+  });
+});
+
+describe('Grounding with Google Maps (src/app/maps.ts)', async () => {
+  const { groundingFor, mapsAnswerFor } = await import('./maps');
+  const { MapsSources } = await import('./MapsSources');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { createElement } = await import('react');
+  const grounded = {
+    grounding: 'googleMaps' as const,
+    guess: { placeName: 'Calle Presidente Carranza, Coyoacán' },
+    groundingSources: [
+      { kind: 'maps' as const, title: 'Casa de Cultura', uri: 'https://maps.google.com/?cid=1' },
+      { kind: 'maps' as const, title: 'dup', uri: 'https://maps.google.com/?cid=1' },
+      { kind: 'maps' as const, title: 'evil', uri: 'javascript:alert(1)' },
+      { kind: 'web' as const, title: 'web page', uri: 'https://example.com' },
+    ],
+  };
+  it('never grounds a photo without GPS, and never uses Search grounding', () => {
+    expect(groundingFor('googleMaps', false)).toBe('none');
+    expect(groundingFor('googleSearch', true)).toBe('none');
+    expect(groundingFor('googleMaps', true)).toBe('googleMaps');
+  });
+  it('shows nothing about a grounded answer without GPS', () => {
+    expect(mapsAnswerFor(grounded, false)).toBeNull();
+    expect(mapsAnswerFor({ ...grounded, grounding: 'none' }, true)).toBeNull();
+  });
+  it('keeps only safe, unique Maps links', () => {
+    const m = mapsAnswerFor(grounded, true)!;
+    expect(m.sources).toEqual([{ title: 'Casa de Cultura', uri: 'https://maps.google.com/?cid=1' }]);
+  });
+  it('renders the attribution the way Google requires, and no coordinates', () => {
+    const html = renderToStaticMarkup(createElement(MapsSources, { m: mapsAnswerFor({ ...grounded, guess: { placeName: 'X', guessLat: 19.35, guessLng: -99.16 } as never }, true) }));
+    expect(html).toContain('<span class="gmaps" translate="no">Google Maps</span>');
+    expect(html).toContain('href="https://maps.google.com/?cid=1"');
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).not.toMatch(/19\.35|-99\.16/);
+    // the place name (the answer) comes before the sources, which follow it directly
+    expect(html.indexOf('X')).toBeLessThan(html.indexOf('Casa de Cultura'));
   });
 });
