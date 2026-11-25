@@ -66,8 +66,97 @@ Remote Config v1). Code is on GitHub (private). Still to do in Phase 2: Hosting 
   - first real telemetry write (needs one live check, `?live=1`; free quota permitting);
   - Firebase Hosting deploy with reCAPTCHA Enterprise App Check (ask before deploy);
   - record real fixtures for the door sample.
-- Nov 27–28: decide Maps grounding (billing). Recommendation: Maps only for photos with GPS (display-rule conflict).
+- Nov 27: billing via the hackathon quota account, then the 16-call Maps test and the grounding switch. See "Friday Nov 27" below.
+  Maps only for photos with GPS (display-rule conflict).
 - Phase 3: iOS. The Share Extension ("Share → Tell") is the primary flow.
+
+## Friday Nov 27: billing switch (plan only, nothing done yet)
+
+The hackathon quota account arrives on Nov 27. It is a separate Google account with billing set up and lasts about 4 days (until about Dec 1).
+
+**Decision (Nov 26, owner): A, keep tell-hybrid.** B is the fallback only.
+- With A we only borrow the billing. The project, website, database and settings stay in your own account.
+  When the quota ends, we unlink billing and the app keeps working on the free tier (no Maps) while judges try it.
+  With B, everything would live in an account that disappears right after the deadline, and the demo link could die during judging.
+- A takes about 15 minutes. B takes about 60–90 minutes and has more places to break: new web app, new reCAPTCHA key,
+  App Check, debug token, AI Logic, Auth, Firestore, new `.env.local`, and a new re-test.
+- A's risk: temporary hackathon accounts are often locked to their own organisation, so they may not be able to link
+  billing to an outside project. Step A1 checks this in 2 minutes. If it's blocked, use B.
+
+Fact (Cloud Billing docs, checked Nov 26): the person who links needs **Billing Account User** (or Administrator) on
+the billing account **and** **Owner** (or Project Billing Manager) on the project.
+
+### Option A: keep tell-hybrid (~15 min)
+1. **Check the quota account (2 min).** In a separate Chrome profile or an Incognito window, sign in with the quota account and
+   open console.cloud.google.com/billing. Note the billing account name, check it says **Active**, and note the
+   credit amount and end date. Look for any "can only be used with…" restriction.
+2. **Give access, one of two ways:**
+   - **A-1 (recommended):** as your Gmail, open Firebase console → tell-hybrid → ⚙ Project settings → **Users and
+     permissions** → **Add member** → enter the quota account's email → role **Owner** → Add. Then accept the invite email in the quota account.
+   - A-2: as the quota account, open Billing → Account management → **Add principal** → enter your Gmail → role **Billing
+     Account User**. This is often blocked by the organisation's rules. That's fine: use A-1.
+3. **Link billing.** As whoever now has both permissions, open Firebase console → tell-hybrid → the **Spark** label at
+   the bottom left → **Upgrade** → **Blaze** → pick the quota billing account.
+   - A "permission" or "constraint … violated" error means the organisation blocks it. Stop and switch to B.
+4. **Budget alert:** Billing → Budgets & alerts → $5, email alerts on.
+5. **Check (me):** Firebase shows Blaze, and one live check without Maps still works (App Check, AI Logic, sign-in).
+6. **Before the quota ends (Nov 30 after submitting, or by Dec 1):**
+   - set `attacker_grounding` back to `none`;
+   - unlink billing, so the project goes back to Spark at a moment we choose and not in the middle of judging;
+   - remove the quota account's Owner role.
+   Auth, Firestore, Remote Config, Hosting and App Check all work on Spark.
+
+### Option B: new project in the quota account (~60–90 min, fallback only)
+1. Quota account: Firebase console → **Add project** (for example `tell-hybrid-q`), Analytics off. Upgrade it to Blaze with the quota billing account.
+2. Register a web app called "Tell Web", then copy its config.
+3. **AI Logic:** Build → AI Logic → Get started → **Gemini Developer API**.
+4. **App Check:**
+   - In Google Cloud console (new project), go to Security → reCAPTCHA → **Create key** (Web; domains `localhost` plus the new
+     `*.web.app` / `*.firebaseapp.com`).
+   - In Firebase, go to App Check → register the web app with that key → **Manage debug tokens** → add a token.
+   - Enforce App Check for AI Logic.
+5. **Auth:** turn on Anonymous.
+6. **Firestore:** Create database → Standard → `(default)` → nam5 → production mode.
+7. **Me:**
+   - keep the current `.env.local` as `.env.tell-hybrid.local` (gitignored) and write a new `.env.local`;
+   - run `firebase login:add` for the quota account;
+   - deploy the rules and Remote Config with `--project <new>`;
+   - add a `.firebaserc` alias, keeping `tell-hybrid` as the default;
+   - run one live check.
+8. Caveat: the new project disappears with the quota account. tell-hybrid stays untouched as the long-lived version
+   (free tier, no Maps). The judges' link should point to tell-hybrid.
+
+### After billing is active (either option)
+**Prep before Friday** (needs your OK; never while an eval is running):
+- **P1, a blocker: show Maps sources.** Today the app has no place where Maps sources appear. Google's rules require the
+  sources right after the answer, viewable in one click, with the unmodified "Google Maps" label (`translate="no"`).
+  - They are shown only for photos with GPS.
+  - Photos without GPS never use Maps (`grounding_gps_only` = true), so the anti-doxxing rule holds.
+- **P2: the 16-call test script.** It covers 8 photos (e20, e14, e09, e12, e13, e11, e06, e22), each run twice on `gemini-4-hydrogen`,
+  once with Maps and once without. It reuses the saved on-device clues and runs through Firebase AI Logic in the eval Chrome.
+  For each call it records:
+  - the device-measured distance;
+  - the stranger's claimed level;
+  - latency;
+  - whether Maps was really called;
+  - the number of sources.
+
+  It writes `results/maps-test.md`. Design: `results/maps-estimate.md` §5.
+
+**Friday, once billing is on:**
+1. Re-check the pricing page: grounded requests (5,000 free per month, then $14/1,000) and token cost on the paid tier.
+2. Run the 16 calls (~10–15 min). The paid tier lifts the 5-per-minute limit. Expected cost about $0 (8 of the 5,000 free grounded requests).
+3. Decide by the numbers. Switch only if:
+   - Maps brings the guess clearly closer on the strong-name and street photos (e20, e14, e09, e12);
+   - it adds no confident wrong matches (e13, e11);
+   - the control photo (e22) doesn't change much.
+4. Switch the flag: Firebase console → **Remote Config** → `attacker_grounding` → `googleMaps` → **Publish changes**.
+   Keep `grounding_gps_only` = true, and mirror the change in `remoteconfig.template.json`.
+   It reaches the app within ~1 min in dev and ~1 h in production (fetch interval).
+5. Live check:
+   - Zlín (GPS): Maps sources are visible.
+   - The door sample (no GPS): no grounding and no sources.
+6. Rollback at any time: set `attacker_grounding` back to `none` → Publish.
 
 ## Blockers
 - (none)
