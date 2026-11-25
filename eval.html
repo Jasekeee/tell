@@ -7,7 +7,7 @@
     <style>
       body { font: 15px/1.5 system-ui, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; color: #1f1f1f; }
       button { font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
-      button#run { background: #0b57d0; color: #fff; border-color: #0b57d0; }
+      button#quick { background: #0b57d0; color: #fff; border-color: #0b57d0; }
       button:disabled { opacity: .5; cursor: default; }
       pre { background: #f6f6f6; padding: 12px; border-radius: 8px; height: 420px; overflow: auto; font-size: 12px; white-space: pre-wrap; }
       .muted { color: #5e5e5e; }
@@ -16,14 +16,20 @@
   <body>
     <h1>Tell — evaluation</h1>
     <p class="muted">Runs the real pipeline on 29 public Wikimedia Commons photos: on-device extraction (full + 2×2 tiles),
-      cloud attacker on clue text, and an eval-only cloud grader. Takes ~25–35 min (free-tier rate limits). Keep this tab open.</p>
+      cloud attacker on clue text, and an eval-only cloud grader. Results are saved after every step and the run resumes by itself after a reload. Keep this tab open and in front.</p>
     <p id="status">Checking Gemini Nano…</p>
+    <p id="saved" class="muted">Loading saved results…</p>
     <p>
       <button id="prepare">Prepare Gemini Nano</button>
-      <button id="run">Run evaluation</button>
+      <button id="quick">Quick eval (10 photos, ~10–15 min)</button>
+      <button id="stop">Stop</button>
+    </p>
+    <details><summary class="muted">Full run options</summary>
+    <p>
+      <button id="run">Run all 29</button>
       <label><input type="checkbox" id="force" /> re-run finished photos</label>
       <label>only: <input id="only" placeholder="e01,e02" size="10" /></label>
-    </p>
+    </p></details>
     <pre id="log"></pre>
     <script type="module" src="/src/eval/main.ts"></script>
   </body>

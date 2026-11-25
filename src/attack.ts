@@ -1,4 +1,4 @@
-import { getGenerativeModel, InferenceMode, Schema, type ModelParams, type Tool } from 'firebase/ai';
+import { getGenerativeModel, InferenceMode, Schema, type ModelParams, type RequestOptions, type Tool } from 'firebase/ai';
 import { ai } from './firebase';
 import { getAttackerConfig, type GroundingMode } from './config';
 import type { Clue } from './extract';
@@ -119,7 +119,7 @@ function toolsFor(mode: GroundingMode): Tool[] | undefined {
   return undefined;
 }
 
-export async function runAttacker(clues: Clue[]): Promise<AttackResult> {
+export async function runAttacker(clues: Clue[], requestOptions?: RequestOptions): Promise<AttackResult> {
   const cfg = getAttackerConfig();
   const grounded = cfg.grounding !== 'none';
   const sentPrompt = buildPrompt(clues, grounded);
@@ -132,7 +132,7 @@ export async function runAttacker(clues: Clue[]): Promise<AttackResult> {
       ? { temperature: 0.2, thinkingConfig } // grounding + responseSchema combination is undocumented; parse leniently
       : { temperature: 0.2, thinkingConfig, responseMimeType: 'application/json', responseSchema: GUESS_SCHEMA },
   };
-  const model = getGenerativeModel(ai, { mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams });
+  const model = getGenerativeModel(ai, { mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams }, requestOptions);
 
   const t0 = performance.now();
   const result = await model.generateContent(sentPrompt);

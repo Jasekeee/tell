@@ -117,16 +117,44 @@ export function parseClues(raw: string): { clues: Clue[]; error?: string } {
   }
 }
 
+/** Used only when Nano ran out of context on the first try (it can loop and list clues forever). */
+const SHORT_PROMPT = `${PROMPT}
+List at most 8 clues, the most location-revealing first. Keep each text under 80 characters.`;
+
+const isNoModel = (msg: string) => /api-not-enabled|unsupported|not available|LanguageModel API/i.test(msg);
+const isContextOverflow = (msg: string) => /exceeded the remaining available context|too large|QuotaExceeded/i.test(msg);
+
 async function runOne(part: ImagePart): Promise<CallResult> {
   const t0 = performance.now();
-  let result;
-  try {
-    result = await onDeviceModel().generateContent([
-      PROMPT,
+  const ask = (prompt: string) =>
+    onDeviceModel().generateContent([
+      prompt,
       { type: 'inlineData', inlineData: { data: part.base64, mimeType: 'image/jpeg' } },
     ]);
+  let result;
+  try {
+    try {
+      result = await ask(PROMPT);
+    } catch (e) {
+      if (!isContextOverflow((e as Error).message)) throw e;
+      result = await ask(SHORT_PROMPT); // one retry with a hard cap on the list length
+    }
   } catch (e) {
-    throw new Error(`${REFUSAL} (${(e as Error).message})`);
+    const msg = (e as Error).message;
+    if (isNoModel(msg)) throw new Error(`${REFUSAL} (${msg})`);
+    if (isContextOverflow(msg)) {
+      // Still on-device, nothing uploaded: report this part as "no readable clues" instead of failing the photo.
+      return {
+        label: part.label,
+        inferenceSource: 'on_device',
+        latencyMs: Math.round(performance.now() - t0),
+        raw: '',
+        clues: [],
+        parseError: 'context overflow (on-device output too long)',
+        imageSize: `${part.width}x${part.height}`,
+      };
+    }
+    throw new Error(`On-device extraction failed: ${msg}. Nothing was uploaded.`);
   }
   const latencyMs = Math.round(performance.now() - t0);
   const source = result.response.inferenceSource;

@@ -44,7 +44,7 @@ await page.goto('http://localhost:5173/eval.html');
 await page.waitForSelector('body[data-ready="1"]');
 if (only) await page.fill('#only', only);
 if (force) await page.check('#force');
-await page.click('#run');
+await page.evaluate(() => document.getElementById('run').click()); // button sits inside a closed <details>
 await page.waitForSelector('body[data-state="done"]', { timeout: 4 * 60 * 60_000 });
 
 // Merge the CDP observations into the results file.

@@ -35,3 +35,4 @@ photos/
 
 # Tell eval: downloaded Wikimedia Commons photos (re-fetch with scripts/fetch-eval-photos.mjs)
 eval/photos/
+results/eval-raw*.json

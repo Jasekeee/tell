@@ -20,7 +20,7 @@ const GRADE_SCHEMA = Schema.object({
   },
 });
 
-export async function cloudGrade(b64: string, clues: Clue[], model: string) {
+export async function cloudGrade(b64: string, clues: Clue[], model: string, timeoutMs = 60_000) {
   const m = getGenerativeModel(ai, {
     mode: InferenceMode.ONLY_IN_CLOUD,
     inCloudParams: {
@@ -32,7 +32,7 @@ export async function cloudGrade(b64: string, clues: Clue[], model: string) {
         thinkingConfig: { thinkingLevel: 'LOW' },
       },
     },
-  });
+  }, { timeout: timeoutMs });
   const list = clues.map((c, i) => `${i}. [${c.type}] "${c.text}" (region: ${c.region})`).join('\n') || '(none)';
   const prompt = `You are grading an on-device model that extracted location clues from this photo.
 For each extracted clue decide:
