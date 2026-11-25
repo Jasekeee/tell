@@ -14,6 +14,7 @@ import { RingMap, ringLabel } from './RingMap';
 import { download, hiddenFile, renderHidden } from './redact';
 import { SAMPLES, type Sample } from './samples';
 import * as I from './icons';
+import { backendReady, recordRun, telemetryOn } from './backend';
 
 // ---------- state ----------
 interface Photo {
@@ -77,7 +78,9 @@ export default function TellApp() {
       setLive({ steps: [], clues: [] });
       const input: PhotoInput = { file, gps: p.gps, sampleId: p.sample?.id };
       try {
+        await backendReady; // Remote Config / sign-in finish BEFORE reading starts, never during it
         const a = await analyze(input, phase, (steps, clues) => setLive({ steps, clues }));
+        void recordRun(a, a.steps.some((s) => s.id === 'attack2' && s.status === 'done'));
         if (phase === 'before') {
           setBefore(a);
           go({ k: 'result' });
@@ -723,6 +726,13 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
           </details>
         </section>
       </div>
+      {telemetryOn && (
+        <p className="muted">
+          After each check Tell saves one anonymous count to help improve it: the level measured on this device (for
+          example “city”), how many clues of each type, and timings. Never the photo, the clue text, a location or the
+          exact distance.
+        </p>
+      )}
       <section className="sheet" aria-labelledby="ledger-h">
         <h2 className="h3" id="ledger-h" style={{ marginBottom: 16 }}>Every step, and where it ran</h2>
         <div className="table-wrap">

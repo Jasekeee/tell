@@ -1,0 +1,31 @@
+rules_version = '2';
+// Tell: anonymous usage counts only. Clients may create a run document with exactly these fields
+// (no photo, no clue text, no coordinates, no exact distance). Nobody can read, change or delete.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /runs/{id} {
+      allow read, update, delete: if false;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['v', 'uid', 'phase', 'measured', 'strongClues', 'strongTypes',
+             'readFullMs', 'readTilesMs', 'cloudMs', 'model', 'retested', 'deviceSource', 'cloudSource',
+             'readingRequests', 'at'])
+        && request.resource.data.v == 1
+        && request.resource.data.phase in ['before', 'after']
+        && request.resource.data.measured in ['unmeasured', 'none', 'door', 'street', 'district', 'city', 'region', 'country']
+        && request.resource.data.strongClues is int && request.resource.data.strongClues <= 50
+        && request.resource.data.strongTypes is map && request.resource.data.strongTypes.size() <= 10
+        && request.resource.data.readFullMs is number && request.resource.data.readTilesMs is number
+        && request.resource.data.cloudMs is number
+        && request.resource.data.model is string && request.resource.data.model.size() <= 64
+        && request.resource.data.retested is bool
+        && request.resource.data.deviceSource is string && request.resource.data.deviceSource.size() <= 16
+        && request.resource.data.cloudSource is string && request.resource.data.cloudSource.size() <= 16
+        && request.resource.data.readingRequests is int
+        && request.resource.data.at == request.time;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

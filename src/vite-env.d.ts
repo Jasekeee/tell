@@ -12,6 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_ATTACKER_GROUNDING?: string;
   readonly VITE_ATTACKER_MODEL?: string;
   readonly VITE_ATTACKER_THINKING?: string;
+  readonly VITE_REMOTE_CONFIG?: string;
+  readonly VITE_TELEMETRY?: string;
 }
 
 interface ImportMeta {
