@@ -32,6 +32,11 @@ you fix it. The photo never leaves the device.
   type coordinates and see the distance, they can probe for the attacker's hidden guess.
 - The attacker prompt contains clue type + text only: no image, no region, no EXIF, no
   `toolConfig.retrievalConfig.latLng`.
+- **The device verifies the cloud.** Every level/distance shown comes from the device's own check (EXIF GPS vs
+  guess, haversine). Never display the attacker's self-reported precision as the result. It may appear only on the
+  proof page as "The stranger thought…". Without GPS: show the on-device clues and "can't measure".
+- No placeholder or illustrative numbers in anything that could reach the video. Dev fixture modes show loud
+  banners and are stripped from production builds.
 - No secrets in git. Firebase config, the reCAPTCHA key and the App Check debug token live in
   `.env.local` (gitignored). `results/` and `photos/` are gitignored because they hold private test data.
 - English UI.
@@ -53,6 +58,15 @@ you fix it. The photo never leaves the device.
   confirmed a data: fetch still works with the browser forced offline, while https fails.
 - `src/geo.ts`: haversine. `src/exif.ts`: exifr GPS. `src/results.ts`: results table export.
 - Tests: `npm test` (vitest). Build: `npm run build`. Dev: `npm run dev` → http://localhost:5173
+
+## Product app (Phase 2): `src/app/`
+- `TellApp.tsx`: screens (welcome, reading, result, fix, after, proof, states). `engine.ts`: the pipeline (full
+  pass → stranger test #1 while tiles run → re-test only if new strong clues), live attacker with the free-tier
+  fallback chain, request classification for the proof page. `RingMap.tsx`: the signature ring.
+  `regions.ts`/`clueview.ts`: clue cells on a 12x12 grid. `redact.ts`: flat-grey hide + EXIF-free save.
+- Dev only: recorded attacker results by default (`?live=1` = real calls), `?device=mock` stand-in reader,
+  `?state=limit|offline|nomodel|download`, `?theme=dark`. `/lab` = spike panel (dev only).
+- Screenshots: `node <scratch>/flow.mjs` pattern (headless Chrome via playwright-core, `?device=mock`).
 
 ## Automated evaluation (Phase 0)
 - `npm run eval:chrome` starts a SEPARATE Chrome 158 with its own profile (`~/.tell-eval-chrome`), the

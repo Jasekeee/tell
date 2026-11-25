@@ -119,8 +119,12 @@ function toolsFor(mode: GroundingMode): Tool[] | undefined {
   return undefined;
 }
 
-export async function runAttacker(clues: Clue[], requestOptions?: RequestOptions): Promise<AttackResult> {
-  const cfg = getAttackerConfig();
+export async function runAttacker(
+  clues: Clue[],
+  requestOptions?: RequestOptions,
+  modelOverride?: string,
+): Promise<AttackResult> {
+  const cfg = { ...getAttackerConfig(), ...(modelOverride ? { model: modelOverride } : {}) };
   const grounded = cfg.grounding !== 'none';
   const sentPrompt = buildPrompt(clues, grounded);
 

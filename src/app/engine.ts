@@ -1,0 +1,353 @@
+/**
+ * The Tell pipeline.
+ *
+ *   whole photo (on device) ──► stranger test #1 (cloud, clue TEXT only) ─┐
+ *            └──► 4 closer looks (on device, runs at the same time) ──────┤
+ *                       new strong clues? ──yes──► stranger test #2 ──────┴─► result
+ *
+ * Privacy invariants enforced here:
+ * - Pixels are only ever handed to ONLY_ON_DEVICE extraction (src/extract.ts).
+ * - The cloud gets buildPrompt(clues): type + text. Never the image, a region, EXIF or coordinates.
+ * - The attacker's guessed coordinates are used once, here, to measure the distance against the
+ *   photo's own GPS, then dropped. They are never stored in state or rendered.
+ * - Every request that leaves the page is logged (netwatch) so the proof page can show it.
+ */
+import { extract, mergeClues, type CallResult, type Clue } from '../extract';
+import { buildPrompt, runAttacker, type Precision } from '../attack';
+import { getAttackerConfig } from '../config';
+import { haversineMeters } from '../geo';
+import type { Gps } from '../exif';
+import { requestLog, type LoggedRequest } from '../netwatch';
+
+// ---------- dev switches (stripped from production builds) ----------
+const qs = new URLSearchParams(location.search);
+/** DEV default: no live cloud calls; use recorded real attacker results. `?live=1` for real calls. */
+export const FIXTURE_ATTACKER = import.meta.env.DEV && qs.get('live') !== '1';
+/** DEV only: `?device=mock` replays recorded on-device clues (for browsers without Gemini Nano). */
+export const MOCK_DEVICE = import.meta.env.DEV && qs.get('device') === 'mock';
+
+// ---------- types ----------
+export type StepStatus = 'waiting' | 'running' | 'done' | 'skipped' | 'error';
+export interface Step {
+  id: 'full' | 'tiles' | 'attack1' | 'attack2';
+  what: string;
+  where: 'device' | 'cloud';
+  status: StepStatus;
+  source?: string; // the SDK's real inferenceSource ("on_device" / "in_cloud"), or "fixture"/"mock" in dev
+  model?: string;
+  ms?: number;
+  t0?: number;
+  t1?: number;
+  note?: string;
+  progress?: { done: number; total: number };
+}
+
+export interface Attack {
+  /** The stranger's OWN claim. Never drives the UI: shown only on the proof page as "the stranger thought…". */
+  claimedPrecision: Precision;
+  claimedRadiusM: number;
+  /**
+   * Measured ON THIS DEVICE: distance between the stranger's best guess and where the photo was
+   * taken (its GPS). This, not the claim, is what the result screens show. Null without GPS.
+   */
+  distanceM: number | null;
+  reasoning: { clue: string; inference: string }[];
+  model: string;
+  latencyMs: number;
+  inferenceSource: string;
+  sentPrompt: string;
+  cluesSent: Clue[];
+  origin: 'live' | 'fixture' | 'synthetic';
+}
+
+export interface Analysis {
+  phase: 'before' | 'after';
+  clues: Clue[]; // merged, strongest first
+  attack: Attack;
+  steps: Step[];
+  /** Requests that left the page while the photo was being read, other than the stranger test's own. */
+  readingRequests: LoggedRequest[];
+  /** The stranger test's own requests (AI Logic + App Check). */
+  cloudRequests: LoggedRequest[];
+  imageDataInAnyRequest: boolean;
+  totalMs: number;
+}
+
+export interface PhotoInput {
+  file: File;
+  gps: Gps | null;
+  sampleId?: string;
+}
+
+export class LimitError extends Error {}
+export class OfflineError extends Error {}
+export class NoModelError extends Error {}
+
+// ---------- clue strength ----------
+export const STRONG_TYPES = new Set(['house_number', 'street_sign', 'shop_sign', 'school_crest', 'landmark', 'license_plate']);
+export const isStrong = (c: Clue) => STRONG_TYPES.has(c.type) && c.confidence >= 0.5 && !/unreadable|illegible/i.test(c.text);
+const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const tokens = (s: string) => norm(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+/** True if `c` says something the full-image pass did not already say. */
+export function isNewClue(c: Clue, seen: Clue[]): boolean {
+  const t = tokens(c.text);
+  const joined = t.join('');
+  return !seen.some((s) => {
+    const st = tokens(s.text);
+    if (joined.length < 4) return t.every((x) => st.includes(x));
+    const sj = st.join('');
+    return sj.includes(joined) || (joined.includes(sj) && sj.length >= 4);
+  });
+}
+
+// ---------- on-device reading ----------
+let fixtures: Record<string, FixtureItem> | null = null;
+interface FixtureAttack { precision: Precision; radiusMeters: number; distanceM: number; latencyMs: number; cluesSent: number; model?: string }
+interface FixtureItem { clues: { full: Clue[]; tiles: Clue[] }; extractMs: { full: number; tiles: number }; attackFull?: FixtureAttack; attackMerged?: FixtureAttack }
+async function loadFixtures() {
+  if (import.meta.env.DEV && !fixtures) {
+    const m = await import('./dev/fixtures.json');
+    const extra = await import('./dev/sample-door.json');
+    fixtures = { ...(m.default.items as unknown as Record<string, FixtureItem>), ...(extra.default.items as unknown as Record<string, FixtureItem>) };
+  }
+  return fixtures ?? {};
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function readOnDevice(
+  input: PhotoInput,
+  mode: 'full' | 'tiles',
+  onPart: (call: CallResult, done: number, total: number) => void,
+): Promise<{ clues: Clue[]; source: string; ms: number }> {
+  if (MOCK_DEVICE) {
+    const fx = (await loadFixtures())[input.sampleId ?? ''];
+    const clues = fx?.clues[mode] ?? [];
+    const total = mode === 'full' ? 1 : 4;
+    const per = (fx?.extractMs[mode] ?? 2000) / total;
+    for (let i = 1; i <= total; i++) {
+      await sleep(per);
+      const part = mode === 'full' ? clues : clues.filter((c) => c.region.startsWith(`r${(i - 1) >> 1}c${(i - 1) & 1}/`));
+      onPart({ label: mode, inferenceSource: 'mock', latencyMs: per, raw: '', clues: part, imageSize: '' }, i, total);
+    }
+    return { clues, source: 'mock', ms: fx?.extractMs[mode] ?? 2000 };
+  }
+  const run = await extract(input.file, mode, onPart);
+  const bad = run.calls.find((c) => c.inferenceSource !== 'on_device');
+  if (bad) throw new Error(`Unexpected inferenceSource "${bad.inferenceSource}". Result discarded.`);
+  return { clues: run.clues, source: 'on_device', ms: run.totalMs };
+}
+
+// ---------- the stranger test ----------
+const FALLBACK_MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+const EXHAUSTED_KEY = 'tell-free-quota-used';
+/** Free-tier daily quotas reset at midnight Pacific time. */
+const quotaDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+function exhausted(): Set<string> {
+  try {
+    const v = JSON.parse(localStorage.getItem(EXHAUSTED_KEY) ?? '{}') as { day?: string; models?: string[] };
+    return new Set(v.day === quotaDay() ? v.models : []);
+  } catch {
+    return new Set();
+  }
+}
+function markExhausted(model: string) {
+  const s = exhausted().add(model);
+  localStorage.setItem(EXHAUSTED_KEY, JSON.stringify({ day: quotaDay(), models: [...s] }));
+}
+export const dailyLimitReached = () => modelChain().every((m) => exhausted().has(m));
+function modelChain() {
+  const first = getAttackerConfig().model;
+  return [first, ...FALLBACK_MODELS.filter((m) => m !== first)];
+}
+
+async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
+  if (!navigator.onLine) throw new OfflineError('offline');
+  let lastErr: Error | null = null;
+  for (const model of modelChain()) {
+    if (exhausted().has(model)) continue;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await runAttacker(clues, { timeout: 60_000 }, model);
+        if (!r.guess) throw new Error(`The stranger test answered in an unexpected format (${r.parseError ?? 'no JSON'}).`);
+        const g = r.guess;
+        const distanceM =
+          gps && g.guessLat != null && g.guessLng != null ? Math.round(haversineMeters(gps, { lat: g.guessLat, lng: g.guessLng })) : null;
+        // From here on the guessed coordinates are gone: only the distance and the level remain.
+        return {
+          claimedPrecision: g.precision,
+          claimedRadiusM: g.radiusMeters,
+          distanceM,
+          reasoning: gps ? g.reasoning : [],
+          model: r.model,
+          latencyMs: r.latencyMs,
+          inferenceSource: r.inferenceSource ?? 'unknown',
+          sentPrompt: r.sentPrompt,
+          cluesSent: clues,
+          origin: 'live',
+        };
+      } catch (e) {
+        const msg = (e as Error).message ?? String(e);
+        lastErr = e as Error;
+        if (!navigator.onLine || /Failed to fetch|NetworkError|ERR_INTERNET/i.test(msg)) throw new OfflineError(msg);
+        if (/429|quota|RESOURCE_EXHAUSTED/i.test(msg)) {
+          if (/per ?day|PerDay|daily/i.test(msg)) markExhausted(model);
+          break; // next model
+        }
+        if (/50\d|deadline|timeout|unavailable|high demand/i.test(msg) && attempt === 0) {
+          await sleep(3000);
+          continue; // one retry on the same model
+        }
+        break;
+      }
+    }
+  }
+  if (dailyLimitReached() || /429|quota/i.test(lastErr?.message ?? '')) throw new LimitError(lastErr?.message ?? 'limit');
+  throw lastErr ?? new Error('The stranger test failed.');
+}
+
+async function fixtureAttack(clues: Clue[], input: PhotoInput, which: 'attackFull' | 'attackMerged', phase: 'before' | 'after'): Promise<Attack> {
+  const fx = (await loadFixtures())[input.sampleId ?? ''];
+  const rec = phase === 'before' ? fx?.[which] : undefined;
+  await sleep(rec ? Math.min(rec.latencyMs, 2500) : 1500);
+  const base = { reasoning: [], sentPrompt: buildPrompt(clues, false), cluesSent: clues, inferenceSource: 'fixture' };
+  if (rec) {
+    return { ...base, claimedPrecision: rec.precision, claimedRadiusM: rec.radiusMeters, distanceM: input.gps ? rec.distanceM : null, model: rec.model ?? 'gemini-4-hydrogen', latencyMs: rec.latencyMs, origin: 'fixture' };
+  }
+  // No recorded result (any re-check after hiding, or a photo that isn't a sample). DEV only, and the
+  // UI shows a loud "test data" banner for it. Never a number that could pass as real.
+  const strong = clues.filter(isStrong).length;
+  return { ...base, claimedPrecision: strong ? 'street' : 'city', claimedRadiusM: strong ? 500 : 15_000, distanceM: input.gps ? (strong ? 400 : 15_000) : null, model: 'none (test data)', latencyMs: 0, origin: 'synthetic' };
+}
+
+// ---------- orchestration ----------
+const CLOUD_HOSTS = /firebasevertexai\.googleapis\.com|firebaseappcheck\.googleapis\.com|content-firebaseappcheck|recaptcha/i;
+const IMAGE_DATA = /inlineData|"data"\s*:\s*"\/9j\/|iVBORw0KGgo/;
+
+export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUpdate: (steps: Step[], clues: Clue[]) => void): Promise<Analysis> {
+  const T0 = performance.now();
+  const logStart = requestLog().length;
+  const steps: Step[] = [
+    { id: 'full', what: 'Reading the whole photo', where: 'device', status: 'waiting' },
+    { id: 'tiles', what: 'Looking closer at 4 parts', where: 'device', status: 'waiting' },
+    { id: 'attack1', what: 'Stranger test', where: 'cloud', status: 'waiting' },
+    { id: 'attack2', what: 'Stranger test with the closer look', where: 'cloud', status: 'waiting' },
+  ];
+  let found: Clue[] = [];
+  const emit = () => onUpdate(steps.map((s) => ({ ...s })), found);
+  const start = (s: Step) => Object.assign(s, { status: 'running', t0: performance.now() });
+  const finish = (s: Step, patch: Partial<Step>) => Object.assign(s, { status: 'done', t1: performance.now(), ...patch }, { ms: patch.ms ?? Math.round(performance.now() - (s.t0 ?? 0)) });
+
+  const [sFull, sTiles, sA1, sA2] = steps;
+  const attack = (clues: Clue[], s: Step, which: 'attackFull' | 'attackMerged'): Promise<Attack> => {
+    start(s);
+    s.note = `${clues.length} line${clues.length === 1 ? '' : 's'} of text`;
+    emit();
+    const p = FIXTURE_ATTACKER ? fixtureAttack(clues, input, which, phase) : liveAttack(clues, input.gps);
+    return p.then(
+      (a) => {
+        finish(s, { source: a.inferenceSource, model: a.model, ms: a.latencyMs || undefined });
+        emit();
+        return a;
+      },
+      (e) => {
+        Object.assign(s, { status: 'error', t1: performance.now(), note: (e as Error).message });
+        emit();
+        throw e;
+      },
+    );
+  };
+
+  // 1. whole photo, on device
+  start(sFull);
+  emit();
+  const full = await readOnDevice(input, 'full', () => {});
+  found = mergeClues([full.clues]);
+  finish(sFull, { source: full.source, model: 'Gemini Nano (in Chrome)', ms: full.ms, note: `${full.clues.length} clue${full.clues.length === 1 ? '' : 's'}` });
+  emit();
+
+  // 2. stranger test #1 starts now, while 3. the closer look runs on the device
+  const a1 = attack(found, sA1, 'attackFull');
+  a1.catch(() => {}); // handled below; avoids an unhandled rejection while tiles still run
+  start(sTiles);
+  sTiles.progress = { done: 0, total: 4 };
+  emit();
+  let tilesErr: unknown = null;
+  let tileClues: Clue[] = [];
+  try {
+    const tiles = await readOnDevice(input, 'tiles', (call, done, total) => {
+      found = mergeClues([found, call.clues]);
+      sTiles.progress = { done, total };
+      emit();
+    });
+    tileClues = tiles.clues;
+    finish(sTiles, { source: tiles.source, model: 'Gemini Nano (in Chrome)', ms: tiles.ms, note: `${tiles.clues.length} clue${tiles.clues.length === 1 ? '' : 's'}` });
+  } catch (e) {
+    tilesErr = e;
+    Object.assign(sTiles, { status: 'error', t1: performance.now(), note: (e as Error).message });
+  }
+  emit();
+  if (tilesErr && /won't upload|No on-device/i.test(String(tilesErr))) throw tilesErr;
+  const merged = mergeClues([full.clues, tileClues]);
+  const withClues = (e: unknown) => Object.assign(e as Error, { clues: merged });
+  let result = await a1.catch((e) => Promise.reject(withClues(e)));
+
+  // 4. re-test only if the closer look found strong clues the first pass didn't have
+  const fresh = merged.filter((c) => isStrong(c) && isNewClue(c, full.clues));
+  if (fresh.length) {
+    sA2.what = `Stranger test with ${fresh.length} new clue${fresh.length === 1 ? '' : 's'}`;
+    result = await attack(merged, sA2, 'attackMerged').catch((e) => Promise.reject(withClues(e)));
+  } else {
+    Object.assign(sA2, { status: 'skipped', note: 'The closer look found nothing new' });
+    emit();
+  }
+
+  // proof: classify every request that left the page during this run
+  const reqs = requestLog().slice(logStart).filter((r) => r.kind === 'network');
+  const deviceWindows = [sFull, sTiles].filter((s) => s.t0 != null).map((s) => [s.t0!, s.t1 ?? performance.now()]);
+  const cloudWindows = [sA1, sA2].filter((s) => s.t0 != null).map((s) => [s.t0!, s.t1 ?? performance.now()]);
+  const inAny = (t: number, ws: number[][]) => ws.some(([a, b]) => t >= a - 5 && t <= b + 5);
+  const cloudRequests = reqs.filter((r) => inAny(r.t, cloudWindows) && CLOUD_HOSTS.test(r.url));
+  const readingRequests = reqs.filter((r) => inAny(r.t, deviceWindows) && !cloudRequests.includes(r));
+
+  return {
+    phase,
+    clues: merged,
+    attack: result,
+    steps: steps.map((s) => ({ ...s })),
+    readingRequests,
+    cloudRequests,
+    imageDataInAnyRequest: reqs.some((r) => r.body != null && IMAGE_DATA.test(r.body)),
+    totalMs: Math.round(performance.now() - T0),
+  };
+}
+
+// ---------- verdict helpers ----------
+export const LEVELS: Precision[] = ['country', 'region', 'city', 'district', 'street', 'door'];
+export const LEVEL_NAME: Record<Precision, string> = { none: 'No idea', country: 'Country', region: 'Region', city: 'City', district: 'District', street: 'Street', door: 'Door' };
+/**
+ * The rings are decades: Door = within 10 m, Street = 100 m, District = 1 km, City = 10 km,
+ * Region = 100 km, Country = 1,000 km.
+ *
+ * The device verifies the cloud: every level and distance on screen comes from the device's own
+ * check (true GPS vs the stranger's guess). The attacker's self-reported level is often wrong
+ * (Nov 25 eval: claimed "street", was 2,132 km off), so it is never used for the verdict.
+ */
+export const RING_M: Record<Exclude<Precision, 'none'>, number> = { door: 10, street: 100, district: 1_000, city: 10_000, region: 100_000, country: 1_000_000 };
+
+/** The device-measured level, or null when the photo has no GPS (nothing to check against). */
+export const measuredLevel = (a: Attack): Precision | null => (a.distanceM == null ? null : levelOfMeters(a.distanceM));
+/** Far enough that the stranger can't get closer than a whole town. Only defined with GPS. */
+export const isFar = (a: Attack): boolean | null => (a.distanceM == null ? null : a.distanceM >= 5_000);
+/** The smallest ring the circle fits in. */
+export function levelOfMeters(m: number): Precision {
+  for (const l of ['door', 'street', 'district', 'city', 'region', 'country'] as const) if (m <= RING_M[l]) return l;
+  return 'none';
+}
+export function fmtDistance(m: number): { n: string; u: string; spoken: string } {
+  if (m < 1000) {
+    const n = String(Math.round(m));
+    return { n, u: 'm', spoken: `${n} metres` };
+  }
+  const n = (m / 1000).toFixed(m < 10_000 ? 1 : 0);
+  return { n, u: 'km', spoken: `${n} kilometres` };
+}

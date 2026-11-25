@@ -32,7 +32,9 @@ export const appCheckReady = Boolean(siteKey);
 if (siteKey) {
   initializeAppCheck(firebaseApp, {
     provider: new ReCaptchaEnterpriseProvider(siteKey),
-    isTokenAutoRefreshEnabled: true,
+    // false: no background token refreshes. A limited-use token is fetched only when a cloud call
+    // is actually made, so nothing leaves the page while the photo is being read on the device.
+    isTokenAutoRefreshEnabled: false,
   });
 } else {
   console.warn('[Tell] VITE_RECAPTCHA_ENTERPRISE_SITE_KEY not set — App Check disabled; cloud calls will fail.');

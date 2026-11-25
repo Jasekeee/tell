@@ -1,0 +1,843 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import './fonts';
+import './styles.css';
+import type { Clue } from '../extract';
+import { readGps, type Gps } from '../exif';
+import {
+  analyze, dailyLimitReached, FIXTURE_ATTACKER, fmtDistance, isFar, LEVEL_NAME, LimitError, measuredLevel, MOCK_DEVICE, NoModelError, OfflineError,
+  type Analysis, type Attack, type PhotoInput, type Step,
+} from './engine';
+import { checkReader, prepareReader, type ReaderState } from './reader';
+import { shownClues, stillReadable, tagGroups, typeName, type ShownClue } from './clueview';
+import { PhotoView } from './PhotoView';
+import { RingMap, ringLabel } from './RingMap';
+import { download, hiddenFile, renderHidden } from './redact';
+import { SAMPLES, type Sample } from './samples';
+import * as I from './icons';
+
+// ---------- state ----------
+interface Photo {
+  file: File;
+  url: string;
+  name: string;
+  gps: Gps | null;
+  sample?: Sample;
+  width: number;
+  height: number;
+}
+type Screen =
+  | { k: 'welcome' }
+  | { k: 'reading'; phase: 'before' | 'after' }
+  | { k: 'result' }
+  | { k: 'fix' }
+  | { k: 'after' }
+  | { k: 'proof'; back: Screen }
+  | { k: 'state'; kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'error'; msg?: string; reader?: ReaderState };
+
+const theme = new URLSearchParams(location.search).get('theme');
+/** DEV only: ?state=nomodel|download|limit|offline|error opens a state screen directly (for reviewing them). */
+const devInitialState = (): Screen => {
+  const k = import.meta.env.DEV ? new URLSearchParams(location.search).get('state') : null;
+  return k && ['nomodel', 'download', 'limit', 'offline', 'error'].includes(k) ? { k: 'state', kind: k as 'limit' } : { k: 'welcome' };
+};
+if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme;
+
+export default function TellApp() {
+  const [screen, setScreen] = useState<Screen>(devInitialState);
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [before, setBefore] = useState<Analysis | null>(null);
+  const [after, setAfter] = useState<Analysis | null>(null);
+  const [hidden, setHidden] = useState<Set<number>>(new Set());
+  const [hiddenUrl, setHiddenUrl] = useState<string | null>(null);
+  const [live, setLive] = useState<{ steps: Step[]; clues: Clue[] }>({ steps: [], clues: [] });
+  const [partialClues, setPartialClues] = useState<Clue[] | null>(null);
+  const [dl, setDl] = useState<number | null>(null);
+  const pending = useRef<Photo | null>(null);
+
+  const go = useCallback((s: Screen) => {
+    setScreen(s);
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const fail = useCallback(
+    (e: unknown) => {
+      const err = e as Error & { clues?: Clue[] };
+      setPartialClues(err.clues ?? null);
+      if (err instanceof LimitError) return go({ k: 'state', kind: 'limit' });
+      if (err instanceof OfflineError) return go({ k: 'state', kind: 'offline' });
+      if (err instanceof NoModelError || /won't upload/i.test(err.message)) return go({ k: 'state', kind: 'nomodel', msg: err.message });
+      go({ k: 'state', kind: 'error', msg: err.message });
+    },
+    [go],
+  );
+
+  const run = useCallback(
+    async (p: Photo, phase: 'before' | 'after', file: File) => {
+      go({ k: 'reading', phase });
+      setLive({ steps: [], clues: [] });
+      const input: PhotoInput = { file, gps: p.gps, sampleId: p.sample?.id };
+      try {
+        const a = await analyze(input, phase, (steps, clues) => setLive({ steps, clues }));
+        if (phase === 'before') {
+          setBefore(a);
+          go({ k: 'result' });
+        } else {
+          setAfter(a);
+          go({ k: 'after' });
+        }
+      } catch (e) {
+        fail(e);
+      }
+    },
+    [go, fail],
+  );
+
+  const start = useCallback(
+    async (p: Photo) => {
+      setPhoto(p);
+      setBefore(null);
+      setAfter(null);
+      setHidden(new Set());
+      setHiddenUrl(null);
+      setPartialClues(null);
+      const r = await checkReader();
+      if (r === 'unavailable') return go({ k: 'state', kind: 'nomodel' });
+      if (r !== 'available') {
+        pending.current = p;
+        return go({ k: 'state', kind: 'download', reader: r });
+      }
+      run(p, 'before', p.file);
+    },
+    [go, run],
+  );
+
+  const pickFile = useCallback(
+    async (file: File) => {
+      const url = URL.createObjectURL(file);
+      const size = await imageSize(url).catch(() => null);
+      if (!size) return go({ k: 'state', kind: 'error', msg: `This browser can't open “${file.name}”. Save it as a JPEG and try again.` });
+      start({ file, url, name: file.name, gps: await readGps(file), width: size.w, height: size.h });
+    },
+    [go, start],
+  );
+
+  const pickSample = useCallback(
+    async (s: Sample) => {
+      const blob = await (await fetch(s.src)).blob();
+      const file = new File([blob], s.src.split('/').pop()!, { type: 'image/jpeg' });
+      const size = await imageSize(s.src);
+      start({ file, url: s.src, name: s.title, gps: s.gps, sample: s, width: size.w, height: size.h });
+    },
+    [start],
+  );
+
+  const recheck = useCallback(async () => {
+    if (!photo) return;
+    const f = await hiddenFile(photo.file, hidden);
+    setHiddenUrl((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return URL.createObjectURL(f);
+    });
+    run(photo, 'after', f);
+  }, [photo, hidden, run]);
+
+  // drag and drop anywhere on the welcome screen
+  const [drag, setDrag] = useState(false);
+  useEffect(() => {
+    if (screen.k !== 'welcome') return;
+    const over = (e: DragEvent) => {
+      e.preventDefault();
+      setDrag(true);
+    };
+    const leave = () => setDrag(false);
+    const drop = (e: DragEvent) => {
+      e.preventDefault();
+      setDrag(false);
+      const f = e.dataTransfer?.files?.[0];
+      if (f) pickFile(f);
+    };
+    addEventListener('dragover', over);
+    addEventListener('dragleave', leave);
+    addEventListener('drop', drop);
+    return () => {
+      removeEventListener('dragover', over);
+      removeEventListener('dragleave', leave);
+      removeEventListener('drop', drop);
+    };
+  }, [screen.k, pickFile]);
+
+  const home = () => go({ k: 'welcome' });
+  const shownBefore = useMemo(() => (before ? shownClues(before.clues, before.attack.reasoning) : []), [before]);
+
+  let body: ReactNode;
+  switch (screen.k) {
+    case 'welcome':
+      body = <Welcome onFile={pickFile} onSample={pickSample} />;
+      break;
+    case 'reading':
+      body = photo && <Reading photo={photo} src={screen.phase === 'after' && hiddenUrl ? hiddenUrl : photo.url} phase={screen.phase} steps={live.steps} clues={live.clues} />;
+      break;
+    case 'result':
+      body = photo && before && (
+        <Result photo={photo} a={before} shown={shownBefore} onFix={() => {
+          setHidden(new Set(shownBefore.flatMap((c) => c.hideCells)));
+          go({ k: 'fix' });
+        }} onProof={() => go({ k: 'proof', back: screen })} />
+      );
+      break;
+    case 'fix':
+      body = photo && (
+        <Fix photo={photo} shown={before ? shownBefore : shownClues(partialClues ?? [])} hidden={hidden} setHidden={setHidden} onCheck={recheck} canCheck={!dailyLimitReached() || FIXTURE_ATTACKER} onSave={() => saveCleaned(photo, hidden)} />
+      );
+      break;
+    case 'after':
+      body = photo && before && after && (
+        <After photo={photo} src={hiddenUrl ?? photo.url} before={before} after={after} shownBefore={shownBefore} hidden={hidden}
+          onMore={() => go({ k: 'fix' })} onProof={() => go({ k: 'proof', back: screen })} onSave={() => saveCleaned(photo, hidden)} onNew={home} />
+      );
+      break;
+    case 'proof':
+      body = photo && before && <Proof photo={photo} runs={[before, ...(after ? [after] : [])]} onBack={() => go(screen.back)} />;
+      break;
+    case 'state':
+      body = (
+        <StateView kind={screen.kind} msg={screen.msg} progress={dl} reader={screen.reader} hasClues={!!partialClues?.length}
+          onHome={home}
+          onRetry={() => photo && start(photo)}
+          onHideFound={() => {
+            setHidden(new Set(shownClues(partialClues ?? []).flatMap((c) => c.hideCells)));
+            go({ k: 'fix' });
+          }}
+          onDownload={async () => {
+            setDl(0);
+            try {
+              await prepareReader((p) => setDl(p));
+              setDl(null);
+              const p = pending.current;
+              if (p) run(p, 'before', p.file);
+              else home();
+            } catch (e) {
+              setDl(null);
+              fail(e);
+            }
+          }} />
+      );
+      break;
+  }
+
+  return (
+    <div className={`app${drag ? ' drop-active' : ''}`}>
+      <Bar onHome={home} />
+      {body}
+    </div>
+  );
+}
+
+async function saveCleaned(p: Photo, hidden: Set<number>) {
+  const blob = await renderHidden(p.file, hidden);
+  const base = p.name.replace(/\.[a-z0-9]+$/i, '').replace(/[^\w-]+/g, '-').slice(0, 40) || 'photo';
+  download(blob, `${base}-tell.jpg`);
+}
+
+function imageSize(url: string): Promise<{ w: number; h: number }> {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res({ w: img.naturalWidth, h: img.naturalHeight });
+    img.onerror = rej;
+    img.src = url;
+  });
+}
+
+// ---------- shared ----------
+function Bar({ onHome }: { onHome: () => void }) {
+  return (
+    <header className="bar">
+      <button className="brand" onClick={onHome} aria-label="Tell, start again">
+        <I.Mark />
+        Tell
+      </button>
+      <span className="spacer" />
+      {FIXTURE_ATTACKER && <span className="pill dev" title="Dev mode: no cloud calls. Add ?live=1 for real ones.">Dev: recorded results</span>}
+      {MOCK_DEVICE && <span className="pill dev">Dev: stand-in reader</span>}
+      <span className="pill device">
+        <I.Device />
+        Photo read on this device
+      </span>
+      <span className="pill cloud">
+        <I.Cloud />
+        Stranger test: text only
+      </span>
+    </header>
+  );
+}
+
+function DevNotice({ a }: { a: Attack }) {
+  if (a.origin === 'live') return null;
+  return (
+    <p className="devbar" role="note">
+      {a.origin === 'synthetic'
+        ? 'Test data, not a real stranger test. Dev mode has no recorded result for this. Open with ?live=1 for a real one.'
+        : 'Recorded result from a real earlier run (dev mode). No cloud call was made just now.'}
+    </p>
+  );
+}
+
+const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const secs = (ms?: number) => (ms == null ? '' : `${(ms / 1000).toFixed(1)} s`);
+
+// ---------- welcome ----------
+function Welcome({ onFile, onSample }: { onFile: (f: File) => void; onSample: (s: Sample) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [door, zlin] = SAMPLES;
+  return (
+    <main className="main hero">
+      <div className="col" style={{ gap: 28, maxWidth: 640 }}>
+        <h1 className="h1">See how close a stranger could get before you post.</h1>
+        <p className="for">For parents, sellers and anyone who posts from home.</p>
+        <p className="lede">
+          Tell finds the house numbers, street signs and school names in your photo, right on this device. Then a stranger in the cloud tries to find the place from those words alone.
+        </p>
+        <div className="actions">
+          <button className="btn primary" onClick={() => input.current?.click()}>
+            <I.PhotoIcon />
+            Choose a photo
+          </button>
+          <button className="btn ghost" onClick={() => onSample(door)}>
+            Try a sample photo
+          </button>
+          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+        </div>
+        <dl className="trust">
+          <dt style={{ color: 'var(--safe)' }}>
+            <I.Device />
+          </dt>
+          <dd>Your photo is read here and never uploaded.</dd>
+          <dt style={{ color: 'var(--water)' }}>
+            <I.Cloud />
+          </dt>
+          <dd>Only the words it found go to the cloud, and you can read exactly what was sent.</dd>
+          <dt>
+            <I.Here />
+          </dt>
+          <dd>The distance is measured on this device. The cloud never learns how close it got.</dd>
+        </dl>
+      </div>
+      <div className="col" style={{ alignItems: 'stretch', gap: 20 }}>
+        <RingMap reachM={7} fromM={2_000_000} label="A circle shrinking from country size down to a single front door" caption="From a few words in a photo, a stranger can go from a whole country to one front door. Each ring is ten times closer." durationMs={2600} />
+        <div style={{ display: 'grid', gap: 12, justifyItems: 'center' }}>
+          <button className="sample-card" onClick={() => onSample(door)}>
+            <img src={door.src} alt="" />
+            <span>
+              <b>{door.title}</b>
+              <span>{door.blurb}</span>
+            </span>
+          </button>
+          <button className="btn quiet" onClick={() => onSample(zlin)}>
+            Or try a real street photo from Zlín, Czechia
+          </button>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+// ---------- reading ----------
+function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: string; phase: 'before' | 'after'; steps: Step[]; clues: Clue[] }) {
+  const tiles = steps.find((s) => s.id === 'tiles');
+  const fullRunning = steps.find((s) => s.id === 'full')?.status === 'running';
+  const scan = fullRunning ? 'full' : tiles?.status === 'running' ? Math.min(3, tiles.progress?.done ?? 0) : null;
+  const strong = shownClues(clues).filter((c) => c.n != null);
+  const visible = steps.filter((s) => s.id !== 'attack2' || s.status !== 'waiting');
+  return (
+    <main className="main">
+      <div className="col">
+        <PhotoView src={src} alt={photo.sample?.alt ?? 'Your photo'} scan={scan} />
+        {photo.sample && <p className="credit">{photo.sample.credit}</p>}
+      </div>
+      <div className="col">
+        <div>
+          <h2 className="h2">{phase === 'before' ? 'Reading your photo on this device' : 'Checking again with the hidden parts'}</h2>
+          <p className="lede" style={{ marginTop: 10 }}>
+            {phase === 'before' ? 'Nothing is uploaded. Only the words found here go to the stranger test.' : 'The same reader looks at the photo as it will be posted.'}
+          </p>
+        </div>
+        <section className="sheet" aria-live="polite">
+          <ol className="steps">
+            {visible.map((s) => (
+              <li key={s.id} className={s.status}>
+                <span className="dot" aria-hidden="true" />
+                <div>
+                  <div className="what">
+                    {s.what}
+                    {s.id === 'tiles' && s.status === 'running' && s.progress ? ` (${s.progress.done} of ${s.progress.total})` : ''}
+                  </div>
+                  <div className="where">
+                    {s.where === 'device' ? <I.Device /> : <I.Cloud />}
+                    {s.where === 'device' ? 'On this device' : `Cloud, text only${s.note && s.status !== 'error' ? `: ${s.note}` : ''}`}
+                    {s.status === 'skipped' && s.note ? `. ${s.note}` : ''}
+                  </div>
+                </div>
+                <span className="t">{s.status === 'done' ? secs(s.ms) : s.status === 'skipped' ? 'Skipped' : s.status === 'error' ? 'Stopped' : ''}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <div>
+          <h3 className="h3" style={{ marginBottom: 10 }}>{strong.length ? 'Found so far' : 'Looking for clues…'}</h3>
+          <div className="found">
+            {strong.map((c) => (
+              <span className="chip" key={c.key}>
+                {c.text}
+                <i>{typeName(c.type)}</i>
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+// ---------- verdict block ----------
+// Everything here is measured on the device: the distance (GPS vs guess) or, without GPS, the number of
+// clues the on-device reader can still see. The stranger's own claimed level is never used here.
+function Verdict({ a, strong, prevM, after }: { a: Attack; strong: number; prevM?: number | null; after?: boolean }) {
+  if (a.distanceM != null) {
+    const far = isFar(a);
+    const f = fmtDistance(a.distanceM);
+    return (
+      <div className="verdict">
+        <p className="pre">{after ? 'Now the stranger’s best guess lands' : 'The stranger’s best guess landed'}</p>
+        <p className={`dist${far ? ' safe' : ''}`}>
+          {f.n}
+          <small>{f.u}</small>
+        </p>
+        <p className="post">
+          from where this photo was taken, measured on this device{prevM != null ? `. It was ${fmtDistance(prevM).n} ${fmtDistance(prevM).u}.` : '.'}
+          {far && strong > 0 && <> The stranger was wrong this time, but <strong>{plural(strong, 'clue')}</strong> can still be read, and a stranger with better tools could use {strong === 1 ? 'it' : 'them'}.</>}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="verdict">
+      <p className="pre">{after ? 'After hiding, the reader on this device can still see' : 'Tell can’t measure this photo: it has no location data to check the stranger’s guess against. On this device it found'}</p>
+      <p className={`dist level${strong === 0 ? ' safe' : ''}`}>{strong === 0 ? (after ? 'No clues left' : 'No strong clues') : plural(strong, 'clue')}</p>
+      <p className="post">{strong ? 'that a stranger can read and look up. ' : ''}Tell never shows where the stranger thinks it is.</p>
+    </div>
+  );
+}
+
+// ---------- result ----------
+function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis; shown: ShownClue[]; onFix: () => void; onProof: () => void }) {
+  const strong = shown.filter((c) => c.n != null);
+  const d = a.attack.distanceM;
+  return (
+    <main className="main">
+      <div className="col">
+        <PhotoView src={photo.url} alt={photo.sample?.alt ?? 'Your photo'} tags={tagGroups(shown)} />
+        {photo.sample && <p className="credit">{photo.sample.credit}</p>}
+        <section aria-labelledby="clues-h">
+          <h2 className="h3" id="clues-h" style={{ marginBottom: 6 }}>
+            {strong.length ? `What gives it away` : 'No strong clues found'}
+          </h2>
+          <ul className="clues">
+            {shown.map((c, i) => (
+              <li key={c.key} className={c.n == null ? 'low' : undefined}>
+                {c.n == null && shown[i - 1]?.n != null && <span className="lowhead" style={{ gridColumn: '1 / -1' }}>Also noticed, low risk on its own</span>}
+                {c.n != null ? <span className="tag n">{c.n}</span> : <span className="n low" aria-label="Low risk" />}
+                <div>
+                  <div className="read">{c.text}</div>
+                  <div className="why">
+                    {typeName(c.type)}. {c.why}.
+                  </div>
+                </div>
+                {c.n != null && <span className="risk">Gives it away</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <div className="col">
+        <DevNotice a={a.attack} />
+        <section className="sheet" style={{ display: 'grid', gap: 20 }}>
+          <Verdict a={a.attack} strong={strong.length} />
+          {d != null && <RingMap reachM={d} tone={isFar(a.attack) ? 'safe' : 'risk'} label={ringLabel(d, true)} />}
+          <div className="actions">
+            {strong.length > 0 && (
+              <button className="btn risk" onClick={onFix}>
+                <I.Hide />
+                Hide {plural(strong.length, 'clue')}
+              </button>
+            )}
+            <button className="btn ghost" onClick={onProof}>
+              See what was sent
+            </button>
+          </div>
+        </section>
+        <p className="strip">
+          <I.Cloud />
+          <span>
+            Sent to the stranger: <b>{plural(a.attack.cluesSent.length, 'line')} of text</b>. Photo and location: <b>not sent</b>.
+          </span>
+        </p>
+      </div>
+    </main>
+  );
+}
+
+// ---------- fix ----------
+function Fix({ photo, shown, hidden, setHidden, onCheck, canCheck, onSave }: {
+  photo: Photo; shown: ShownClue[]; hidden: Set<number>; setHidden: (s: Set<number>) => void; onCheck: () => void; canCheck: boolean; onSave: () => void;
+}) {
+  const strong = shown.filter((c) => c.n != null);
+  const isOn = (c: ShownClue) => c.hideCells.length > 0 && c.hideCells.every((i) => hidden.has(i));
+  const toggleClue = (c: ShownClue) => {
+    const s = new Set(hidden);
+    if (isOn(c)) c.hideCells.forEach((i) => s.delete(i));
+    else c.hideCells.forEach((i) => s.add(i));
+    setHidden(s);
+  };
+  const toggleCell = (i: number) => {
+    const s = new Set(hidden);
+    if (s.has(i)) s.delete(i);
+    else s.add(i);
+    setHidden(s);
+  };
+  return (
+    <main className="main">
+      <div className="col">
+        <PhotoView src={photo.url} alt={photo.sample?.alt ?? 'Your photo'} hidden={hidden} onToggle={toggleCell} tags={tagGroups(shown)} />
+        <p className="caption">Tap any square to hide or show it. Hidden parts are filled with flat grey, so no colour or texture is left to recognise.</p>
+      </div>
+      <div className="col">
+        <div>
+          <h2 className="h2">Hide what gives it away</h2>
+          <p className="lede" style={{ marginTop: 10 }}>Then Tell reads the photo again and reruns the stranger test, so you see the real difference.</p>
+        </div>
+        <section className="sheet">
+          <ul className="clues">
+            {strong.map((c) => (
+              <li key={c.key}>
+                <label>
+                  <input type="checkbox" checked={isOn(c)} onChange={() => toggleClue(c)} />
+                  <div>
+                    <div className="read">
+                      <span className="tag" style={{ marginRight: 10, verticalAlign: '2px' }}>{c.n}</span>
+                      {c.text}
+                    </div>
+                    <div className="why">{typeName(c.type)}. {c.why}.</div>
+                  </div>
+                  <span />
+                </label>
+              </li>
+            ))}
+            {!strong.length && <li><span /><div className="why">No strong clues were found. You can still hide parts of the photo by tapping it.</div><span /></li>}
+          </ul>
+        </section>
+        <div className="actions">
+          {canCheck ? (
+            <button className="btn primary" onClick={onCheck} disabled={!hidden.size}>
+              <I.Hide />
+              Hide {plural(hidden.size, 'part')} and check again
+            </button>
+          ) : (
+            <button className="btn primary" onClick={onSave} disabled={!hidden.size}>
+              <I.Download />
+              Save with these parts hidden
+            </button>
+          )}
+          {hidden.size > 0 && (
+            <button className="btn quiet" onClick={() => setHidden(new Set())}>
+              Show everything
+            </button>
+          )}
+        </div>
+        {!canCheck && <p className="caption">The stranger test is at today’s free limit, so this can’t be checked again until tomorrow. Saving still removes the location data.</p>}
+      </div>
+    </main>
+  );
+}
+
+// ---------- after ----------
+function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof, onSave, onNew }: {
+  photo: Photo; src: string; before: Analysis; after: Analysis; shownBefore: ShownClue[]; hidden: Set<number>; onMore: () => void; onProof: () => void; onSave: () => void; onNew: () => void;
+}) {
+  const still = stillReadable(shownBefore, after.clues);
+  const strongBefore = shownBefore.filter((c) => c.n != null);
+  const remaining = shownClues(after.clues).filter((c) => c.n != null).length; // device re-check
+  const m0 = before.attack.distanceM;
+  const m1 = after.attack.distanceM;
+  // safe = the device re-check finds nothing strong left AND (with GPS) the measured guess is far away
+  const safe = remaining === 0 && (m1 == null || m1 >= 5_000);
+  const [saved, setSaved] = useState(false);
+  return (
+    <main className="main">
+      <div className="col">
+        <PhotoView src={src} alt={(photo.sample?.alt ?? 'Your photo') + ', with parts hidden'} hidden={src === photo.url ? hidden : undefined} />
+        <section>
+          <h2 className="h3" style={{ marginBottom: 6 }}>After hiding</h2>
+          <ul className="clues">
+            {strongBefore.map((c) => (
+              <li key={c.key}>
+                <span className="tag n" style={still.has(c.key) ? undefined : { background: 'var(--safe)', color: 'var(--on-safe)' }}>{c.n}</span>
+                <div>
+                  <div className="read">{still.has(c.key) ? c.text : <s>{c.text}</s>}</div>
+                  <div className="why">{typeName(c.type)}</div>
+                </div>
+                {still.has(c.key) ? <span className="risk">Still readable</span> : <span className="gone">Gone</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <div className="col">
+        <DevNotice a={after.attack} />
+        <section className="sheet" style={{ display: 'grid', gap: 20 }}>
+          <Verdict a={after.attack} strong={remaining} prevM={m0} after />
+          {m1 != null && m0 != null && (
+            <RingMap reachM={m1} fromM={m0} ghostM={m0} tone={m1 >= 5_000 ? 'safe' : 'risk'} label={ringLabel(m1, true)} caption={`The dashed ring is where the stranger’s guess landed before: ${fmtDistance(m0).n} ${fmtDistance(m0).u}.`} />
+          )}
+          <div>
+            <h3 className="h3" style={{ color: safe ? 'var(--safe)' : 'var(--overprint)' }}>{safe ? 'Safe to post' : 'Still close'}</h3>
+            <p className="muted" style={{ marginTop: 4 }}>
+              {safe
+                ? 'Judged from the words in the photo. Faces, a well-known view or your caption can still give a place away.'
+                : remaining
+                  ? `${plural(remaining, 'clue')} can still be read. Hide a little more around ${remaining === 1 ? 'it' : 'them'}.`
+                  : 'The guess still lands close by. Try hiding a little more.'}
+            </p>
+          </div>
+          <div className="actions">
+            {safe ? (
+              <button className="btn safe" onClick={() => { onSave(); setSaved(true); }}>
+                <I.Download />
+                Save cleaned photo
+              </button>
+            ) : (
+              <button className="btn risk" onClick={onMore}>
+                <I.Hide />
+                Hide more
+              </button>
+            )}
+            <button className="btn ghost" onClick={onProof}>
+              See what was sent
+            </button>
+            {!safe && <button className="btn quiet" onClick={() => { onSave(); setSaved(true); }}>Save it anyway</button>}
+          </div>
+          <p className="caption">{saved ? 'Saved. ' : ''}The saved copy has the hidden parts filled with grey and all its location data removed.</p>
+        </section>
+        <p className="strip">
+          <button className="btn quiet" onClick={onNew} style={{ minHeight: 0, padding: 0 }}>Check another photo</button>
+        </p>
+      </div>
+    </main>
+  );
+}
+
+// ---------- proof ----------
+function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack: () => void }) {
+  const reading = runs.flatMap((r) => r.readingRequests);
+  const imageLeaked = runs.some((r) => r.imageDataInAnyRequest);
+  const readMs = runs.flatMap((r) => r.steps).filter((s) => s.where === 'device' && s.ms).reduce((t, s) => t + (s.ms ?? 0), 0);
+  const last = runs[runs.length - 1];
+  const sent = last.attack.cluesSent;
+  const cloudReqs = runs.flatMap((r) => r.cloudRequests);
+  const aiReq = [...cloudReqs].reverse().find((r) => /generateContent/.test(r.url));
+  const anyFixture = runs.some((r) => r.attack.origin !== 'live');
+  const deviceSource = runs[0].steps.find((s) => s.id === 'full')?.source;
+  return (
+    <main className="proof-page">
+      <div className="actions">
+        <button className="btn quiet" onClick={onBack} style={{ paddingLeft: 0 }}>
+          <I.Back />
+          Back
+        </button>
+      </div>
+      <section className="zero-hero" aria-labelledby="zero-h">
+        <span className={`zero${reading.length ? ' bad' : ''}`}>{reading.length}</span>
+        <div style={{ display: 'grid', gap: 8 }}>
+          <h1 className="h2" id="zero-h">network requests while reading your photo</h1>
+          <p className="lede">
+            Counted by Tell’s request monitor over {secs(readMs)} of reading on this device{deviceSource === 'mock' ? ' (dev stand-in reader)' : ''}. Requests that carried any image data: <b>{imageLeaked ? 'YES' : '0'}</b>.
+          </p>
+        </div>
+      </section>
+      {anyFixture && <p className="devbar">Dev mode: the stranger-test rows below come from recorded results, so no cloud request was made just now.</p>}
+      <div className="proof-cols">
+        <section className="sheet" aria-labelledby="kept-h">
+          <h2 className="h3" id="kept-h" style={{ color: 'var(--safe)' }}>
+            <I.Device />
+            Stayed on this device
+          </h2>
+          <ul className="kept">
+            <li><I.Check /><span>The photo itself, {photo.width} × {photo.height} pixels</span></li>
+            <li><I.Check /><span>{photo.gps ? 'Its location data (GPS), used only to measure the distance' : 'Its location data: this photo has none'}</span></li>
+            {last.attack.distanceM != null && <li><I.Check /><span>The distance, {fmtDistance(last.attack.distanceM).n} {fmtDistance(last.attack.distanceM).u}, measured here</span></li>}
+            <li><I.Check /><span>Where the stranger guessed: used once to measure the distance, then dropped. Never shown, never stored.</span></li>
+          </ul>
+        </section>
+        <section className="sheet" aria-labelledby="sent-h">
+          <h2 className="h3" id="sent-h" style={{ color: 'var(--water)' }}>
+            <I.Cloud />
+            Sent to the cloud
+          </h2>
+          <p className="muted" style={{ marginTop: 10 }}>{plural(sent.length, 'line')} of text, exactly as sent{runs.length > 1 ? ' in the last check' : ''}:</p>
+          <ol className="sent-lines">
+            {sent.map((c, i) => (
+              <li key={i}>
+                <span>{i + 1}</span>
+                <span>
+                  <em>{c.type}</em>
+                  {c.text}
+                </span>
+              </li>
+            ))}
+            {!sent.length && <li><span /><span>(no clues)</span></li>}
+          </ol>
+          <h3 className="h3" style={{ marginTop: 24 }}>What came back</h3>
+          <dl className="claims">
+            {runs.map((r) => (
+              <div key={r.phase}>
+                <dt>{runs.length > 1 ? (r.phase === 'after' ? 'After hiding' : 'Before hiding') : 'Stranger test'}</dt>
+                <dd>
+                  The stranger thought: <b>{LEVEL_NAME[r.attack.claimedPrecision]} level</b>
+                  {photo.gps && r.attack.claimedPrecision !== 'none' ? `, within about ${fmtDistance(r.attack.claimedRadiusM).n} ${fmtDistance(r.attack.claimedRadiusM).u}` : ''}. Its own claim, not trusted.
+                  <br />
+                  {r.attack.distanceM != null ? (
+                    <>Measured on this device: <b>{fmtDistance(r.attack.distanceM).n} {fmtDistance(r.attack.distanceM).u}</b> from the real place ({LEVEL_NAME[measuredLevel(r.attack)!]} level). This is what Tell shows you.</>
+                  ) : (
+                    <>Not checked: this photo has no location data, so Tell doesn’t show a level or distance for it.</>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <details className="raw" style={{ marginTop: 16 }}>
+            <summary>Show the full request text</summary>
+            <pre className="code">{last.attack.sentPrompt}</pre>
+          </details>
+          <details className="raw">
+            <summary>Show the raw request body, as captured leaving the page</summary>
+            <pre className="code">{aiReq?.body ? pretty(aiReq.body) : 'No request was made in this run (recorded result).'}</pre>
+          </details>
+        </section>
+      </div>
+      <section className="sheet" aria-labelledby="ledger-h">
+        <h2 className="h3" id="ledger-h" style={{ marginBottom: 16 }}>Every step, and where it ran</h2>
+        <div className="table-wrap">
+          <table className="ledger">
+            <thead>
+              <tr><th>Step</th><th>Where it ran (reported by the SDK)</th><th>Model</th><th>Time</th></tr>
+            </thead>
+            <tbody>
+              {runs.flatMap((r) =>
+                r.steps.filter((s) => s.status !== 'waiting').map((s) => (
+                  <tr key={r.phase + s.id}>
+                    <td>{r.phase === 'after' ? 'After hiding: ' : ''}{s.what}{s.note && s.status !== 'done' ? <div className="caption">{s.note}</div> : null}</td>
+                    <td>{s.source ? <span className={`src ${s.source}`}>{s.source}</span> : <span className="muted">{s.status === 'skipped' ? 'not run' : '…'}</span>}</td>
+                    <td>{s.model ?? ''}</td>
+                    <td className="num">{s.status === 'done' ? secs(s.ms) : s.status}</td>
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+        </div>
+        <details className="raw" style={{ marginTop: 16 }}>
+          <summary>Every request this page made during the checks ({cloudReqs.length + reading.length})</summary>
+          <div className="table-wrap">
+            <table className="ledger" style={{ marginTop: 8 }}>
+              <thead><tr><th>Address</th><th>Size</th><th>Part of</th></tr></thead>
+              <tbody>
+                {[...cloudReqs.map((r) => ({ r, part: 'Stranger test' })), ...reading.map((r) => ({ r, part: 'Reading (should never happen)' }))].map(({ r, part }, i) => (
+                  <tr key={i}><td style={{ overflowWrap: 'anywhere' }}>{r.url}</td><td className="num">{(r.bytes / 1024).toFixed(1)} KB</td><td>{part}</td></tr>
+                ))}
+                {!cloudReqs.length && !reading.length && <tr><td colSpan={3} className="muted">None.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+    </main>
+  );
+}
+
+function pretty(body: string) {
+  try {
+    return JSON.stringify(JSON.parse(body), null, 2);
+  } catch {
+    return body;
+  }
+}
+
+// ---------- calm states ----------
+function StateView({ kind, msg, progress, reader, hasClues, onHome, onRetry, onHideFound, onDownload }: {
+  kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'error'; msg?: string; progress: number | null; reader?: ReaderState; hasClues: boolean;
+  onHome: () => void; onRetry: () => void; onHideFound: () => void; onDownload: () => void;
+}) {
+  if (kind === 'nomodel')
+    return (
+      <section className="state" aria-labelledby="st-h">
+        <span className="icon stop"><I.Stop /></span>
+        <h1 className="h2" id="st-h">This browser can’t read photos on the device</h1>
+        <p className="lede">Tell only reads photos on your device, so we stopped. We won’t upload your photo.</p>
+        <ol>
+          <li>Use Chrome 139 or newer on a Mac, Windows or Linux computer.</li>
+          <li>Open chrome://flags, turn on “Prompt API for Gemini Nano with Multimodal Input”, and restart Chrome.</li>
+          <li>In chrome://settings/system, turn on “On-device AI”.</li>
+        </ol>
+        <div className="actions"><button className="btn primary" onClick={onRetry}>Try again</button><button className="btn ghost" onClick={onHome}>Back to start</button></div>
+        {msg && <p className="caption">Details: {msg}</p>}
+      </section>
+    );
+  if (kind === 'download')
+    return (
+      <section className="state" aria-labelledby="st-h">
+        <span className="icon dl"><I.Download /></span>
+        <h1 className="h2" id="st-h">{progress == null ? 'Get the photo reader first' : 'Getting the photo reader ready'}</h1>
+        <p className="lede">A one-time download of Gemini Nano into Chrome, so photos can be read on this device. Your photo waits here and isn’t uploaded.</p>
+        {progress != null ? (
+          <>
+            <div className="meter" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${Math.max(2, progress * 100)}%` }} /></div>
+            <p className="caption">{Math.round(progress * 100)}% · this can take a few minutes on the first run.</p>
+          </>
+        ) : (
+          <div className="actions"><button className="btn primary" onClick={onDownload}><I.Download />Download the reader</button><button className="btn ghost" onClick={onHome}>Not now</button></div>
+        )}
+        {reader === 'downloading' && progress == null && <p className="caption">Chrome is already downloading it. Press the button to follow along.</p>}
+      </section>
+    );
+  if (kind === 'limit')
+    return (
+      <section className="state" aria-labelledby="st-h">
+        <span className="icon limit"><I.Hourglass /></span>
+        <h1 className="h2" id="st-h">Daily limit reached</h1>
+        <p className="lede">Today’s free stranger tests are used up. Try again tomorrow.{hasClues ? ' The clues were already found on your device, so you can hide them now.' : ''}</p>
+        <div className="actions">
+          {hasClues && <button className="btn primary" onClick={onHideFound}><I.Hide />Hide the clues we found</button>}
+          <button className="btn ghost" onClick={onHome}>Back to start</button>
+        </div>
+      </section>
+    );
+  if (kind === 'offline')
+    return (
+      <section className="state" aria-labelledby="st-h">
+        <span className="icon off"><I.Offline /></span>
+        <h1 className="h2" id="st-h">You’re offline</h1>
+        <p className="lede">Reading works on this device, but the stranger test needs a connection.</p>
+        <div className="actions">
+          <button className="btn primary" onClick={onRetry}>Try again</button>
+          {hasClues && <button className="btn ghost" onClick={onHideFound}>Hide the clues we found</button>}
+        </div>
+      </section>
+    );
+  return (
+    <section className="state" aria-labelledby="st-h">
+      <span className="icon stop"><I.Stop /></span>
+      <h1 className="h2" id="st-h">That didn’t work</h1>
+      <p className="lede">{msg ?? 'Something went wrong.'} Nothing was uploaded.</p>
+      <div className="actions"><button className="btn primary" onClick={onRetry}>Try again</button><button className="btn ghost" onClick={onHome}>Back to start</button></div>
+    </section>
+  );
+}
