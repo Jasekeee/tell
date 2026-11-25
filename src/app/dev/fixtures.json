@@ -1,24 +1,24 @@
 {
- "_note": "DEV ONLY. Real saved results from the Nov 25 eval (results/eval-raw.json): on-device clues and attacker outcomes. Guessed coordinates were never stored. There is no after-hiding result here on purpose: that must come from a real re-check.",
+ "_note": "DEV ONLY. Real saved results: Nov 25 eval (results/eval-raw.json) plus one owner-approved live check of hide-then-check-again on e02. Guessed coordinates were never stored.",
  "items": {
   "e02": {
    "id": "e02",
-   "title": "Zlín, třída Tomáše Bati, název ulice a orientační číslo.jpg",
+   "title": "Zl\u00edn, t\u0159\u00edda Tom\u00e1\u0161e Bati, n\u00e1zev ulice a orienta\u010dn\u00ed \u010d\u00edslo.jpg",
    "license": "CC BY 4.0",
-   "author": "ŠJů",
+   "author": "\u0160J\u016f",
    "pageUrl": "https://commons.wikimedia.org/wiki/File:Zl%C3%ADn,_t%C5%99%C3%ADda_Tom%C3%A1%C5%A1e_Bati,_n%C3%A1zev_ulice_a_orienta%C4%8Dn%C3%AD_%C4%8D%C3%ADslo.jpg",
    "country": "Czechia",
    "clues": {
     "full": [
      {
       "type": "shop_sign",
-      "text": "Třída Tomáše Bati Zlín-město",
+      "text": "T\u0159\u00edda Tom\u00e1\u0161e Bati Zl\u00edn-m\u011bsto",
       "region": "center",
       "confidence": 1
      },
      {
       "type": "other",
-      "text": "Small yellow sign above the blue sign with text '32' and 'ŘEVOĽUŠEN'",
+      "text": "Small yellow sign above the blue sign with text '32' and '\u0158EVO\u013dU\u0160EN'",
       "region": "top-right",
       "confidence": 0.9
      }
@@ -26,7 +26,7 @@
     "tiles": [
      {
       "type": "street_sign",
-      "text": "Trída Tomáše Bati",
+      "text": "Tr\u00edda Tom\u00e1\u0161e Bati",
       "region": "r0c0/bottom-left",
       "confidence": 1
      },
@@ -44,7 +44,7 @@
      },
      {
       "type": "street_sign",
-      "text": "Zlín-město",
+      "text": "Zl\u00edn-m\u011bsto",
       "region": "r1c0/top",
       "confidence": 0.9
      },
@@ -88,13 +88,98 @@
     "latencyMs": 7041,
     "cluesSent": 9,
     "inferenceSource": "in_cloud"
+   },
+   "afterHiding": {
+    "_note": "Real live check, Nov 25 2026 (owner-approved): Zl\u00edn photo with the default hidden parts plus the house-number plate, re-read on device, re-tested in the cloud. The stranger gave no guess.",
+    "hiddenCells": [
+     19,
+     20,
+     21,
+     31,
+     32,
+     33,
+     43,
+     44,
+     45,
+     22,
+     34,
+     46,
+     55,
+     56,
+     57,
+     58,
+     38,
+     39,
+     40,
+     41,
+     42,
+     50,
+     51,
+     52,
+     53,
+     54,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     98,
+     99,
+     100,
+     101,
+     102,
+     103,
+     104,
+     105,
+     60,
+     61,
+     72,
+     73,
+     84,
+     85,
+     96,
+     97,
+     18,
+     30,
+     23,
+     35,
+     47,
+     59,
+     70
+    ],
+    "precision": "none",
+    "radiusMeters": 5000000,
+    "distanceM": null,
+    "guessed": false,
+    "latencyMs": 5636,
+    "cluesSent": 1,
+    "model": "gemini-3.5-flash-lite"
    }
   },
   "e03": {
    "id": "e03",
    "title": "Rybnik, Raciborska 11, tablica z numerem budynku.jpg",
    "license": "CC BY-SA 4.0",
-   "author": "Kamil Czaiński",
+   "author": "Kamil Czai\u0144ski",
    "pageUrl": "https://commons.wikimedia.org/wiki/File:Rybnik,_Raciborska_11,_tablica_z_numerem_budynku.jpg",
    "country": "Poland",
    "clues": {
@@ -133,7 +218,7 @@
      },
      {
       "type": "other",
-      "text": "Wrangler® text on an advertisement banner",
+      "text": "Wrangler\u00ae text on an advertisement banner",
       "region": "r0c0/top",
       "confidence": 0.9
      },
@@ -184,7 +269,7 @@
     "full": [
      {
       "type": "other",
-      "text": "스타벅스 코피",
+      "text": "\uc2a4\ud0c0\ubc85\uc2a4 \ucf54\ud53c",
       "region": "top",
       "confidence": 1
      },
@@ -204,7 +289,7 @@
     "tiles": [
      {
       "type": "shop_sign",
-      "text": "스타벅스 COFFEE",
+      "text": "\uc2a4\ud0c0\ubc85\uc2a4 COFFEE",
       "region": "r0c1/center",
       "confidence": 1
      },
@@ -222,7 +307,7 @@
      },
      {
       "type": "shop_sign",
-      "text": "스타벅",
+      "text": "\uc2a4\ud0c0\ubc85",
       "region": "r0c0/top-right",
       "confidence": 0.9
      },

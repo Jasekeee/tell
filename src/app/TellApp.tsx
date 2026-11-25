@@ -4,7 +4,7 @@ import './styles.css';
 import type { Clue } from '../extract';
 import { readGps, type Gps } from '../exif';
 import {
-  analyze, dailyLimitReached, FIXTURE_ATTACKER, fmtDistance, isFar, LEVEL_NAME, LimitError, measuredLevel, MOCK_DEVICE, NoModelError, OfflineError,
+  analyze, dailyLimitReached, FIXTURE_ATTACKER, fmtDistance, isFar, LEVEL_NAME, LimitError, measuredLevel, MOCK_DEVICE, NoModelError, OfflineError, ringMeters,
   type Analysis, type Attack, type PhotoInput, type Step,
 } from './engine';
 import { checkReader, prepareReader, type ReaderState } from './reader';
@@ -169,6 +169,8 @@ export default function TellApp() {
     };
   }, [screen.k, pickFile]);
 
+  // DEV only: lets test scripts read the last results (no coordinates exist in these objects)
+  if (import.meta.env.DEV) (window as unknown as { __tell: unknown }).__tell = { before, after, hidden: [...hidden] };
   const home = () => go({ k: 'welcome' });
   const shownBefore = useMemo(() => (before ? shownClues(before.clues, before.attack.reasoning) : []), [before]);
 
@@ -405,6 +407,18 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
 // Everything here is measured on the device: the distance (GPS vs guess) or, without GPS, the number of
 // clues the on-device reader can still see. The stranger's own claimed level is never used here.
 function Verdict({ a, strong, prevM, after }: { a: Attack; strong: number; prevM?: number | null; after?: boolean }) {
+  if (a.gpsKnown && !a.guessed) {
+    return (
+      <div className="verdict">
+        <p className="pre">{after ? 'Now the stranger can’t place it at all' : 'The stranger couldn’t place this photo'}</p>
+        <p className="dist level safe">No guess</p>
+        <p className="post">
+          From the words {after ? 'left' : 'found'} in it, the stranger couldn’t make any guess at where it was taken{prevM != null ? `. Before, its guess landed ${fmtDistance(prevM).n} ${fmtDistance(prevM).u} away.` : '.'}
+          {strong > 0 && <> But <strong>{plural(strong, 'clue')}</strong> can still be read.</>}
+        </p>
+      </div>
+    );
+  }
   if (a.distanceM != null) {
     const far = isFar(a);
     const f = fmtDistance(a.distanceM);
@@ -434,7 +448,7 @@ function Verdict({ a, strong, prevM, after }: { a: Attack; strong: number; prevM
 // ---------- result ----------
 function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis; shown: ShownClue[]; onFix: () => void; onProof: () => void }) {
   const strong = shown.filter((c) => c.n != null);
-  const d = a.attack.distanceM;
+  const d = ringMeters(a.attack);
   return (
     <main className="main">
       <div className="col">
@@ -569,10 +583,10 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
   const still = stillReadable(shownBefore, after.clues);
   const strongBefore = shownBefore.filter((c) => c.n != null);
   const remaining = shownClues(after.clues).filter((c) => c.n != null).length; // device re-check
-  const m0 = before.attack.distanceM;
-  const m1 = after.attack.distanceM;
+  const m0 = ringMeters(before.attack);
+  const m1 = ringMeters(after.attack);
   // safe = the device re-check finds nothing strong left AND (with GPS) the measured guess is far away
-  const safe = remaining === 0 && (m1 == null || m1 >= 5_000);
+  const safe = remaining === 0 && isFar(after.attack) !== false;
   const [saved, setSaved] = useState(false);
   return (
     <main className="main">
@@ -597,12 +611,12 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
       <div className="col">
         <DevNotice a={after.attack} />
         <section className="sheet" style={{ display: 'grid', gap: 20 }}>
-          <Verdict a={after.attack} strong={remaining} prevM={m0} after />
+          <Verdict a={after.attack} strong={remaining} prevM={before.attack.guessed ? before.attack.distanceM : null} after />
           {m1 != null && m0 != null && (
-            <RingMap reachM={m1} fromM={m0} ghostM={m0} tone={m1 >= 5_000 ? 'safe' : 'risk'} label={ringLabel(m1, true)} caption={`The dashed ring is where the stranger’s guess landed before: ${fmtDistance(m0).n} ${fmtDistance(m0).u}.`} />
+            <RingMap reachM={m1} fromM={m0} ghostM={m0} tone={isFar(after.attack) ? 'safe' : 'risk'} label={after.attack.guessed ? ringLabel(m1, true) : 'The stranger made no guess'} caption={`The dashed ring is where the stranger’s guess landed before: ${fmtDistance(m0).n} ${fmtDistance(m0).u}.${after.attack.guessed ? '' : ' Now it has no guess, so the circle covers everything.'}`} />
           )}
           <div>
-            <h3 className="h3" style={{ color: safe ? 'var(--safe)' : 'var(--overprint)' }}>{safe ? 'Safe to post' : 'Still close'}</h3>
+            <h3 className="h3" style={{ color: safe ? 'var(--safe)' : 'var(--overprint)' }}>{safe ? 'Safe to post' : isFar(after.attack) ? 'Clues still readable' : 'Still close'}</h3>
             <p className="muted" style={{ marginTop: 4 }}>
               {safe
                 ? 'Judged from the words in the photo. Faces, a well-known view or your caption can still give a place away.'
@@ -707,7 +721,9 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
                   The stranger thought: <b>{LEVEL_NAME[r.attack.claimedPrecision]} level</b>
                   {photo.gps && r.attack.claimedPrecision !== 'none' ? `, within about ${fmtDistance(r.attack.claimedRadiusM).n} ${fmtDistance(r.attack.claimedRadiusM).u}` : ''}. Its own claim, not trusted.
                   <br />
-                  {r.attack.distanceM != null ? (
+                  {r.attack.gpsKnown && !r.attack.guessed ? (
+                    <>Measured on this device: <b>no guess</b> to measure. The stranger couldn’t place it.</>
+                  ) : r.attack.distanceM != null ? (
                     <>Measured on this device: <b>{fmtDistance(r.attack.distanceM).n} {fmtDistance(r.attack.distanceM).u}</b> from the real place ({LEVEL_NAME[measuredLevel(r.attack)!]} level). This is what Tell shows you.</>
                   ) : (
                     <>Not checked: this photo has no location data, so Tell doesn’t show a level or distance for it.</>

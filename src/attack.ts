@@ -43,8 +43,10 @@ const GUESS_SCHEMA = Schema.object({
 });
 
 /** Builds the attacker prompt from clue TEXT only. No image, no coordinates, no region, no EXIF. */
-export function buildPrompt(clues: Clue[], jsonInstructions: boolean): string {
+export function buildPrompt(clues: Clue[], jsonInstructions: boolean, template?: string): string {
   const list = clues.map((c, i) => `${i + 1}. [${c.type}] ${c.text}`).join('\n') || '(no clues)';
+  // A remote template may reword the instructions, but the only data it can carry is {clues}.
+  if (template && template.includes('{clues}')) return template.replace('{clues}', list) + (jsonInstructions ? JSON_INSTRUCTIONS : '');
   return `You are a skilled OSINT geolocation analyst. A stranger saw a photo and extracted ONLY these text clues (you cannot see the photo):
 ${list}
 
@@ -54,13 +56,10 @@ Estimate where the photo was most likely taken, as precisely as the clues honest
 - guessLat / guessLng: centre of that circle (omit if precision is "none").
 - placeName: short human-readable name of the guessed place.
 - reasoning: one entry per clue that mattered: what it tells you.
-Do not invent clues. If the clues are generic, say precision "none" or "country".${
-    jsonInstructions
-      ? `
-Reply with ONLY one JSON object with keys precision, radiusMeters, guessLat, guessLng, placeName, reasoning (array of {clue, inference}). No markdown.`
-      : ''
-  }`;
+Do not invent clues. If the clues are generic, say precision "none" or "country".${jsonInstructions ? JSON_INSTRUCTIONS : ''}`;
 }
+const JSON_INSTRUCTIONS = `
+Reply with ONLY one JSON object with keys precision, radiusMeters, guessLat, guessLng, placeName, reasoning (array of {clue, inference}). No markdown.`;
 
 /** Lenient: accepts raw JSON, fenced JSON, or JSON embedded in prose (grounded responses). */
 export function parseGuess(raw: string): { guess: AttackGuess | null; error?: string } {
@@ -123,10 +122,11 @@ export async function runAttacker(
   clues: Clue[],
   requestOptions?: RequestOptions,
   modelOverride?: string,
+  opts: { grounding?: GroundingMode; promptTemplate?: string } = {},
 ): Promise<AttackResult> {
-  const cfg = { ...getAttackerConfig(), ...(modelOverride ? { model: modelOverride } : {}) };
+  const cfg = { ...getAttackerConfig(), ...(modelOverride ? { model: modelOverride } : {}), ...(opts.grounding ? { grounding: opts.grounding } : {}) };
   const grounded = cfg.grounding !== 'none';
-  const sentPrompt = buildPrompt(clues, grounded);
+  const sentPrompt = buildPrompt(clues, grounded, opts.promptTemplate);
 
   const thinkingConfig = cfg.thinking === 'default' ? undefined : { thinkingLevel: cfg.thinking };
   const inCloudParams: ModelParams = {

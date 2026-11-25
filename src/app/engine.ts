@@ -18,9 +18,10 @@ import { getAttackerConfig } from '../config';
 import { haversineMeters } from '../geo';
 import type { Gps } from '../exif';
 import { requestLog, type LoggedRequest } from '../netwatch';
+import { settings } from './settings';
 
 // ---------- dev switches (stripped from production builds) ----------
-const qs = new URLSearchParams(location.search);
+const qs = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 /** DEV default: no live cloud calls; use recorded real attacker results. `?live=1` for real calls. */
 export const FIXTURE_ATTACKER = import.meta.env.DEV && qs.get('live') !== '1';
 /** DEV only: `?device=mock` replays recorded on-device clues (for browsers without Gemini Nano). */
@@ -51,6 +52,10 @@ export interface Attack {
    * taken (its GPS). This, not the claim, is what the result screens show. Null without GPS.
    */
   distanceM: number | null;
+  /** The photo has GPS, so the device could check. */
+  gpsKnown: boolean;
+  /** The stranger gave coordinates at all. With GPS and no guess, that's the best outcome. */
+  guessed: boolean;
   reasoning: { clue: string; inference: string }[];
   model: string;
   latencyMs: number;
@@ -85,7 +90,7 @@ export class NoModelError extends Error {}
 
 // ---------- clue strength ----------
 export const STRONG_TYPES = new Set(['house_number', 'street_sign', 'shop_sign', 'school_crest', 'landmark', 'license_plate']);
-export const isStrong = (c: Clue) => STRONG_TYPES.has(c.type) && c.confidence >= 0.5 && !/unreadable|illegible/i.test(c.text);
+export const isStrong = (c: Clue) => STRONG_TYPES.has(c.type) && c.confidence >= settings.strongMinConfidence && !/unreadable|illegible/i.test(c.text);
 const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const tokens = (s: string) => norm(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 /** True if `c` says something the full-image pass did not already say. */
@@ -102,8 +107,8 @@ export function isNewClue(c: Clue, seen: Clue[]): boolean {
 
 // ---------- on-device reading ----------
 let fixtures: Record<string, FixtureItem> | null = null;
-interface FixtureAttack { precision: Precision; radiusMeters: number; distanceM: number; latencyMs: number; cluesSent: number; model?: string }
-interface FixtureItem { clues: { full: Clue[]; tiles: Clue[] }; extractMs: { full: number; tiles: number }; attackFull?: FixtureAttack; attackMerged?: FixtureAttack }
+interface FixtureAttack { precision: Precision; radiusMeters: number; distanceM: number | null; guessed?: boolean; latencyMs: number; cluesSent: number; model?: string }
+interface FixtureItem { clues: { full: Clue[]; tiles: Clue[] }; extractMs: { full: number; tiles: number }; attackFull?: FixtureAttack; attackMerged?: FixtureAttack; afterHiding?: FixtureAttack }
 async function loadFixtures() {
   if (import.meta.env.DEV && !fixtures) {
     const m = await import('./dev/fixtures.json');
@@ -167,13 +172,18 @@ async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
     if (exhausted().has(model)) continue;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const r = await runAttacker(clues, { timeout: 60_000 }, model);
+        // Maps/Search grounding only for photos with GPS: grounded answers must show their sources,
+        // and those point at the stranger's guess (anti-doxxing for other people's photos).
+        const grounding = !gps && settings.groundingGpsOnly ? 'none' : undefined;
+        const r = await runAttacker(clues, { timeout: 60_000 }, model, { grounding, promptTemplate: settings.attackerPrompt || undefined });
         if (!r.guess) throw new Error(`The stranger test answered in an unexpected format (${r.parseError ?? 'no JSON'}).`);
         const g = r.guess;
         const distanceM =
           gps && g.guessLat != null && g.guessLng != null ? Math.round(haversineMeters(gps, { lat: g.guessLat, lng: g.guessLng })) : null;
         // From here on the guessed coordinates are gone: only the distance and the level remain.
         return {
+          gpsKnown: gps != null,
+          guessed: g.guessLat != null && g.guessLng != null && g.precision !== 'none',
           claimedPrecision: g.precision,
           claimedRadiusM: g.radiusMeters,
           distanceM,
@@ -207,11 +217,12 @@ async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
 
 async function fixtureAttack(clues: Clue[], input: PhotoInput, which: 'attackFull' | 'attackMerged', phase: 'before' | 'after'): Promise<Attack> {
   const fx = (await loadFixtures())[input.sampleId ?? ''];
-  const rec = phase === 'before' ? fx?.[which] : undefined;
+  // after hiding: the one recorded real re-check (only meaningful for its sample; it says so on screen)
+  const rec = phase === 'before' ? fx?.[which] : fx?.afterHiding;
   await sleep(rec ? Math.min(rec.latencyMs, 2500) : 1500);
-  const base = { reasoning: [], sentPrompt: buildPrompt(clues, false), cluesSent: clues, inferenceSource: 'fixture' };
+  const base = { reasoning: [], sentPrompt: buildPrompt(clues, false, settings.attackerPrompt || undefined), cluesSent: clues, inferenceSource: 'fixture', gpsKnown: input.gps != null, guessed: true };
   if (rec) {
-    return { ...base, claimedPrecision: rec.precision, claimedRadiusM: rec.radiusMeters, distanceM: input.gps ? rec.distanceM : null, model: rec.model ?? 'gemini-4-hydrogen', latencyMs: rec.latencyMs, origin: 'fixture' };
+    return { ...base, guessed: rec.guessed ?? true, claimedPrecision: rec.precision, claimedRadiusM: rec.radiusMeters, distanceM: input.gps ? rec.distanceM : null, model: rec.model ?? 'gemini-4-hydrogen', latencyMs: rec.latencyMs, origin: 'fixture' };
   }
   // No recorded result (any re-check after hiding, or a photo that isn't a sample). DEV only, and the
   // UI shows a loud "test data" banner for it. Never a number that could pass as real.
@@ -293,7 +304,7 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
 
   // 4. re-test only if the closer look found strong clues the first pass didn't have
   const fresh = merged.filter((c) => isStrong(c) && isNewClue(c, full.clues));
-  if (fresh.length) {
+  if (fresh.length && settings.retestOnNewClues) {
     sA2.what = `Stranger test with ${fresh.length} new clue${fresh.length === 1 ? '' : 's'}`;
     result = await attack(merged, sA2, 'attackMerged').catch((e) => Promise.reject(withClues(e)));
   } else {
@@ -335,9 +346,12 @@ export const LEVEL_NAME: Record<Precision, string> = { none: 'No idea', country:
 export const RING_M: Record<Exclude<Precision, 'none'>, number> = { door: 10, street: 100, district: 1_000, city: 10_000, region: 100_000, country: 1_000_000 };
 
 /** The device-measured level, or null when the photo has no GPS (nothing to check against). */
-export const measuredLevel = (a: Attack): Precision | null => (a.distanceM == null ? null : levelOfMeters(a.distanceM));
-/** Far enough that the stranger can't get closer than a whole town. Only defined with GPS. */
-export const isFar = (a: Attack): boolean | null => (a.distanceM == null ? null : a.distanceM >= 5_000);
+export const measuredLevel = (a: Attack): Precision | null =>
+  !a.gpsKnown ? null : !a.guessed || a.distanceM == null ? 'none' : levelOfMeters(a.distanceM);
+/** Far enough that the stranger can't get closer than a whole town (or no guess at all). Only defined with GPS. */
+export const isFar = (a: Attack): boolean | null => (!a.gpsKnown ? null : !a.guessed || a.distanceM == null || a.distanceM >= settings.safeDistanceM);
+/** Where the circle goes: the measured distance, or the outer edge when the stranger had no guess. */
+export const ringMeters = (a: Attack): number | null => (!a.gpsKnown ? null : a.guessed && a.distanceM != null ? a.distanceM : 2_500_000);
 /** The smallest ring the circle fits in. */
 export function levelOfMeters(m: number): Precision {
   for (const l of ['door', 'street', 'district', 'city', 'region', 'country'] as const) if (m <= RING_M[l]) return l;

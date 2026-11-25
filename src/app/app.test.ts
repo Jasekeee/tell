@@ -1,0 +1,64 @@
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('../firebase', () => ({ ai: {}, appCheckReady: false, firebaseApp: {} }));
+import { buildPrompt } from '../attack';
+import { parseClues, type Clue } from '../extract';
+import { clueCells, fillBox, GRID } from './regions';
+import { isFar, isNewClue, levelOfMeters, measuredLevel, type Attack } from './engine';
+
+const attack = (o: Partial<Attack>): Attack => ({
+  claimedPrecision: 'street', claimedRadiusM: 100, distanceM: null, gpsKnown: true, guessed: true, reasoning: [],
+  model: 'm', latencyMs: 1, inferenceSource: 'in_cloud', sentPrompt: '', cluesSent: [], origin: 'live', ...o,
+});
+const clue = (text: string, type: Clue['type'] = 'street_sign'): Clue => ({ type, text, region: 'center', confidence: 1 });
+
+describe('device verifies the cloud', () => {
+  it('shows the measured level, not the claim', () => {
+    // e13 in the Nov 25 eval: claimed "street", measured 2,132 km
+    const a = attack({ claimedPrecision: 'street', distanceM: 2_132_000 });
+    expect(measuredLevel(a)).toBe('none');
+    expect(isFar(a)).toBe(true);
+    expect(measuredLevel(attack({ claimedPrecision: 'door', distanceM: 489 }))).toBe('district');
+  });
+  it('has no level at all without GPS', () => {
+    const a = attack({ gpsKnown: false, claimedPrecision: 'door' });
+    expect(measuredLevel(a)).toBeNull();
+    expect(isFar(a)).toBeNull();
+  });
+  it('treats "no guess" on a GPS photo as the safest outcome', () => {
+    expect(isFar(attack({ guessed: false, claimedPrecision: 'none' }))).toBe(true);
+  });
+  it('uses decade rings', () => {
+    expect([9, 99, 999, 9_999, 99_999, 999_999, 2e6].map(levelOfMeters)).toEqual(['door', 'street', 'district', 'city', 'region', 'country', 'none']);
+  });
+});
+
+describe('the cloud prompt', () => {
+  it('carries clue type + text only, even with a remote template', () => {
+    const p = buildPrompt([clue('Třída Tomáše Bati')], false, 'Find it: {clues}');
+    expect(p).toBe('Find it: 1. [street_sign] Třída Tomáše Bati');
+    expect(buildPrompt([clue('x')], false, 'no slot here')).toContain('OSINT'); // template without {clues} is ignored
+  });
+});
+
+describe('on-device output', () => {
+  it('drops clues that only echo the prompt examples', () => {
+    const raw = JSON.stringify({ clues: [{ type: 'architecture', text: 'Soviet-era 9-storey panel block', region: 'left', confidence: 0.9 }, { type: 'vegetation', text: 'palm trees', region: 'top', confidence: 0.8 }, { type: 'house_number', text: '27', region: 'center', confidence: 1 }] });
+    expect(parseClues(raw).clues.map((c) => c.text)).toEqual(['27']);
+  });
+  it('knows when the closer look adds something new', () => {
+    const full = [clue('Třída Tomáše Bati Zlín-město', 'shop_sign')];
+    expect(isNewClue(clue('Trída Tomáše Bati'), full)).toBe(false);
+    expect(isNewClue(clue('32', 'house_number'), full)).toBe(true);
+  });
+});
+
+describe('regions', () => {
+  it('maps whole-photo and closer-look cells onto the 12x12 grid', () => {
+    expect(clueCells('center')).toHaveLength(16);
+    expect(clueCells('r1c1/bottom-right')).toEqual([10 * GRID + 10, 10 * GRID + 11, 11 * GRID + 10, 11 * GRID + 11]);
+    expect(clueCells('somewhere')).toEqual([]);
+  });
+  it('fills holes inside a hidden area', () => {
+    expect(fillBox([0, 2 * GRID + 2]).length).toBe(9);
+  });
+});

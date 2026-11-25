@@ -1,0 +1,13 @@
+{
+  "parameters": {
+    "attacker_model": { "defaultValue": { "value": "gemini-4-hydrogen" }, "valueType": "STRING", "description": "First cloud model for the stranger test. The app falls back to others when a free quota runs out." },
+    "attacker_grounding": { "defaultValue": { "value": "none" }, "valueType": "STRING", "description": "none | googleSearch | googleMaps. Grounding needs billing. Applied only to photos with GPS (grounding_gps_only)." },
+    "attacker_thinking": { "defaultValue": { "value": "LOW" }, "valueType": "STRING", "description": "default | MINIMAL | LOW | MEDIUM | HIGH" },
+    "grounding_gps_only": { "defaultValue": { "value": "true" }, "valueType": "BOOLEAN", "description": "Use grounding only for photos with GPS (anti-doxxing: grounded sources point at the guess)." },
+    "safe_distance_m": { "defaultValue": { "value": "5000" }, "valueType": "NUMBER", "description": "'Safe to post' needs the measured guess at least this far away (500 to 1,000,000)." },
+    "strong_min_confidence": { "defaultValue": { "value": "0.5" }, "valueType": "NUMBER", "description": "On-device confidence from which a clue counts as strong (0 to 1)." },
+    "retest_on_new_clues": { "defaultValue": { "value": "true" }, "valueType": "BOOLEAN", "description": "Re-run the stranger test when the closer look finds new strong clues." },
+    "attacker_prompt": { "defaultValue": { "value": "" }, "valueType": "STRING", "description": "Optional new wording for the stranger's instructions. Must contain {clues}. Empty = built-in." },
+    "extract_prompt": { "defaultValue": { "value": "" }, "valueType": "STRING", "description": "Optional new wording for the on-device reader. Empty = built-in. Always runs ONLY_ON_DEVICE." }
+  }
+}

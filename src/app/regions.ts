@@ -87,3 +87,13 @@ export function cellsBox(cells: number[]): Box | null {
   const r0 = Math.min(...rs), r1 = Math.max(...rs), c0 = Math.min(...cs), c1 = Math.max(...cs);
   return { x: c0 / GRID, y: r0 / GRID, w: (c1 - c0 + 1) / GRID, h: (r1 - r0 + 1) / GRID };
 }
+
+/** Every cell inside the bounding box of `cells`: no holes for the original to show through. */
+export function fillBox(cells: number[]): number[] {
+  const b = cellsBox(cells);
+  if (!b) return [];
+  const r0 = Math.round(b.y * GRID), c0 = Math.round(b.x * GRID);
+  const out: number[] = [];
+  for (let r = r0; r < r0 + Math.round(b.h * GRID); r++) for (let c = c0; c < c0 + Math.round(b.w * GRID); c++) out.push(cellIndex(r, c));
+  return out;
+}

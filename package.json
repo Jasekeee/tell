@@ -11,7 +11,9 @@
     "test": "vitest run",
     "eval": "node scripts/eval.mjs",
     "report": "node scripts/report.mjs",
-    "eval:chrome": "scripts/eval-chrome.sh"
+    "eval:chrome": "scripts/eval-chrome.sh",
+    "deploy:backend": "npx -y firebase-tools@latest deploy --only firestore:rules,remoteconfig --project tell-hybrid",
+    "deploy:hosting": "npm run build && npx -y firebase-tools@latest deploy --only hosting --project tell-hybrid"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.0",

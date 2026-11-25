@@ -98,6 +98,9 @@ export interface CallResult {
   imageSize: string;
 }
 
+/** Example phrases inside PROMPT. A clue that is exactly one of these is an echo, not a finding. */
+const PROMPT_EXAMPLES = new Set(['soviet-era 9-storey panel block', 'palm trees', 'blue street sign, text unreadable']);
+
 export function parseClues(raw: string): { clues: Clue[]; error?: string } {
   try {
     const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '');
@@ -105,6 +108,9 @@ export function parseClues(raw: string): { clues: Clue[]; error?: string } {
     if (!Array.isArray(obj.clues)) return { clues: [], error: 'no clues array' };
     const clues = obj.clues
       .filter((c): c is Clue => !!c && typeof c === 'object' && typeof (c as Clue).text === 'string')
+      // Nano sometimes copies the prompt's own examples when a photo has little in it (seen Nov 25
+      // on a photo with every sign hidden: "Soviet-era 9-storey panel block", "palm trees").
+      .filter((c) => !PROMPT_EXAMPLES.has(c.text.trim().toLowerCase().replace(/[."]+$/g, '')))
       .map((c) => ({
         type: (CLUE_TYPES as readonly string[]).includes(c.type) ? c.type : 'other',
         text: c.text.trim(),
@@ -117,8 +123,14 @@ export function parseClues(raw: string): { clues: Clue[]; error?: string } {
   }
 }
 
+/** Remote Config may reword the on-device instructions (they still only ever run ONLY_ON_DEVICE). */
+let promptOverride = '';
+export function setExtractPrompt(p: string) {
+  promptOverride = p.trim();
+}
+const basePrompt = () => promptOverride || PROMPT;
 /** Used only when Nano ran out of context on the first try (it can loop and list clues forever). */
-const SHORT_PROMPT = `${PROMPT}
+const shortPrompt = () => `${basePrompt()}
 List at most 8 clues, the most location-revealing first. Keep each text under 80 characters.`;
 
 const isNoModel = (msg: string) => /api-not-enabled|unsupported|not available|LanguageModel API/i.test(msg);
@@ -134,10 +146,10 @@ async function runOne(part: ImagePart): Promise<CallResult> {
   let result;
   try {
     try {
-      result = await ask(PROMPT);
+      result = await ask(basePrompt());
     } catch (e) {
       if (!isContextOverflow((e as Error).message)) throw e;
-      result = await ask(SHORT_PROMPT); // one retry with a hard cap on the list length
+      result = await ask(shortPrompt()); // one retry with a hard cap on the list length
     }
   } catch (e) {
     const msg = (e as Error).message;

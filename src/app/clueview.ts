@@ -1,7 +1,7 @@
 /** Turns raw on-device clues into what the screens show: numbered, de-duplicated, with photo cells. */
 import type { Clue } from '../extract';
 import { isNewClue, isStrong } from './engine';
-import { cellsBox, clueCells, defaultHideCells, type Box } from './regions';
+import { cellsBox, clueCells, defaultHideCells, fillBox, type Box } from './regions';
 
 export interface ShownClue {
   key: string;
@@ -62,7 +62,7 @@ export function shownClues(clues: Clue[], reasoning: { clue: string; inference: 
       type: g[0].type,
       members: g,
       cells,
-      hideCells: [...new Set(placed.flatMap(defaultHideCells))],
+      hideCells: fillBox([...new Set(placed.flatMap(defaultHideCells))]),
       why: reason?.inference || WHY[g[0].type],
     };
   });

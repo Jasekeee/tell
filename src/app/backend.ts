@@ -12,6 +12,8 @@
  * - nothing in dev fixture/mock modes.
  */
 import { firebaseApp } from '../firebase';
+import { setExtractPrompt } from '../extract';
+import { applySettings } from './settings';
 import { setAttackerOverride, GROUNDING_MODES, THINKING_SETTINGS, type GroundingMode, type ThinkingSetting } from '../config';
 import { FIXTURE_ATTACKER, MOCK_DEVICE, measuredLevel, type Analysis } from './engine';
 import { shownClues } from './clueview';
@@ -22,12 +24,13 @@ export const telemetryOn = TELEMETRY;
 
 const withTimeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<undefined>((r) => setTimeout(() => r(undefined), ms))]);
 
+/** Remote Config parameter names. Template: remoteconfig.template.json (deploy with the Firebase CLI). */
 async function loadRemoteConfig() {
-  const { getRemoteConfig, fetchAndActivate, getString } = await import('firebase/remote-config');
+  const { getRemoteConfig, fetchAndActivate, getString, getNumber, getBoolean, getValue } = await import('firebase/remote-config');
   const rc = getRemoteConfig(firebaseApp);
   rc.settings.minimumFetchIntervalMillis = import.meta.env.DEV ? 60_000 : 3_600_000;
-  rc.defaultConfig = { attacker_model: '', attacker_grounding: '', attacker_thinking: '' };
   await fetchAndActivate(rc);
+  const has = (k: string) => getValue(rc, k).getSource() === 'remote';
   const model = getString(rc, 'attacker_model');
   const grounding = getString(rc, 'attacker_grounding') as GroundingMode;
   const thinking = getString(rc, 'attacker_thinking') as ThinkingSetting;
@@ -36,6 +39,14 @@ async function loadRemoteConfig() {
     ...(GROUNDING_MODES.includes(grounding) ? { grounding } : {}),
     ...(THINKING_SETTINGS.includes(thinking) ? { thinking } : {}),
   });
+  applySettings({
+    ...(has('safe_distance_m') ? { safeDistanceM: getNumber(rc, 'safe_distance_m') } : {}),
+    ...(has('strong_min_confidence') ? { strongMinConfidence: getNumber(rc, 'strong_min_confidence') } : {}),
+    ...(has('retest_on_new_clues') ? { retestOnNewClues: getBoolean(rc, 'retest_on_new_clues') } : {}),
+    ...(has('grounding_gps_only') ? { groundingGpsOnly: getBoolean(rc, 'grounding_gps_only') } : {}),
+    ...(has('attacker_prompt') ? { attackerPrompt: getString(rc, 'attacker_prompt') } : {}),
+  });
+  if (has('extract_prompt')) setExtractPrompt(getString(rc, 'extract_prompt'));
 }
 
 let uid: Promise<string | null> = Promise.resolve(null);
