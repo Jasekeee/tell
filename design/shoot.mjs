@@ -3,7 +3,7 @@
 // by the frame, and text rendered smaller than the floor (web 14 px, iOS 13 px).
 // Usage: node shoot.mjs [w1,w2,...] [light,dark]     (needs `python3 -m http.server 8790` here)
 import { createRequire } from 'node:module';
-const require = createRequire('/Users/zhasulanmedetkhan/tell/package.json');
+const require = createRequire(new URL('../package.json', import.meta.url));
 const { chromium } = require('playwright-core');
 const base = 'http://localhost:8790/screens.html';
 export const SCREENS = ['w1', 'w2', 'w3', 'w3b', 'w4', 'w5', 'w6', 'w7', 'i1', 'i2', 'i3', 'i4', 'i5', 'i6'];

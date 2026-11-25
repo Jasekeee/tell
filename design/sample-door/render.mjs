@@ -1,7 +1,9 @@
 // Renders front-door.svg to a 1600x1200 JPEG with headless Chrome and prints
 // the pixel bounding boxes of the three clue regions used by the app fixture.
 import { createRequire } from 'node:module';
-const require = createRequire('/Users/zhasulanmedetkhan/tell-app/package.json');
+import { fileURLToPath } from 'node:url';
+const here = (rel) => fileURLToPath(new URL(rel, import.meta.url));
+const require = createRequire(here('../../package.json'));
 const { chromium } = require('playwright-core');
 
 const browser = await chromium.launch({
@@ -9,9 +11,9 @@ const browser = await chromium.launch({
   headless: true,
 });
 const page = await browser.newPage({ viewport: { width: 1600, height: 1200 } });
-await page.goto('file:///Users/zhasulanmedetkhan/tell-design/sample-door/front-door.svg');
+await page.goto(new URL('./front-door.svg', import.meta.url).href);
 await page.screenshot({
-  path: '/Users/zhasulanmedetkhan/tell-app/public/samples/front-door.jpg',
+  path: here('../../public/samples/front-door.jpg'),
   type: 'jpeg',
   quality: 90,
 });

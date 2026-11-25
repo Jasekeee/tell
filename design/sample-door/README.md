@@ -13,8 +13,8 @@ image-generation services, and it does not depict any real home.
 
     node render.mjs
 
-This renders the SVG with headless Chrome (playwright-core from `tell-app`) to
-`/Users/zhasulanmedetkhan/tell-app/public/samples/front-door.jpg` (1600x1200, JPEG quality 90)
+This renders the SVG with headless Chrome (playwright-core from the repo) to
+`public/samples/front-door.jpg` (1600x1200, JPEG quality 90)
 and prints the pixel bounding boxes of the three clue regions:
 
 | Clue | x | y | w | h |
