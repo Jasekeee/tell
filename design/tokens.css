@@ -1,0 +1,108 @@
+/*
+ * Tell design tokens. Mirrors tell-app/src/app/styles.css (the app is the source of truth).
+ * iOS mirrors these in tokens.json. Every text pair is checked for WCAG AA by contrast.mjs.
+ * Visual idea: an orienteering / survey map. Map paper, brown contour lines, the magenta
+ * "overprint" circle = how close a stranger gets, vegetation green = safe.
+ * Sizes are tuned to stay readable in a 1080p screen recording: body 17 px, nothing under 14 px.
+ */
+:root {
+  color-scheme: light;
+  /* colour: map paper */
+  --paper: #f4f7f5;          /* page */
+  --raised: #ffffff;         /* panels, sheets */
+  --sunken: #e9eeeb;         /* wells, tracks */
+  --ink: #17211d;            /* primary text, survey ink */
+  --ink-2: #39463f;          /* secondary text, 9.2:1 on paper */
+  --rule: #c3cec8;           /* hairlines */
+  --rule-strong: #7f8d86;    /* pill and ghost-button borders, 3.2:1 on paper. App has #8d9b94 (2.7:1), proposed fix */
+  --contour: #b98a5c;        /* decorative contour lines only, never text */
+  --water: #2565a0;          /* focus ring, links, "cloud" */
+  /* colour: meaning */
+  --overprint: #a1127d;      /* the stranger's circle, exposed clues */
+  --on-overprint: #ffffff;
+  --overprint-wash: rgb(161 18 125 / 0.09);
+  --overprint-line: rgb(161 18 125 / 0.55);
+  --safe: #1c6a45;           /* vegetation green: safe to post */
+  --on-safe: #f4f7f5;
+  --safe-wash: rgb(28 106 69 / 0.1);
+  --caution: #875400;        /* limits, offline, EXAMPLE stamps, dev notices */
+  --caution-wash: rgb(135 84 0 / 0.1);
+  /* the "Hidden" fill: flat and neutral, no colour or texture from the photo survives.
+     Saved files use --hidden-export; the screen uses --hidden. */
+  --hidden: #4a524e;
+  --on-hidden: #ffffff;
+  --hidden-export: #5f6361;
+
+  /* type */
+  --font-sign: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;  /* signage: headlines, numbers, clue text as read */
+  --font-text: 'Atkinson Hyperlegible', system-ui, sans-serif;       /* reading: body, UI (web) */
+  --font-ios: -apple-system, 'SF Pro Text', system-ui, sans-serif;    /* reading: body, UI (iOS) */
+  --font-code: ui-monospace, 'SF Mono', Menlo, monospace;            /* only the SDK's own words: on_device / in_cloud */
+  --t-xs: 0.875rem;   /* 14: captions, the floor */
+  --t-s: 0.9375rem;   /* 15: secondary */
+  --t-m: 1.0625rem;   /* 17: body */
+  --t-l: 1.25rem;     /* 20 */
+  --t-xl: 1.5625rem;  /* 25 */
+  --t-2xl: 1.953rem;  /* 31 */
+  --t-3xl: 2.441rem;  /* 39 */
+  --t-4xl: 3.052rem;  /* 49 */
+  --t-5xl: 3.815rem;  /* 61 */
+  --t-dist: 6.5rem;   /* 104: the distance number */
+  --lh-text: 1.5;
+  --lh-sign: 1.02;
+
+  /* space: 4 px base */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+  /* radius follows hierarchy: the photo is an object, panels are sheets, controls are small */
+  --r-control: 8px;
+  --r-photo: 14px;
+  --r-sheet: 20px;
+  --shadow-sheet: 0 1px 0 rgb(23 33 29 / 0.06), 0 12px 32px -18px rgb(23 33 29 / 0.28);
+
+  /* motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-ring: cubic-bezier(0.65, 0, 0.35, 1);
+  --d-fast: 140ms;
+  --d-ui: 240ms;
+  --d-ring: 2200ms;          /* the one signature motion */
+  --focus: 0 0 0 3px var(--paper), 0 0 0 5px var(--water);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0f1513;
+  --raised: #18201d;
+  --sunken: #121a17;
+  --ink: #e6ede9;
+  --ink-2: #bfccc5;
+  --rule: #2f3c36;
+  --rule-strong: #5d6c65;
+  --contour: #6d5139;
+  --water: #86b9ea;
+  --overprint: #f07ad4;
+  --on-overprint: #2a0520;
+  --overprint-wash: rgb(240 122 212 / 0.1);
+  --overprint-line: rgb(240 122 212 / 0.6);
+  --safe: #5fc993;
+  --on-safe: #0f1513;
+  --safe-wash: rgb(95 201 147 / 0.12);
+  --caution: #e9b45a;
+  --caution-wash: rgb(233 180 90 / 0.12);
+  --hidden: #3a423e;
+  --shadow-sheet: 0 1px 0 rgb(0 0 0 / 0.4), 0 16px 40px -20px rgb(0 0 0 / 0.7);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #0f1513; --raised: #18201d; --sunken: #121a17; --ink: #e6ede9; --ink-2: #bfccc5;
+    --rule: #2f3c36; --rule-strong: #5d6c65; --contour: #6d5139; --water: #86b9ea;
+    --overprint: #f07ad4; --on-overprint: #2a0520; --overprint-wash: rgb(240 122 212 / 0.1);
+    --overprint-line: rgb(240 122 212 / 0.6); --safe: #5fc993; --on-safe: #0f1513;
+    --safe-wash: rgb(95 201 147 / 0.12); --caution: #e9b45a; --caution-wash: rgb(233 180 90 / 0.12);
+    --hidden: #3a423e; --shadow-sheet: 0 1px 0 rgb(0 0 0 / 0.4), 0 16px 40px -20px rgb(0 0 0 / 0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --d-ring: 0ms; --d-ui: 0ms; --d-fast: 0ms; }
+}

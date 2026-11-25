@@ -36,3 +36,6 @@ photos/
 # Tell eval: downloaded Wikimedia Commons photos (re-fetch with scripts/fetch-eval-photos.mjs)
 eval/photos/
 results/eval-raw*.json
+
+# design screenshots are regenerated with: node design/shoot.mjs
+design/shots/

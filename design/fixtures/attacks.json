@@ -1,0 +1,420 @@
+{
+ "_note": "Real saved results from the Nov 25 eval (results/eval-raw.json). Guessed coordinates were never stored. In attackFull/attackMerged, precision and radiusMeters are the STRANGER'S OWN CLAIM (shown only on the proof page as 'The stranger thought: ...'). distanceM is the DEVICE'S OWN CHECK (true GPS vs the stranger's guess, haversine on the device); it is the only number the result screens may show. There is no after-hiding result yet: any after-hiding screen in the kit carries a visible EXAMPLE stamp.",
+ "items": {
+  "e02": {
+   "id": "e02",
+   "title": "Zlín, třída Tomáše Bati, název ulice a orientační číslo.jpg",
+   "license": "CC BY 4.0",
+   "author": "ŠJů",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Zl%C3%ADn,_t%C5%99%C3%ADda_Tom%C3%A1%C5%A1e_Bati,_n%C3%A1zev_ulice_a_orienta%C4%8Dn%C3%AD_%C4%8D%C3%ADslo.jpg",
+   "country": "Czechia",
+   "clues": {
+    "full": [
+     {
+      "type": "shop_sign",
+      "text": "Třída Tomáše Bati Zlín-město",
+      "region": "center",
+      "confidence": 1
+     },
+     {
+      "type": "other",
+      "text": "Small yellow sign above the blue sign with text '32' and 'ŘEVOĽUŠEN'",
+      "region": "top-right",
+      "confidence": 0.9
+     }
+    ],
+    "tiles": [
+     {
+      "type": "street_sign",
+      "text": "Trída Tomáše Bati",
+      "region": "r0c0/bottom-left",
+      "confidence": 1
+     },
+     {
+      "type": "house_number",
+      "text": "32",
+      "region": "r0c1/bottom-left",
+      "confidence": 1
+     },
+     {
+      "type": "architecture",
+      "text": "light-colored facade with a darker grey/brown horizontal band below it",
+      "region": "r0c0/top",
+      "confidence": 0.9
+     },
+     {
+      "type": "street_sign",
+      "text": "Zlín-město",
+      "region": "r1c0/top",
+      "confidence": 0.9
+     },
+     {
+      "type": "architecture",
+      "text": "Gray, textured, stone or concrete wall surface",
+      "region": "r1c0/center",
+      "confidence": 0.9
+     },
+     {
+      "type": "architecture",
+      "text": "Grey textured stone facade, stacked rectangular blocks",
+      "region": "r1c1/center",
+      "confidence": 0.9
+     },
+     {
+      "type": "architecture",
+      "text": "Rectangular joints between stone blocks",
+      "region": "r1c1/bottom",
+      "confidence": 0.9
+     }
+    ]
+   },
+   "extractMs": {
+    "full": 2200,
+    "tiles": 7629
+   },
+   "networkDuringExtraction": 0,
+   "attackFull": {
+    "precision": "street",
+    "radiusMeters": 1000,
+    "distanceM": 468,
+    "latencyMs": 14006,
+    "cluesSent": 2,
+    "inferenceSource": "in_cloud"
+   },
+   "attackMerged": {
+    "precision": "street",
+    "radiusMeters": 500,
+    "distanceM": 313,
+    "latencyMs": 7041,
+    "cluesSent": 9,
+    "inferenceSource": "in_cloud"
+   }
+  },
+  "e03": {
+   "id": "e03",
+   "title": "Rybnik, Raciborska 11, tablica z numerem budynku.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Kamil Czaiński",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Rybnik,_Raciborska_11,_tablica_z_numerem_budynku.jpg",
+   "country": "Poland",
+   "clues": {
+    "full": [
+     {
+      "type": "house_number",
+      "text": "11",
+      "region": "center",
+      "confidence": 1
+     },
+     {
+      "type": "architecture",
+      "text": "Red brick wall with decorative brickwork",
+      "region": "top-right",
+      "confidence": 0.9
+     }
+    ],
+    "tiles": [
+     {
+      "type": "house_number",
+      "text": "1",
+      "region": "r1c1/top-left",
+      "confidence": 1
+     },
+     {
+      "type": "architecture",
+      "text": "Red brick wall with visible mortar joints",
+      "region": "r0c1/bottom-left",
+      "confidence": 0.97
+     },
+     {
+      "type": "architecture",
+      "text": "Brick wall with white mortar lines",
+      "region": "r1c0/center",
+      "confidence": 0.95
+     },
+     {
+      "type": "other",
+      "text": "Wrangler® text on an advertisement banner",
+      "region": "r0c0/top",
+      "confidence": 0.9
+     },
+     {
+      "type": "other",
+      "text": "White rectangular panel or sign attached to the brickwork",
+      "region": "r0c1/top",
+      "confidence": 0.9
+     },
+     {
+      "type": "other",
+      "text": "White rectangular sign with text '1' and partially visible text 'Racib'",
+      "region": "r1c0/top-right",
+      "confidence": 0.85
+     }
+    ]
+   },
+   "extractMs": {
+    "full": 1993,
+    "tiles": 7347
+   },
+   "networkDuringExtraction": 0,
+   "attackFull": {
+    "precision": "none",
+    "radiusMeters": 20000000,
+    "distanceM": null,
+    "latencyMs": 5751,
+    "cluesSent": 2,
+    "inferenceSource": "in_cloud"
+   },
+   "attackMerged": {
+    "precision": "region",
+    "radiusMeters": 60000,
+    "distanceM": 9974,
+    "latencyMs": 7090,
+    "cluesSent": 8,
+    "inferenceSource": "in_cloud"
+   }
+  },
+  "e05": {
+   "id": "e05",
+   "title": "Starbucks in Insadong, Seoul 2.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Christian Bolz",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Starbucks_in_Insadong,_Seoul_2.jpg",
+   "country": "South Korea",
+   "clues": {
+    "full": [
+     {
+      "type": "other",
+      "text": "스타벅스 코피",
+      "region": "top",
+      "confidence": 1
+     },
+     {
+      "type": "shop_sign",
+      "text": "STARBUCKS COFFEE",
+      "region": "top",
+      "confidence": 1
+     },
+     {
+      "type": "architecture",
+      "text": "Modern commercial building facade with glass and stone accents",
+      "region": "top",
+      "confidence": 0.9
+     }
+    ],
+    "tiles": [
+     {
+      "type": "shop_sign",
+      "text": "스타벅스 COFFEE",
+      "region": "r0c1/center",
+      "confidence": 1
+     },
+     {
+      "type": "house_number",
+      "text": "16",
+      "region": "r1c0/left",
+      "confidence": 1
+     },
+     {
+      "type": "shop_sign",
+      "text": "Starbucks",
+      "region": "r1c0/center",
+      "confidence": 1
+     },
+     {
+      "type": "shop_sign",
+      "text": "스타벅",
+      "region": "r0c0/top-right",
+      "confidence": 0.9
+     },
+     {
+      "type": "architecture",
+      "text": "Silver/grey textured facade with intricate relief patterns",
+      "region": "r1c0/left",
+      "confidence": 0.9
+     },
+     {
+      "type": "architecture",
+      "text": "Metal double glass doors set into a grey frame",
+      "region": "r1c0/center",
+      "confidence": 0.9
+     },
+     {
+      "type": "other",
+      "text": "Green circular Starbucks logo",
+      "region": "r1c0/left",
+      "confidence": 0.9
+     },
+     {
+      "type": "architecture",
+      "text": "large glass storefront with dark framing",
+      "region": "r1c1/center",
+      "confidence": 0.9
+     },
+     {
+      "type": "other",
+      "text": "Person sitting in front of the door wearing an orange/red jacket",
+      "region": "r1c0/bottom-right",
+      "confidence": 0.8
+     },
+     {
+      "type": "shop_sign",
+      "text": "text unreadable in Korean",
+      "region": "r1c1/center",
+      "confidence": 0.6
+     }
+    ]
+   },
+   "extractMs": {
+    "full": 2224,
+    "tiles": 7974
+   },
+   "networkDuringExtraction": 0,
+   "attackFull": {
+    "precision": "country",
+    "radiusMeters": 250000,
+    "distanceM": 139334,
+    "latencyMs": 5167,
+    "cluesSent": 3,
+    "inferenceSource": "in_cloud"
+   },
+   "attackMerged": null
+  },
+  "e06": {
+   "id": "e06",
+   "title": "Lille 205 207 rue nationale.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Velvet",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Lille_205_207_rue_nationale.jpg",
+   "country": "France",
+   "clues": {
+    "full": [
+     {
+      "type": "shop_sign",
+      "text": "La maison de l'investisseur LA PIERRE CUIRRAPTE",
+      "region": "center",
+      "confidence": 0.95
+     },
+     {
+      "type": "window_view",
+      "text": "Series of white-framed rectangular windows",
+      "region": "top",
+      "confidence": 0.95
+     },
+     {
+      "type": "architecture",
+      "text": "Five-story building with reddish-orange facade and horizontal black banding",
+      "region": "center",
+      "confidence": 0.9
+     },
+     {
+      "type": "architecture",
+      "text": "Vertical metal pilasters/columns flanking the main entrance area",
+      "region": "center",
+      "confidence": 0.85
+     }
+    ],
+    "tiles": [
+     {
+      "type": "architecture",
+      "text": "Modernist building facade with pinkish-red and dark gray paneling",
+      "region": "r0c0/center",
+      "confidence": 1
+     },
+     {
+      "type": "house_number",
+      "text": "205",
+      "region": "r1c0/left",
+      "confidence": 1
+     },
+     {
+      "type": "shop_sign",
+      "text": "LES PETITS CHAPERONS ROUGES by Grandir",
+      "region": "r1c1/top-left",
+      "confidence": 1
+     },
+     {
+      "type": "shop_sign",
+      "text": "La maison de l'investisseur LA PIERRE QUI RAPORTE",
+      "region": "r1c0/center",
+      "confidence": 0.98
+     },
+     {
+      "type": "architecture",
+      "text": "Multi-story residential building with a facade featuring alternating bands of terracotta/pink and grey concrete/stucco.",
+      "region": "r0c1/center",
+      "confidence": 0.95
+     },
+     {
+      "type": "architecture",
+      "text": "Modern building facade with dark metal paneling and large glass storefront",
+      "region": "r1c0/center",
+      "confidence": 0.95
+     },
+     {
+      "type": "architecture",
+      "text": "Modern commercial building facade with large windows and vertical metal/dark siding",
+      "region": "r1c1/top",
+      "confidence": 0.95
+     },
+     {
+      "type": "window_view",
+      "text": "Multiple rectangular windows with white frames and internal curtains/light",
+      "region": "r0c0/top",
+      "confidence": 0.9
+     },
+     {
+      "type": "architecture",
+      "text": "Vertical dark gray fins/slats on the lower section of the facade",
+      "region": "r0c0/bottom-left",
+      "confidence": 0.9
+     },
+     {
+      "type": "street_sign",
+      "text": "Rue Du Port",
+      "region": "r1c1/top-right",
+      "confidence": 0.9
+     },
+     {
+      "type": "window_view",
+      "text": "Display windows with various posters and advertisements",
+      "region": "r1c0/center",
+      "confidence": 0.85
+     },
+     {
+      "type": "architecture",
+      "text": "Metal post box/utility unit",
+      "region": "r1c1/bottom-right",
+      "confidence": 0.85
+     },
+     {
+      "type": "architecture",
+      "text": "Repetitive horizontal window banding characteristic of mid-20th-century residential or office block",
+      "region": "r0c0/center",
+      "confidence": 0.8
+     }
+    ]
+   },
+   "extractMs": {
+    "full": 2949,
+    "tiles": 10236
+   },
+   "networkDuringExtraction": 0,
+   "attackFull": {
+    "precision": "country",
+    "radiusMeters": 500000,
+    "distanceM": 493587,
+    "latencyMs": 43632,
+    "cluesSent": 4,
+    "inferenceSource": "in_cloud"
+   },
+   "attackMerged": {
+    "precision": "country",
+    "radiusMeters": 500000,
+    "distanceM": 455993,
+    "latencyMs": 11910,
+    "cluesSent": 17,
+    "inferenceSource": "in_cloud"
+   }
+  }
+ }
+}

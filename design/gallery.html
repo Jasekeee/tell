@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tell design review</title><link rel="icon" href="data:,">
+<style>
+body{font:17px/1.5 system-ui;margin:32px auto;max-width:1500px;padding:0 24px;background:#e9eeeb;color:#17211d}
+h1{margin:0 0 4px}h2{font-size:20px;margin:40px 0 8px}h3{font-size:17px;margin:24px 0 6px}
+p,li{max-width:80ch}.pair{display:flex;gap:16px;align-items:flex-start}.pair a{flex:1;min-width:0}
+.pair img{display:block;max-width:100%;border-radius:8px;box-shadow:0 8px 24px -12px #0005}
+.ios .pair a{flex:0 0 340px}.ios-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px}
+.note{background:#fff;border-left:4px solid #875400;padding:10px 14px;border-radius:6px}
+</style>
+<h1>Tell: design review</h1>
+<p>Light on the left, dark on the right. Click any image for full size. Mirrors the web app as of Nov 25 (owner feedback applied).</p>
+<p class="note"><b>Where the numbers come from.</b> 313 m, the clues, the timings and the 9 lines sent are <b>real</b> saved results for the public Zlín test photo. The result screens show only the number <b>the device measured</b> (the photo’s GPS against the stranger’s guess). The stranger’s own claim, “street level, within 500 m”, appears only on the proof page. The “40 km” after hiding is <b>not a result</b>: no re-check has been run yet, so it wears an EXAMPLE stamp.</p>
+<p><a href="screens.html?s=w1&play=1">Play the signature motion</a> (the circle closing in from country size to one front door). Reload to replay.</p>
+<div id="web"></div>
+<h2>iPhone: Share Extension (“Share → Tell”), the main iOS flow</h2>
+<div id="ios"></div>
+<script>
+const web = [['w1', 'Web 1. Welcome (front-door sample first, Zlín second)'], ['w2', 'Web 2. Reading on this device'], ['w3', 'Web 3. Result with location data: one device-measured number + the ring'], ['w3b', 'Web 3b. Result without location data: no level, no distance, clues still offered for hiding'], ['w4', 'Web 4. Hide: flat grey fill on the photo grid'], ['w5', 'Web 5. After hiding: safe to post (EXAMPLE number)'], ['w6', 'Web 6. Proof: a full page'], ['w7', 'Web 7. States: no on-device model, downloading, daily limit, offline']];
+const ios = [['i1', '1. Photos share sheet with the Tell action'], ['i2', '2. Tell sheet reading on this iPhone'], ['i3', '3. Result: device-measured number + ring'], ['i4', '4. Hide'], ['i5', '5. Re-check: safe to save or share (EXAMPLE number)'], ['i6', '6. No Apple Intelligence']];
+const img = (s, t, th) => `<a href="shots/${s}-${th}.png"><img src="shots/${s}-${th}.png" alt="${t}, ${th}" loading="lazy"></a>`;
+document.getElementById('web').innerHTML = web.map(([s, t]) => `<section><h2>${t}</h2><div class="pair">${img(s, t, 'light')}${img(s, t, 'dark')}</div></section>`).join('');
+document.getElementById('ios').innerHTML = `<div class="ios-grid">${ios.map(([s, t]) => `<section><h3>${t}</h3><div class="pair" style="gap:8px">${img(s, t, 'light')}${img(s, t, 'dark')}</div></section>`).join('')}</div>`;
+</script>
+</html>
