@@ -181,7 +181,9 @@ export function mergeClues(lists: Clue[][]): Clue[] {
   for (const c of lists.flat()) {
     const key = `${c.type}|${c.text.toLowerCase().replace(/\s+/g, ' ')}`;
     const prev = byKey.get(key);
-    if (!prev || c.confidence > prev.confidence) byKey.set(key, c);
+    // equal confidence: prefer the closer-look (tile) read, its position is 4x finer
+    const finer = !!prev && c.confidence === prev.confidence && c.region.includes('/') && !prev.region.includes('/');
+    if (!prev || c.confidence > prev.confidence || finer) byKey.set(key, c);
   }
   return [...byKey.values()].sort((a, b) => b.confidence - a.confidence);
 }
@@ -195,12 +197,19 @@ export interface ExtractionRun {
   localFetches: ObservedRequest[]; // data:/blob: decoded in-browser (logged as proof, not network)
 }
 
-export async function extract(file: File, mode: 'full' | 'tiles'): Promise<ExtractionRun> {
+export async function extract(
+  file: File,
+  mode: 'full' | 'tiles',
+  onPart?: (call: CallResult, done: number, total: number) => void,
+): Promise<ExtractionRun> {
   const t0 = performance.now();
   const { value: calls, network, local } = await watchNetwork(async () => {
     const parts = mode === 'full' ? [await fullImage(file)] : await tiles2x2(file);
     const out: CallResult[] = [];
-    for (const p of parts) out.push(await runOne(p)); // sequential: one Nano session at a time
+    for (const p of parts) {
+      out.push(await runOne(p)); // sequential: one Nano session at a time
+      onPart?.(out[out.length - 1], out.length, parts.length);
+    }
     return out;
   });
   return {

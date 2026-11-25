@@ -1,0 +1,21 @@
+{
+ "_note": "DEV ONLY (?device=mock). Hand-written stand-in clues for the illustrated front-door sample, positioned from its known layout. NOT real Gemini Nano output. No attacker result recorded yet.",
+ "items": {
+  "door": {
+   "clues": {
+    "full": [
+     { "type": "house_number", "text": "27", "region": "center", "confidence": 0.95 },
+     { "type": "school_crest", "text": "St Aldwyn's Primary", "region": "center", "confidence": 0.9 },
+     { "type": "architecture", "text": "Red brick terraced house, teal panelled door", "region": "center", "confidence": 0.9 }
+    ],
+    "tiles": [
+     { "type": "house_number", "text": "27", "region": "r0c0/bottom-right", "confidence": 1 },
+     { "type": "street_sign", "text": "LARKSPUR LANE", "region": "r0c1/right", "confidence": 1 },
+     { "type": "school_crest", "text": "St Aldwyn's Primary", "region": "r1c0/top-right", "confidence": 0.9 },
+     { "type": "vegetation", "text": "Potted round box shrub", "region": "r1c0/bottom-left", "confidence": 0.8 }
+    ]
+   },
+   "extractMs": { "full": 2900, "tiles": 8800 }
+  }
+ }
+}
