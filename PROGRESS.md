@@ -5,14 +5,14 @@ Nov 29 video and polish, Nov 30 buffer.
 Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`.
 
 ## Current phase
-**Phase 0 finishing + Phase 1 started (Nov 25).** Phase 0: quick eval (10 photos) running in the user's Chrome.
-Provisional verdict on 20 photos of on-device data: GO, with 5/5 decided criteria passing and the hallucination check
-pending. Phase 1: the design lives in `~/tell-design` (OUTSIDE the Vite root, so the eval never reloads). The review
-page is `~/tell-design/gallery.html`. Gate: user approves screenshots.
+**Phase 2 in progress (Nov 25).** Phase 0 done: verdict GO WITH CHANGES (results/REPORT.md); the false-clue check is
+manual on 5 photos (results/manual-check.md). Design approved with feedback (applied). The web app UI is built in
+`src/app/` (dev: recorded attacker results, no cloud calls). Still to do in Phase 2: telemetry/Auth/Remote Config,
+Hosting + App Check in prod, a real-call final check.
 
 ## Phases
-- [ ] Phase 0: fix the 3 bugs, automate a Nano-enabled Chrome, build the eval dataset and harness, write REPORT.md with a verdict
-- [ ] Phase 1: design system and 4–6 key screens for web and iOS. **Gate: user approves screenshots.**
+- [x] Phase 0: fix the 3 bugs, automate a Nano-enabled Chrome, build the eval dataset and harness, write REPORT.md with a verdict
+- [x] Phase 1: design system and 4–6 key screens for web and iOS. **Gate: user approves screenshots.**
 - [ ] Phase 2: production web app with /lab debug panel, Firestore telemetry, anonymous Auth, Remote Config, Hosting deploy
 - [ ] Phase 3: iOS SwiftUI app (Foundation Models + Firebase AI Logic)
 - [ ] Phase 4: Maps grounding switch (Nov 27, after billing)
@@ -40,18 +40,37 @@ page is `~/tell-design/gallery.html`. Gate: user approves screenshots.
 - Nov 25: Phase 1 design. Orienteering-map identity (paper, contours, magenta overprint circle).
   Tokens are AA-checked in both themes, with 7 web and 4 iOS screens in light and dark, and the ring motion respects reduced motion.
 
+- Nov 25: eval done. REPORT.md says GO WITH CHANGES:
+  - Key text 77% (full + tiles), 2.9 s / 8.9 s, 0 requests.
+  - The attacker's own level was too confident on 7 of 10 photos (e13 claimed "street", was 2,132 km off).
+  - Maps estimate in results/maps-estimate.md.
+- Nov 25: Phase 2 UI (commit 88c2355 on branch phase2, built in a git worktree so the eval never reloaded):
+  - welcome, reading (live chips), result, hide (12x12 grid, flat grey), re-check, after, full-page proof, calm states;
+  - device-measured verdicts only; early stranger test while tiles run;
+  - fallback chain plus daily-limit state; self-hosted fonts; samples (illustrated front door, Zlín).
+
 ## Next
-- User says "eval done", then `npm run report`, then write the verdict, then commit.
-- The hallucination check is MANUAL on 5 photos (no billing; grader quota is limited).
-- After "eval done": move `~/tell-design` into the repo as `design/`, and add it to Vite `server.watch.ignored`.
-- Phase 2 (after design approval): build the UI with FIXTURE attacker responses (`design/fixtures/attacks.json`,
-  real e02/e03/e05/e06). Make real cloud calls only when the user asks, or for a final check. Keep the model fallback, and show a
-  "Daily limit reached, try again tomorrow" state that still lets you blur on-device clues.
+- Owner: manual false-clue check on 5 photos (results/manual-check.md).
+- Phase 2 remaining:
+  - anonymous telemetry (Firestore) + anonymous Auth + Remote Config (attacker model/grounding); needs console steps by the owner;
+  - Firebase Hosting deploy with reCAPTCHA Enterprise App Check (ask before deploy);
+  - real-call final check of the after-hiding flow;
+  - record real fixtures for the door sample.
+- Nov 27–28: decide Maps grounding (billing). Recommendation: Maps only for photos with GPS (display-rule conflict).
+- Phase 3: iOS. The Share Extension ("Share → Tell") is the primary flow.
 
 ## Blockers
 - (none)
 
 ## Decisions
+- Nov 25: **the device verifies the cloud.** Levels and distances shown come only from the device's GPS-vs-guess
+  check; the attacker's claim is shown only on the proof page ("The stranger thought…"). No GPS: show the clues
+  found and say Tell can't measure, never a level or place.
+- Nov 25: "safe to post" = the device re-check finds no strong clue left AND (with GPS) the guess lands ≥5 km away.
+- Nov 25: hiding = flat neutral grey (#5f6361), not blur/mosaic: a blurred blue blob still says "blue street sign".
+- Nov 25: re-test with merged clues only if the closer look adds new strong clues (speed).
+- Nov 25: the front-door sample is an original illustration (fictional names, no people), so it has no GPS and
+  can't be measured. Zlín is the measurable sample. The owner provides their own photo for the video.
 - Nov 23: skip billing until ~Nov 27. The attacker runs ungrounded on the free tier until then.
 - Nov 23: attacker thinking LOW (71 s → 9.8 s on ambiguous clues, same answer).
 - Nov 23: free tier is 5 requests/min per model. The eval must throttle and spread load across models.
