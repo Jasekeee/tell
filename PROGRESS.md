@@ -7,8 +7,8 @@ Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`
 ## Current phase
 **Phase 2 in progress (Nov 25).** Phase 0 done: verdict GO WITH CHANGES (results/REPORT.md); the false-clue check is
 manual on 5 photos (results/manual-check.md). Design approved with feedback (applied). The web app UI is built in
-`src/app/` (dev: recorded attacker results, no cloud calls). Still to do in Phase 2: telemetry/Auth/Remote Config,
-Hosting + App Check in prod, a real-call final check.
+`src/app/` (dev: recorded attacker results, no cloud calls). Backend is live (anonymous Auth, Firestore rules,
+Remote Config v1). Code is on GitHub (private). Still to do in Phase 2: Hosting + App Check in prod.
 
 ## Phases
 - [x] Phase 0: fix the 3 bugs, automate a Nano-enabled Chrome, build the eval dataset and harness, write REPORT.md with a verdict
@@ -49,12 +49,22 @@ Hosting + App Check in prod, a real-call final check.
   - device-measured verdicts only; early stranger test while tiles run;
   - fallback chain plus daily-limit state; self-hosted fonts; samples (illustrated front door, Zlín).
 
+- Nov 25: backend live. Owner enabled Anonymous sign-in and created Firestore (default, nam5, production mode).
+  Deployed firestore.rules (create-only anonymous counts) and Remote Config template v1 (same values as code).
+  Verified in the eval Chrome: anonymous signUp 200, App Check 200, Remote Config fetch returns all 9 values.
+  Local `.env.local` now has VITE_REMOTE_CONFIG=1 and VITE_TELEMETRY=1.
+- Nov 25: GitHub. History scanned: no keys, tokens or .env.local ever committed (only the public project ID and auth
+  domain). Author email rewritten to the GitHub noreply address; personal paths removed from design scripts.
+  Private repo github.com/Jasekeee/tell created, main pushed, description + topics set, license detected as Apache-2.0.
+  Push to GitHub after each milestone.
+
 ## Next
+- **Nov 30, before submitting: switch github.com/Jasekeee/tell to PUBLIC** (Settings → Danger Zone → Change
+  visibility), then check that the About section shows "Apache-2.0 license".
 - Owner: manual false-clue check on 5 photos (results/manual-check.md).
 - Phase 2 remaining:
-  - anonymous telemetry (Firestore) + anonymous Auth + Remote Config (attacker model/grounding); needs console steps by the owner;
+  - first real telemetry write (needs one live check, `?live=1`; free quota permitting);
   - Firebase Hosting deploy with reCAPTCHA Enterprise App Check (ask before deploy);
-  - real-call final check of the after-hiding flow;
   - record real fixtures for the door sample.
 - Nov 27–28: decide Maps grounding (billing). Recommendation: Maps only for photos with GPS (display-rule conflict).
 - Phase 3: iOS. The Share Extension ("Share → Tell") is the primary flow.
