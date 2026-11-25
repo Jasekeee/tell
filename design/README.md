@@ -1,7 +1,7 @@
 # Tell: design kit
 
 Kept OUTSIDE the app project on purpose, so design work never reloads a running page.
-The web app (`tell-app/src/app/styles.css`) is the source of truth; this kit mirrors it.
+The web app (`src/app/styles.css`) is the source of truth; this kit mirrors it.
 
 - `tokens.css` / `tokens.json`: design tokens (light + dark, reduced motion). `node contrast.mjs` checks WCAG AA.
 - `kit.css`: components, plus the kit's web and iPhone frames.

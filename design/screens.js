@@ -17,7 +17,7 @@ const MEASURED_M = last.distanceM;      // 313: measured on the device (haversin
 const CLAIM = { level: last.precision, radiusM: last.radiusMeters }; // the stranger's own claim: proof page only
 const EXAMPLE_AFTER_M = 40_000;         // NOT a result. Only ever rendered under an EXAMPLE stamp.
 
-// ---------- icons (same drawings as tell-app/src/app/icons.tsx) ----------
+// ---------- icons (same drawings as src/app/icons.tsx) ----------
 const st = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 const I = {
   mark: `<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11.5" fill="none" stroke="var(--overprint)" stroke-width="3"/><path d="M14 8.5 19 17.5H9Z" fill="var(--ink)"/></svg>`,
