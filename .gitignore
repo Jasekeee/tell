@@ -39,3 +39,4 @@ results/eval-raw*.json
 
 # design screenshots are regenerated with: node design/shoot.mjs
 design/shots/
+results/maps-test*.json
