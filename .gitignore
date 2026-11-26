@@ -47,3 +47,9 @@ GoogleService-Info.plist
 Secrets.xcconfig
 xcuserdata/
 DerivedData/
+
+# demo video: renders, raw takes and iPhone footage (scripts live in video/)
+videos/
+
+# Firebase CLI hosting cache
+.firebase/

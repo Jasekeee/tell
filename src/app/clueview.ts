@@ -40,6 +40,9 @@ const WHY: Record<Clue['type'], string> = {
 };
 export const typeName = (t: Clue['type']) => TYPE_NAME[t];
 
+/** The stranger's reasoning often ends with a period; the UI adds its own. */
+const tidyWhy = (s: string) => s.trim().replace(/[.\s]+$/, '');
+
 export function shownClues(clues: Clue[], reasoning: { clue: string; inference: string }[] = []): ShownClue[] {
   const strong = clues.filter(isStrong).sort((a, b) => b.text.length - a.text.length);
   const groups: Clue[][] = [];
@@ -63,15 +66,18 @@ export function shownClues(clues: Clue[], reasoning: { clue: string; inference: 
       members: g,
       cells,
       hideCells: fillBox([...new Set(placed.flatMap(defaultHideCells))]),
-      why: reason?.inference || WHY[g[0].type],
+      why: tidyWhy(reason?.inference || WHY[g[0].type]),
     };
   });
   // shortest numbers for the most specific things: house numbers and street names first
   const order = ['house_number', 'street_sign', 'school_crest', 'shop_sign', 'landmark', 'license_plate'];
   out.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
   out.forEach((c, i) => (c.n = i + 1));
+  const said = out.flatMap((g) => g.members);
   const weak = clues
     .filter((c) => !isStrong(c))
+    // don't list a weak read of something already shown as a strong clue ("Zlín-město" twice)
+    .filter((c, i, all) => isNewClue(c, said) && isNewClue(c, all.slice(0, i)))
     .slice(0, 4)
     .map((c, i): ShownClue => ({ key: `w${i}`, n: null, text: c.text, type: c.type, members: [c], cells: clueCells(c.region), hideCells: [], why: WHY[c.type] }));
   return [...out, ...weak];

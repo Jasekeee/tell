@@ -1,6 +1,6 @@
 # Tell — Progress
 
-Deadline: **Nov 30, 2026, 2:00 PM PT** (Dec 1, 03:00 Almaty). Internal: code-complete by Nov 28 evening,
+Deadline: **Nov 30, 2026, 2:00 PM PT** (Dec 1, 03:00 UTC+5). Internal: code-complete by Nov 28 evening,
 Nov 29 video and polish, Nov 30 buffer.
 Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`.
 

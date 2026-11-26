@@ -4,6 +4,7 @@ import { buildPrompt } from '../attack';
 import { parseClues, type Clue } from '../extract';
 import { clueCells, fillBox, GRID } from './regions';
 import { isFar, isNewClue, levelOfMeters, measuredLevel, type Attack } from './engine';
+import { shownClues } from './clueview';
 
 const attack = (o: Partial<Attack>): Attack => ({
   claimedPrecision: 'street', claimedRadiusM: 100, distanceM: null, gpsKnown: true, guessed: true, reasoning: [],
@@ -104,5 +105,17 @@ describe('Grounding with Google Maps (src/app/maps.ts)', async () => {
     expect(html).not.toMatch(/19\.35|-99\.16/);
     // the place name (the answer) comes before the sources, which follow it directly
     expect(html.indexOf('X')).toBeLessThan(html.indexOf('Casa de Cultura'));
+  });
+});
+
+describe('clue list copy', () => {
+  it('does not double the period after the stranger reasoning', () => {
+    const [s] = shownClues([clue('Třída Tomáše Bati')], [{ clue: 'Třída Tomáše Bati', inference: 'Main avenue of Zlín, Czechia.' }]);
+    expect(s.why).toBe('Main avenue of Zlín, Czechia');
+  });
+  it('does not list a weak read of a clue already shown as strong', () => {
+    const out = shownClues([clue('Zlín-město'), clue('Zlín-město', 'other'), clue('Old trees', 'vegetation'), clue('old trees', 'vegetation')]);
+    expect(out.filter((c) => /zlín-město/i.test(c.text))).toHaveLength(1);
+    expect(out.filter((c) => /old trees/i.test(c.text))).toHaveLength(1);
   });
 });

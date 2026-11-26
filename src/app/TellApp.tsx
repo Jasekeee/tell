@@ -34,13 +34,13 @@ type Screen =
   | { k: 'fix' }
   | { k: 'after' }
   | { k: 'proof'; back: Screen }
-  | { k: 'state'; kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'error'; msg?: string; reader?: ReaderState };
+  | { k: 'state'; kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'verify' | 'error'; msg?: string; reader?: ReaderState };
 
 const theme = new URLSearchParams(location.search).get('theme');
 /** DEV only: ?state=nomodel|download|limit|offline|error opens a state screen directly (for reviewing them). */
 const devInitialState = (): Screen => {
   const k = import.meta.env.DEV ? new URLSearchParams(location.search).get('state') : null;
-  return k && ['nomodel', 'download', 'limit', 'offline', 'error'].includes(k) ? { k: 'state', kind: k as 'limit' } : { k: 'welcome' };
+  return k && ['nomodel', 'download', 'limit', 'offline', 'verify', 'error'].includes(k) ? { k: 'state', kind: k as 'limit' } : { k: 'welcome' };
 };
 if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme;
 
@@ -68,6 +68,8 @@ export default function TellApp() {
       if (err instanceof LimitError) return go({ k: 'state', kind: 'limit' });
       if (err instanceof OfflineError) return go({ k: 'state', kind: 'offline' });
       if (err instanceof NoModelError || /won't upload/i.test(err.message)) return go({ k: 'state', kind: 'nomodel', msg: err.message });
+      // App Check refused this browser once: the SDK then blocks every call for 24 h in this page, so only a reload helps.
+      if (/appCheck|App ?Check/i.test(err.message)) return go({ k: 'state', kind: 'verify', msg: err.message });
       go({ k: 'state', kind: 'error', msg: err.message });
     },
     [go],
@@ -803,7 +805,7 @@ function pretty(body: string) {
 
 // ---------- calm states ----------
 function StateView({ kind, msg, progress, reader, hasClues, onHome, onRetry, onHideFound, onDownload }: {
-  kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'error'; msg?: string; progress: number | null; reader?: ReaderState; hasClues: boolean;
+  kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'verify' | 'error'; msg?: string; progress: number | null; reader?: ReaderState; hasClues: boolean;
   onHome: () => void; onRetry: () => void; onHideFound: () => void; onDownload: () => void;
 }) {
   if (kind === 'nomodel')
@@ -860,6 +862,21 @@ function StateView({ kind, msg, progress, reader, hasClues, onHome, onRetry, onH
           <button className="btn primary" onClick={onRetry}>Try again</button>
           {hasClues && <button className="btn ghost" onClick={onHideFound}>Hide the clues we found</button>}
         </div>
+      </section>
+    );
+  if (kind === 'verify')
+    return (
+      <section className="state" aria-labelledby="st-h">
+        <span className="icon off"><I.Cloud /></span>
+        <h1 className="h2" id="st-h">The stranger test couldn’t start</h1>
+        <p className="lede">
+          Google’s security check didn’t accept this browser for the cloud step, so no text was sent. Reading still works on this device. Reload the page and try once more.
+        </p>
+        <div className="actions">
+          <button className="btn primary" onClick={() => window.location.reload()}>Reload and try again</button>
+          {hasClues && <button className="btn ghost" onClick={onHideFound}>Hide the clues we found</button>}
+        </div>
+        {msg && <p className="caption">Details: {msg}</p>}
       </section>
     );
   return (
