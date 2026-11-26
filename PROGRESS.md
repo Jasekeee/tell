@@ -16,6 +16,13 @@ Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`
 | iOS app | 85% | Simulator-verified: Apple on-device reading, cloud stranger + on-device fallback, exact hide boxes, 49 tests. Judge #2 fixes done. Needs your iPhone |
 | Maps switch (Friday) | ✅ ready | Billing first (you), then the 16-call test (me) |
 
+**Judge review #3, whole entry (Nov 26, late):** Tech 5 · Design 4 · Impact 4 · Idea 5, "top 10% as it stands, strong
+Best Web/Chrome contender". Fixed right away: browsers without Gemini Nano are told up front, and the refusal screen shows a
+real run (3 screenshots) + repo link; social preview image. In progress (video): readable UI (zoom), open on the photo, the
+parent scenario, pacing, a draft computer voice-over (placeholder for yours). After the quota resets (Nov 27, 13:00 your
+time): re-record so the fix step reaches "Safe to post", plus an online iOS Simulator take. (Reminder set in this Claude
+session; if you close it, tell me "continue" next time.)
+
 **iOS judge review (Nov 26):** Tech 3 · Design 4 · Impact 4 · Idea 4 → fixed: on-device stranger fallback, failed reads never "safe", image-capability check with a text-only path (important for your iPhone's smaller model), printed coordinates never sent, Proof duplicates, accessibility.
 **Automated security reviews:** 5 findings on the privacy filters (iOS Vision fallback text, printed GPS coordinates) — all fixed fail-closed, with tests.
 
