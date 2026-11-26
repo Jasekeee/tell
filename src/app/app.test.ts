@@ -155,7 +155,7 @@ describe('default hide area', () => {
 describe('coordinates printed in the photo', () => {
   it('are recognised and never reach the stranger prompt', () => {
     const stamps = ['49.2254956, 17.6690283', 'GPS 49.2255 17.6690', 'N 49.2255 E 17.6690', '49°13′31″N 17°40′08″E', 'lat: 49.22 lon: 17.66', '9F2RMH4C+X5', '43.2389° N, 76.8897° E',
-      '49,2254956 17,6690283', '49.2254956', '４９.２２５４', '49.22, 17.66', '49.225,17.669', '49.22,17.66', '49,225;17,669'];
+      '49,2254956 17,6690283', '49.2254956', '４９.２２５４', '49.22, 17.66', '49.225,17.669', '49.22,17.66', '49,225;17,669', '12.34-56.78', '49.22 – 17.66', '€49.2254'];
     for (const t of stamps) expect(looksLikeCoordinates(t), t).toBe(true);
     for (const t of ['Třída Tomáše Bati', '32', '221B', 'Baker St', 'Zlín-město', 'Open 9.00–18.00', 'Since 1932']) expect(looksLikeCoordinates(t), t).toBe(false);
     const p = buildPrompt([clue('Třída Tomáše Bati'), clue('49.2254956, 17.6690283', 'other')], true);
@@ -186,6 +186,9 @@ describe('coordinates fail closed', () => {
     expect(sendableClues([clue('Bus stop 49.22', 'other'), clue('Platform 17.66', 'other'), clue('Baker St')]).map((c) => c.text)).toEqual(['Baker St']);
     // prices and opening hours are not coordinates
     expect(sendableClues([clue('Coffee €3.50', 'shop_sign'), clue('Tea 2,80 Kč', 'shop_sign'), clue('Open 9.00–18.00', 'shop_sign')]).length).toBe(3);
+    // look-alike "hours" and "prices" that aren't: still held back
+    expect(sendableClues([clue('Stop 12.34-56.78', 'other'), clue('Baker St')]).map((c) => c.text)).toEqual(['Baker St']);
+    expect(sendableClues([clue('€49.2254', 'other'), clue('Baker St')]).map((c) => c.text)).toEqual(['Baker St']);
     // one lone short number is not a coordinate pair: a house number stays
     expect(sendableClues([clue('32', 'house_number'), clue('Baker St')]).length).toBe(2);
   });

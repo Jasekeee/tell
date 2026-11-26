@@ -62,7 +62,7 @@ export const GUESS_JSON_SCHEMA = {
  */
 const COORD_PATTERNS = [
   /-?\d{1,3}\.\d{4,}/, // one precise decimal alone is already a coordinate: 49.2254956
-  /-?\d{1,3}\.\d{2,}\s*°?\s*[,;/\s]\s*-?\d{1,3}\.\d{2,}/, // a pair: 49.22, 17.66
+  /-?\d{1,3}\.\d{2,}\s*°?\s*(?:[,;/\s–—]|\s-\s|-(?=\d))\s*-?\d{1,3}\.\d{2,}/, // a pair: 49.22, 17.66 · 12.34-56.78
   /\b\d{1,3}(\.\d+)?\s*°?\s*[NSEW]\b|\b[NSEW]\s*\d{1,3}\.\d{2,}/i, // 49.2254 N, N 49.2254
   /\d{1,3}\s*°\s*\d{1,2}\s*['′’]/, // 49°13′
   /\b(lat|lon|lng|latitude|longitude|gps)\b\s*[:=]?\s*-?\d/i, // lat: 49.2
@@ -71,18 +71,26 @@ const COORD_PATTERNS = [
 /** Same characters for look-alikes (NFKC: full-width digits, ″ etc.). */
 const nfkc = (t: string) => t.normalize('NFKC');
 /**
+ * Prices and opening hours are not coordinates, but only when they really look like them: a price has exactly two
+ * decimals next to a currency; hours are a range of valid clock times (h ≤ 24, min ≤ 59). Anything else is kept and
+ * checked. (Residual: a 2-decimal pair that is also a valid clock range, e.g. "12.34–13.45", reads as hours.)
+ */
+const PRICE = /[€$£¥₸₽₴]\s*\d+[.,]\d{2}(?!\d)|\d+[.,]\d{2}(?!\d)\s*(?:[€$£¥₸₽₴]|kč|czk|eur|usd|тг|руб|zł)(?![\p{L}])/giu;
+const HOURS = /\b(\d{1,2})[.:](\d{2})\s*[–—-]\s*(\d{1,2})[.:](\d{2})(?!\d)/g;
+const stripSafe = (t: string) =>
+  t.replace(PRICE, ' ').replace(HOURS, (m, h1, m1, h2, m2) => (+h1 <= 24 && +m1 <= 59 && +h2 <= 24 && +m2 <= 59 ? ' ' : m));
+/**
  * Flagged if the text matches as written OR with decimal commas read as dots. Both readings, because a comma can be
  * the decimal mark ("49,2254 17,6690") or the separator between the two numbers ("49.225,17.669").
  */
 export const looksLikeCoordinates = (text: string) => {
-  const t = nfkc(text);
+  const t = stripSafe(nfkc(text));
   const commaAsDot = t.replace(/(\d),(\d)/g, '$1.$2');
   return COORD_PATTERNS.some((r) => r.test(t) || r.test(commaAsDot));
 };
-/** Prices and opening hours are not coordinates: "€3.50", "3,50 Kč", "9.00–18.00". */
-const NOT_COORD = /[€$£¥₸₽₴]\s*\d+[.,]\d+|\d+[.,]\d+\s*(?:[€$£¥₸₽₴]|kč|czk|eur|usd|тг|руб|zł)|\b\d{1,2}[.:]\d{2}\s*[–—-]\s*\d{1,2}[.:]\d{2}\b/gi;
+
 /** Every coordinate-like number in a clue (1–3 digits, a decimal mark, 2+ decimals), prices and hours excepted. */
-const coordNumbers = (text: string) => nfkc(text).replace(NOT_COORD, ' ').match(/[+-]?\d{1,3}[.,]\d{2,}/g) ?? [];
+const coordNumbers = (text: string) => stripSafe(nfkc(text)).match(/[+-]?\d{1,3}[.,]\d{2,}/g) ?? [];
 
 /** The clues that may go to the stranger: everything except text that spells out a location. */
 export const sendableClues = (clues: Clue[]) => {
