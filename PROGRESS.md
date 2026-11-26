@@ -4,22 +4,26 @@ Deadline: **Nov 30, 2026, 2:00 PM PT** (Dec 1, 03:00 UTC+5). Internal: code-comp
 Nov 29 video and polish, Nov 30 buffer.
 Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`.
 
-## STATUS (updated Nov 26, evening, autonomous mode)
+## STATUS (updated Nov 26, late evening, autonomous mode)
 
 | Area | Done | Next |
 |---|---|---|
-| Web app (live) | 90% | Judge-review fixes, design polish at 1080p |
+| Web app (live) | 92% | Keyboard path in Fix mode, design polish at 1080p |
 | Hosting | ✅ https://tell-hybrid.web.app | Redeploy after each fix (pre-approved) |
-| README, Devpost text, rules checklist | 85% | Video link, iOS status, Maps numbers (Friday) |
-| Demo video draft | 15% | Title cards and assembly pipeline, then screen recordings |
-| iOS app | 10% | Being built (SwiftUI + Apple Foundation Models), tested in the Simulator |
+| Hybrid inference | ✅ new | Stranger test falls back to Gemini Nano via the SDK (`PREFER_IN_CLOUD`) |
+| README, Devpost text, rules checklist | 85% | Updating for the hybrid change, screenshots |
+| Demo video draft | 30% | Recording the web app now; iPhone slots marked |
+| iOS app | in progress | SwiftUI + Apple Foundation Models, Simulator tests |
 | Maps switch (Friday) | ✅ ready | Billing first (you), then the 16-call test (me) |
 
-**Live check (Nov 26, in the Gemini Nano Chrome, on the real site):**
-- Zlín sample: read on the device (3.3 s + 6.4 s), stranger test in the cloud, then **246 m measured on the device**. The Proof page shows 0 network requests while reading.
-- No-model browser: honest refusal, 0 AI requests.
-- Offline: clues are still found and shown on the device.
-- App Check (reCAPTCHA Enterprise) works on the hosted domain.
+**Judge review #1 (fresh reviewer, Nov 26):** Tech 4 · Design 4 · Impact 3 · Idea 5. Fixed since:
+- "Never uses the SDK's hybrid routing": the stranger test (text only) now uses `PREFER_IN_CLOUD`. Offline, the SDK runs it on
+  Gemini Nano, the UI labels it, and it never says "Safe to post" on that weaker test. Verified live: online 246 m (cloud), offline 11–103 km (on device).
+- Hide missed the house number: wider default margin, and "Hide more" pre-fills a bigger area.
+- Proof-page wording, copy bugs, and Zlín (with a measured distance) is now the main sample.
+
+**Live check (Nov 26, Gemini Nano Chrome, real site):** reading 0 network requests; no-model browser → honest refusal; offline → clues
+plus the on-device stranger. App Check works on the hosted domain, but sometimes refuses this automated Chrome (see NEEDS JAKE 2).
 
 ## NEEDS JAKE (numbered, simple steps)
 
@@ -28,18 +32,22 @@ Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`
    judge who opens the link sees nothing working. Option: on that screen, add a button "See a recorded real check". It would replay
    one real run from Nov 26 (Zlín), clearly labelled "Recorded run, not your photo, nothing is being computed now".
    That changes our rule "dev test modes never ship", so it's your call. **My recommendation: yes.** Reply "yes recorded run" or "no".
-2. **Friday Nov 27: billing via the quota account (~15 min).** Follow "Option A" in the Friday section below, steps 1–4. Then tell me
+2. **Optional, 3 min: make Google's bot check less strict.** On the live site, Google's security check (App Check with reCAPTCHA)
+   sometimes refuses my automated test browser. Tell then runs the weaker on-device stranger, clearly labelled. Real visitors usually pass,
+   but judges might hit it too. Firebase console → tell-hybrid → **App Check** → **Apps** → "Tell Web" → **reCAPTCHA Enterprise** → the
+   **risk score threshold** (default 0.5) → set it to **0.3** → Save. Tell me "threshold done".
+3. **Friday Nov 27: billing via the quota account (~15 min).** Follow "Option A" in the Friday section below, steps 1–4. Then tell me
    "billing on"; I run the 16-call Maps test and switch Maps on if it helps.
-3. **iOS on your iPhone (~20 min, after the iOS app is ready; I'll write exact steps in docs/ios-setup.md).** Open the project in Xcode,
+4. **iOS on your iPhone (~20 min, after the iOS app is ready; I'll write exact steps in docs/ios-setup.md).** Open the project in Xcode,
    pick your Apple ID as the Team, plug in the iPhone, press Run, and trust the developer on the iPhone.
-4. **3–5 photos at public places (~30 min walk).** Shop fronts with Latin-script names, street signs, building numbers on public buildings.
+5. **3–5 photos at public places (~30 min walk).** Shop fronts with Latin-script names, street signs, building numbers on public buildings.
    **No brand logos in the photo you'll film** (the rules forbid third-party trademarks in the video). Camera setting: Formats → **Most Compatible** (JPEG),
    Location on. AirDrop them to the Mac and drop them in `~/tell/photos/`. I'll test them.
-5. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
-6. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
-7. **Nov 30, before submitting (5 min):** GitHub → Jasekeee/tell → Settings → Change visibility → **Public**. Then check that "Apache-2.0 license" shows in the About box.
-8. **Nov 30: submit on Devpost (~20 min).** Copy-paste fields from `docs/devpost.md`; upload the video to YouTube as Public (≤ 3:00).
-9. **Still open, optional:** the 5-photo false-clue check by eye (`results/manual-check.md`).
+6. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
+7. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
+8. **Nov 30, before submitting (5 min):** GitHub → Jasekeee/tell → Settings → Change visibility → **Public**. Then check that "Apache-2.0 license" shows in the About box.
+9. **Nov 30: submit on Devpost (~20 min).** Copy-paste fields from `docs/devpost.md`; upload the video to YouTube as Public (≤ 3:00).
+10. **Still open, optional:** the 5-photo false-clue check by eye (`results/manual-check.md`).
 
 ## History
 - Nov 26 night: P1 Maps sources display, P2 16-call test script, README, Devpost draft, video script, iOS plan (see Done below).
