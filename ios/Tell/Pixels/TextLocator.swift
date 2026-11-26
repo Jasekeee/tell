@@ -94,23 +94,30 @@ extension TextLocator {
         text.trimmingCharacters(in: .whitespaces).range(of: "^[0-9]{1,4}[a-zA-Z]?(/[0-9]{1,4})?$", options: .regularExpression) != nil
     }
 
-    /// Street words, folded (no accents, lower case), as whole words.
+    /// Street words, folded (no accents, lower case), as whole words. They count only as the LAST word
+    /// ("Baker St", "Larkspur Lane"): "Dr Anna Smith" or "St Mary's School" are people and places, not streets.
     static let streetWords: Set<String> = [
         "street", "st", "road", "rd", "lane", "ln", "avenue", "ave", "drive", "dr", "boulevard", "blvd", "square", "sq",
-        "close", "crescent", "terrace", "court", "trida", "ulice", "ul", "namesti", "nabrezi", "rue", "allee", "quai",
-        "strasse", "platz", "gasse", "weg", "via", "viale", "piazza", "corso", "calle", "avenida", "plaza", "paseo",
-        "ulica", "aleja", "utca", "gatan", "vej", "laan", "straat", "prospekt", "ulitsa", "kocesi", "caddesi", "sokak",
+        "close", "crescent", "terrace", "court", "way", "strasse", "platz", "gasse", "weg", "straat", "gatan", "vej", "laan",
+        "ulica", "utca", "prospekt", "ulitsa", "kocesi", "caddesi", "sokak",
+    ]
+    /// Words that START a street name in languages that put the type first ("Třída Tomáše Bati", "Rue de la Paix").
+    /// No titles or abbreviations here.
+    static let leadingStreetWords: Set<String> = [
+        "trida", "ulice", "namesti", "nabrezi", "rue", "allee", "quai", "via", "viale", "piazza", "corso", "calle",
+        "avenida", "plaza", "paseo", "ulica", "aleja", "prospekt", "ulitsa", "avenue", "boulevard",
     ]
     static let streetSuffixes = ["strasse", "straße", "gasse", "platz", "straat", "gatan", "gade", "vej", "weg"]
 
-    /// A short line that starts or ends with a street word ("Larkspur Lane", "Třída Tomáše Bati", "Hauptstraße").
-    /// Strict on purpose: no long sentences, no long digit runs (phone numbers), no e-mail addresses.
+    /// A short line that names a street ("Larkspur Lane", "Třída Tomáše Bati", "Hauptstraße").
+    /// Strict on purpose: at most 4 words and 40 characters, fewer than 3 digits in total (no phone numbers,
+    /// no room numbers), no e-mail addresses.
     static func isStreetLine(_ text: String) -> Bool {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard t.count <= 40, !t.contains("@"), t.range(of: "[0-9]{5,}", options: .regularExpression) == nil else { return false }
+        guard t.count <= 40, !t.contains("@"), !t.contains("+"), t.filter(\.isNumber).count < 3 else { return false }
         let toks = tokens(t)
-        guard (1...6).contains(toks.count), let first = toks.first, let last = toks.last else { return false }
-        if streetWords.contains(first) || streetWords.contains(last) { return true }
+        guard (1...4).contains(toks.count), let first = toks.first, let last = toks.last else { return false }
+        if toks.count >= 2 && (streetWords.contains(last) || leadingStreetWords.contains(first)) { return true }
         return toks.count <= 3 && streetSuffixes.contains { last.hasSuffix($0) && last.count > $0.count + 2 }
     }
 

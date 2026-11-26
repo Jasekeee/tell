@@ -181,4 +181,16 @@ struct FallbackPrivacyTests {
         let prompt = try String(contentsOf: PrivacyGuardTests.appDir.appendingPathComponent("Cloud/StrangerPrompt.swift"), encoding: .utf8)
         #expect(prompt.contains("StrangerPrompt.build(clues.filter(\\.isSendable)"))
     }
+
+    @Test("street filter: titles, room and phone numbers never pass; real street names do")
+    func strictStreetFilter() {
+        for bad in ["Dr Anna Smith 0123 4567", "Dr Anna Smith", "St Mary's School 020 7946", "Court 12 room 304", "Close the door",
+                    "Square one", "Meet me on Baker St", "Way out", "+44 20 7946 0018", "Lane"] {
+            #expect(!TextLocator.isLocationLine(bad), "\(bad)")
+        }
+        for good in ["Baker St", "Larkspur Lane", "Třída Tomáše Bati", "Rue de la Paix", "Hauptstraße", "Calle Mayor", "32", "12b"] {
+            #expect(TextLocator.isLocationLine(good), "\(good)")
+        }
+    }
 }
+
