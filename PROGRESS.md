@@ -12,7 +12,7 @@ Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`
 | Hosting | ✅ https://tell-hybrid.web.app | Redeploy after each fix (pre-approved) |
 | Hybrid inference | ✅ new | Stranger test falls back to Gemini Nano via the SDK (`PREFER_IN_CLOUD`) |
 | README, Devpost text, rules checklist | 85% | Updating for the hybrid change, screenshots |
-| Demo video draft | 30% | Recording the web app now; iPhone slots marked |
+| Demo video draft | 60% | `videos/draft-v1.mp4` (2:46, real takes: 318 m cloud, 84 km on-device offline, 0 requests). Needs iOS shots + your voice |
 | iOS app | in progress | SwiftUI + Apple Foundation Models, Simulator tests |
 | Maps switch (Friday) | ✅ ready | Billing first (you), then the 16-call test (me) |
 
@@ -43,11 +43,14 @@ plus the on-device stranger. App Check works on the hosted domain, but sometimes
 5. **3–5 photos at public places (~30 min walk).** Shop fronts with Latin-script names, street signs, building numbers on public buildings.
    **No brand logos in the photo you'll film** (the rules forbid third-party trademarks in the video). Camera setting: Formats → **Most Compatible** (JPEG),
    Location on. AirDrop them to the Mac and drop them in `~/tell/photos/`. I'll test them.
-6. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
-7. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
-8. **Nov 30, before submitting (5 min):** GitHub → Jasekeee/tell → Settings → Change visibility → **Public**. Then check that "Apache-2.0 license" shows in the About box.
-9. **Nov 30: submit on Devpost (~20 min).** Copy-paste fields from `docs/devpost.md`; upload the video to YouTube as Public (≤ 3:00).
-10. **Still open, optional:** the 5-photo false-clue check by eye (`results/manual-check.md`).
+6. **Watch `~/tell/videos/draft-v1.mp4` (3 min) and decide:** (a) keep the public Zlín sample as the hero photo, or re-film with your own
+   public-place photo; (b) add the optional iPhone airplane-mode shot; (c) re-take the hide shot until it reaches "Safe to post"
+   (costs ~2 cloud checks; today's take honestly said "Clues still readable" because a corner of the sign stayed visible).
+7. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
+8. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
+9. **Nov 30, before submitting (5 min):** GitHub → Jasekeee/tell → Settings → Change visibility → **Public**. Then check that "Apache-2.0 license" shows in the About box.
+10. **Nov 30: submit on Devpost (~20 min).** Copy-paste fields from `docs/devpost.md`; upload the video to YouTube as Public (≤ 3:00).
+11. **Still open, optional:** the 5-photo false-clue check by eye (`results/manual-check.md`).
 
 ## History
 - Nov 26 night: P1 Maps sources display, P2 16-call test script, README, Devpost draft, video script, iOS plan (see Done below).
