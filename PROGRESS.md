@@ -164,7 +164,7 @@ the billing account **and** **Owner** (or Project Billing Manager) on the projec
    (free tier, no Maps). The judges' link should point to tell-hybrid.
 
 ### After billing is active (either option)
-**Prep before Friday:** ✅ P1 and P2 done Nov 26 (commits 6848737, 6831dbd). ⚠️ See the Maps terms question in the morning summary.
+**Prep before Friday:** ✅ P1 and P2 done Nov 26 (commits 6848737, 6831dbd). The Maps terms question is settled (the owner decided it's fine, Nov 26).
 - **P1, a blocker: show Maps sources.** Today the app has no place where Maps sources appear. Google's rules require the
   sources right after the answer, viewable in one click, with the unmodified "Google Maps" label (`translate="no"`).
   - They are shown only for photos with GPS.
@@ -196,11 +196,12 @@ the billing account **and** **Owner** (or Project Billing Manager) on the projec
 6. Rollback at any time: set `attacker_grounding` back to `none` → Publish.
 
 ## Blockers
-- Maps grounding in the product: waiting on the terms question ("only use … to display"). See the morning summary.
+- (none)
 
 ## Decisions
-- Nov 26: Maps in the product waits for the hackathon Discord answer on the "only use … to display" term, or for the owner's
-  decision. The 16-call test runs on Friday regardless.
+- Nov 26: **Maps terms: the owner decided it's fine.** On Friday, after the billing switch: run the 16-call test, then
+  **turn Maps on in the app if it helps accuracy**, by the pre-set rule (closer on e20/e14/e09/e12, no new confident wrong
+  matches on e13/e11, actually used). Pre-approved: publishing `attacker_grounding = googleMaps` to Remote Config when the rule passes.
 - Nov 26: iOS on the owner's iPhone 16 Pro Max (iOS 27), with a **free Apple ID**. App Check uses the debug provider, there is no
   App Attest, and the 7-day profile means rebuilding before filming.
 - Nov 26: film the video at a public place, never at home.
