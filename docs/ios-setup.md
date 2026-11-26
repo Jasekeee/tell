@@ -19,8 +19,16 @@
 - **App Check:** a debug token for the app is already registered in Firebase and saved in `ios/Secrets.xcconfig`
   (gitignored). Every Debug build carries it, on the Simulator **and on your iPhone**, so you do **not** need to copy a token
   from the Xcode console.
-- **Tests:** 25+ automatic checks, including "the photo path only ever uses Apple's on-device model" and "the cloud request
-  has no image and no coordinates". They pass on the Simulator.
+- **Tests:** 28 automatic checks, including "the photo path only ever uses Apple's on-device model" and "the cloud request
+  has no image and no coordinates", plus 6 screen walkthroughs (they tap through every screen and take screenshots).
+  All pass on the Simulator.
+- **Tested on the Mac's iPhone Simulator (Nov 26):** Apple's on-device model really runs there. The whole loop worked:
+  pick a photo (system picker, GPS read from the file), read clues on the device, a real stranger test through Firebase
+  (478 m away on the Zlín photo), hide, check again, proof page. Not tested yet: your real iPhone.
+- **Two things Apple does that the web didn't:**
+  - Apple's model sometimes refuses part of a photo for "safety" (it refused the Zlín street sign). Tell then reads the
+    text in that part with Apple's text recognizer, which also runs on the phone. The proof page says when this happened.
+  - Tell also uses that text recognizer to draw the clue boxes exactly around the text, so "Hide" covers the right spot.
 - **Share sheet extension:** not built. The in-app photo picker does the same job and works on a free Apple ID.
 - **Slow-internet workaround:** Firebase's code is kept as local copies in `ios/.spm-mirrors/` (gitignored), so Xcode
   doesn't have to download ~1 GB again. Don't delete that folder before Nov 30.
@@ -54,6 +62,8 @@
 4. Tell opens. Tap **Try a sample photo** first, then **Choose a photo** with one of your own photos.
 
 ### Step 5: quick check on the iPhone (5 min)
+- In the photo picker, the button at the bottom must say **"Location Included"**. If you switch it off, iOS removes the
+  location from the photo before Tell gets it, and Tell can only say "can't measure".
 - The step list should say **On this device** for reading, and the proof page ("See what was sent") should show
   **on_device** for the reading rows and **in_cloud** for the stranger test. If you ever see a striped yellow "DEV" banner,
   tell Claude: that is a test mode and must not be in the video.
@@ -63,8 +73,10 @@
 
 ## Good to know
 - **Free Apple ID:** the app stops opening after **7 days**. Just press ▶ Run in Xcode again with the iPhone connected.
-- **Free tier:** the stranger test allows about 5 checks per minute and a daily limit. Each photo uses 1–2 checks,
-  plus 1–2 more after hiding.
+- **Free tier:** the stranger test allows about 5 checks per minute, and `gemini-4-hydrogen` only **20 per day** for the
+  whole project (web and iPhone together; it ran out on Nov 26 evening). After that Tell switches to the next free model
+  by itself, and the proof page shows which model answered. Each photo uses 1–2 checks, plus 1–2 more after hiding.
+  The daily limit resets at midnight Pacific time (noon in Almaty).
 - **Release / App Store builds** would need App Attest, which needs the paid Apple Developer Program. We don't need it:
   Debug builds from Xcode are what you film.
 
@@ -90,4 +102,8 @@
   `-standIn YES` (recorded clues instead of Foundation Models), `-recorded YES` (recorded stranger results, no cloud call),
   `-devSample door|e02`, `-devGoTo fix|after|proof`, `-devState nomodel|download|limit|offline|error`.
   Example: `xcrun simctl launch booted com.jasekeee.tell -devSample e02 -recorded YES -devGoTo proof`.
-- Screenshots: `xcrun simctl io booted screenshot <file>.png`.
+- Screenshots: `xcrun simctl io booted screenshot <file>.png`, or the walkthroughs:
+  `TEST_RUNNER_TELL_SHOTS=<dir> xcodebuild test … -only-testing:TellUITests` (add `TEST_RUNNER_TELL_LIVE=1` for the one test
+  that makes a real cloud call; `testPickerWithGps` needs `xcrun simctl addmedia booted <gps-tagged.jpg>` first).
+- Package resolution here uses `-clonedSourcePackagesDirPath ~/Library/Developer/Xcode/DerivedData/Tell-*/SourcePackages`
+  with `-derivedDataPath ios/build/dd` (gitignored).
