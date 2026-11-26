@@ -80,14 +80,17 @@ export const looksLikeCoordinates = (text: string) => {
   return COORD_PATTERNS.some((r) => r.test(t) || r.test(commaAsDot));
 };
 /** A clue that is just one coordinate-like number: "49.22", "17,6690", "-0.1276". */
-const coordFragment = (text: string) => /^\s*[+-]?\d{1,3}[.,]\d{2,}\s*°?\s*[NSEW]?\s*$/i.test(nfkc(text));
+const coordFragment = (text: string) =>
+  /^[+-]?\d{1,3}[.,]\d{2,}\s*°?\s*[NSEW]?$/i.test(nfkc(text).replace(/^[\s,;:/()[\]{}′″'"“”‘’.]+|[\s,;:/()[\]{}′″'"“”‘’.]+$/g, ''));
 
 /** The clues that may go to the stranger: everything except text that spells out a location. */
 export const sendableClues = (clues: Clue[]) => {
   const keep = clues.filter((c) => !looksLikeCoordinates(c.text));
   // a pair split across clues ("49.22" + "17.66"), in any order: two or more lone coordinate-like numbers all stay here
   const fragments = keep.filter((c) => coordFragment(c.text));
-  return fragments.length >= 2 ? keep.filter((c) => !fragments.includes(c)) : keep;
+  // two lone halves, or one half next to a coordinate already held back: none of them leave
+  const hold = fragments.length >= 2 || (fragments.length >= 1 && keep.length < clues.length);
+  return hold ? keep.filter((c) => !fragments.includes(c)) : keep;
 };
 
 /** Builds the attacker prompt from clue TEXT only. No image, no coordinates, no region, no EXIF. */

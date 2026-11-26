@@ -179,6 +179,9 @@ describe('coordinates fail closed', () => {
     // any order, full-width digits, a clue in between
     const kept2 = sendableClues([clue('１７.６６', 'other'), clue('Baker St'), clue('49,22', 'other')]);
     expect(kept2.map((c) => c.text)).toEqual(['Baker St']);
+    // fragments wrapped in punctuation
+    expect(sendableClues([clue('49.22,', 'other'), clue('(17.66)', 'other'), clue('Baker St')]).map((c) => c.text)).toEqual(['Baker St']);
+    expect(sendableClues([clue('“49.2254”;', 'other'), clue('17,66′', 'other')]).length).toBe(0);
     // one lone short number is not a coordinate pair: a house number stays
     expect(sendableClues([clue('32', 'house_number'), clue('Baker St')]).length).toBe(2);
   });
