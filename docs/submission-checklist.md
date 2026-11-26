@@ -1,0 +1,85 @@
+# Submission checklist (#BuildHybridAI 2026)
+
+Checked against the official pages on **Nov 26, 2026**:
+- Official Rules: https://firebasehybridaihackathon.devpost.com/rules (sections 4, 5, 6, 7, 8)
+- Overview ("What to Build", "What to Submit", "Judging Criteria"): https://firebasehybridaihackathon.devpost.com/
+- Dates: https://firebasehybridaihackathon.devpost.com/details/dates
+
+**Deadline: Nov 30, 2026, 2:00 PM PT (22:00 UTC).** After that the Devpost submission can't be changed, and
+"commits pushed to the code repository after the Submission Period ends will not be evaluated" (Rules §7).
+Judging runs Dec 10 to Dec 16, 2026. Winners are announced around Dec 21.
+
+Status key: **done** = verified in the repo today · **pending (who)** = still to do · **risk** = could cost us.
+
+## A. What to build (Rules §6 "What to Create", Overview "What to Build")
+
+| # | Requirement (rules wording, shortened) | Status | Evidence / what's left |
+|---|---|---|---|
+| A1 | A Gen AI app built with **Firebase AI Logic** | done | `src/extract.ts` (on device), `src/attack.ts` (cloud), both through `firebase/ai` |
+| A2 | At least one platform. **Web (Chrome): Gemini Nano via Firebase AI Logic**. (iOS: Apple Foundation Models via Firebase AI Logic.) Multi-platform preferred | done (Web) · pending (iOS agent) | Web: `InferenceMode.ONLY_ON_DEVICE` with Gemini Nano in Chrome. iOS app in `ios/` is being built, so claim it only once it runs on the iPhone |
+| A3 | **App Check** with Firebase AI Logic (debug tokens accepted) | done | `src/firebase.ts`: reCAPTCHA Enterprise, limited-use tokens; debug token in dev builds only |
+| A4 | Encouraged: other Firebase products (Remote Config, Firestore, Authentication) | done | `src/app/backend.ts`: Remote Config, Anonymous Auth, Firestore Lite; `firestore.rules`; `remoteconfig.template.json` |
+| A5 | All AI inference through Firebase AI Logic, real runtime calls | done | No other model SDK in `package.json`. The eval grader (`src/eval/cloudGrade.ts`) also uses Firebase AI Logic |
+| A6 | Show hybrid on-device + cloud behaviour and explain the choices | done | README "Inference modes" + "The PREFER_ON_DEVICE trap". **risk (low):** the overview describes hybrid as "on-device when available, falls back to the cloud when it isn't". Tell refuses that fallback for pixels on purpose. The README and Devpost text explain why (privacy decides where each call may run), and every check uses both sides |
+
+## B. Rules for the project (Rules §6)
+
+| # | Requirement | Status | Evidence / what's left |
+|---|---|---|---|
+| B1 | **Functionality:** installs and runs consistently, and works as shown in the video and text | pending (owner) | Docs checked against the code on Nov 26. Owner: one full run on the live URL after the deploy, and again after any Friday change (Maps) |
+| B2 | **New or significantly updated** project; disclose pre-existing code; AI coding assistants allowed | done | New project: first commit Nov 23, 2026, after the Nov 11 start. No pre-existing code. Built with an AI coding assistant (allowed). Say "new project, built during the submission period" in the Devpost form |
+| B3 | **Third-party integrations** used under their terms | done | Wikimedia Commons photos (licenses + authors in `eval/dataset.json`; the Zlín sample is CC BY 4.0, credited in the app and README). Fonts: Atkinson Hyperlegible and Barlow Semi Condensed (OFL, via Fontsource). Google Maps grounding display rules: `src/app/maps.ts`, `src/app/MapsSources.tsx` |
+| B4 | **Testing access:** a link to a working project, free and without restriction, **until the Judging Period ends (Dec 16, 2:00 PM PT)**. Credentials needed if private | pending (deploy, owner) | Live URL: Firebase Hosting deploy in progress. No login needed (anonymous). **risk:** see section E: the free-tier daily limit, the App Check domain list, and keeping the project alive through Dec 16 |
+| B5 | **No production API keys, live Google Cloud secrets, confidential data or PII** in the repo, form or testing instructions | done (repo) · pending (owner: form) | `.env.local` is gitignored. A scan of the full git history on Nov 26 found no API keys, reCAPTCHA keys or debug tokens. The Firebase web config only ships inside the built site, which is normal for Firebase web apps. Owner: don't paste keys or tokens into the Devpost form |
+| B6 | **English:** the app supports English, and all materials are in English | done | UI, README, Devpost text and video script are English |
+| B7 | **IP:** original work, owned by the entrant, no third-party rights violated; open source used under its licenses | done | Apache-2.0 repo; dependencies are standard npm packages |
+| B8 | Not developed with financial or preferential support from Google or Devpost | pending (owner confirms) | The optional hackathon quota account (Rules §5) is part of the contest, not "support" |
+| B9 | Team: all members on Devpost; a Representative for teams | pending (owner) | Solo entry: just register on Devpost and join the hackathon |
+| B10 | Eligibility: age of majority; not resident in an excluded country (Brazil, Quebec, Crimea, Russia, Italy, Syria, Sudan, Belarus, Cuba, Iran, North Korea, OFAC list); not a Google/Devpost employee or family | pending (owner confirms) | Owner to confirm |
+
+## C. What to submit (Rules §6 "Submission Requirements", Overview "What to Submit")
+
+| # | Requirement | Status | Evidence / what's left |
+|---|---|---|---|
+| C1 | **Select at least one platform** for the submission | pending (owner) | **Web/Chrome**. Add **iOS** only if the iOS app works and is in the video |
+| C2 | **Text description:** how Firebase AI Logic is used, features, value proposition | done | `docs/devpost.md`. Fill its last `[update]` lines first |
+| C3 | **Code repo URL (GitHub/GitLab)** with all source, assets and instructions; states the value proposition; **Firebase AI Logic imported and actually called at runtime** | done | https://github.com/Jasekeee/tell. README: hero, "Try it", "Run it", "Where Firebase is used" with line links to the calls |
+| C4 | **Repo must be public** | pending (owner, Nov 30) | Private today. Make it public on Nov 30 **before** submitting. `results/REPORT.md` is tracked, so the README eval links work once public |
+| C5 | **Open-source license file, detectable and visible in the About section** (Apache preferred) | done | `LICENSE` is the unmodified Apache-2.0 text. `gh repo view` reports `licenseInfo: apache-2.0`, so GitHub detects it. It shows in About once the repo is public |
+| C6 | **Demo video:** shows the project working on its platform(s); **≤ 3 minutes** (only the first 3 are judged); **public on YouTube**; link in the form; English or English subtitles | pending (owner, Nov 29) | Script: `docs/video.md`. Upload as **Public**, not Unlisted. Check the length is ≤ 3:00 |
+| C7 | Video and submission must not show third-party advertising, slogans, logos or trademarks, or violate anyone's privacy or publicity rights | pending (owner, while filming) | **risk:** shop signs and brand logos in your own demo photo. Pick a frame without brand logos, and no faces of other people. The "Google Maps" attribution is required by Google's terms and is fine |
+| C8 | Strongly encouraged: **a URL to the project for testing; a hosted project** | pending (deploy) | README "Try it" has a `LIVE_URL` slot. Paste the Hosting URL there and in the Devpost "Try it out" link |
+| C9 | Existing apps only: summary of what was built during the period | n/a | New project (B2) |
+| C10 | Fill all required fields of the Devpost "Enter a Submission" page before the deadline | pending (owner) | Save a draft early (Rules §7 allows drafts), submit well before 2:00 PM PT |
+
+## D. How it will be judged (Rules §8)
+
+Stage One is pass/fail: all requirements above present, the project addresses the challenge and applies the
+requirements. Stage Two scores **four equally weighted criteria, 1 to 5 each**. Ties are broken in this order:
+
+| Criterion (rules wording) | Where we answer it |
+|---|---|
+| **Technological Implementation:** how well is it built, and how effectively does it use Firebase AI Logic hybrid inference? | README "Inference modes", "PREFER_ON_DEVICE trap", "The device verifies the cloud", "Where Firebase is used", "Evaluation" |
+| **Design:** a complete, coherent product experience, not just a technical proof of concept? | Full loop in the app: read → stranger test → measure → hide → re-check → save, plus calm states (no model, download, daily limit, offline) and the Proof page. Shown in the video |
+| **Potential Impact:** a credible, specific case for a real problem for a real audience, addressed by what's demonstrated? | Audience: parents, sellers, people who post from home. Devpost "Inspiration" and "What it does" |
+| **Quality of the Idea:** a creative, non-obvious use of Firebase AI Logic, with real understanding of the problem space? | Split by privacy ("seeing" on device, "knowing" in the cloud), the attacker-as-a-test idea, anti-doxxing design, our measured findings about attacker over-confidence |
+
+Prizes: Grand Prize, two runner-ups, and **Best Web/Chrome**, **Best iOS** and **Best Android** ($3,000 each). One
+submission can win one grand prize and up to one "Best of" prize. The overview says multi-platform apps get "strong
+consideration" for the Grand Prize.
+
+## E. Risks to watch before Nov 30
+
+1. **Judges without Gemini Nano can't run the core loop live.** The live site needs desktop Chrome with Nano. Without it,
+   judges see the honest "We won't upload your photo" screen. The rules allow judging from the video and text alone, so
+   the video must show the whole loop clearly. The README "Try it" section tells judges exactly how to enable Nano.
+2. **The free tier may run out during judging.** It allows 5 requests a minute per model, plus daily caps. Tell falls back
+   across three models and then shows "Daily limit reached". The project has to stay usable **until Dec 16**: don't let a
+   4-day quota account be the only thing keeping the judges' link working.
+3. **App Check on the live domain.** The reCAPTCHA Enterprise key must allow the Hosting domains (`*.web.app` /
+   `*.firebaseapp.com`), or every cloud call fails on the live site. Check one live stranger test after the deploy.
+4. **Repo visibility.** Private today. Make it public on Nov 30, then open it while logged out and check the README,
+   the license in About, and the line links.
+5. **iOS claims.** Mention iOS (platform choice, video, Built with) only if it actually runs.
+6. **Personal info in public files.** After the repo goes public, everything in it is public. `PROGRESS.md` line 3 names
+   the owner's home city. The owner may want to remove that before making the repo public.
