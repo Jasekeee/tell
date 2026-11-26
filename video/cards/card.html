@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tell video card</title>
+<!-- Rendered at 1920x1080 by video/render-cards.mjs. Fonts are the app's own (node_modules/@fontsource), loaded from disk. -->
+<style>
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 500; src: url('../../node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 600; src: url('../../node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 700; src: url('../../node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; src: url('../../node_modules/@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 700; src: url('../../node_modules/@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2'); }
+:root {
+  /* mirrors src/app/styles.css (light) */
+  --paper: #f4f7f5; --raised: #ffffff; --sunken: #e9eeeb; --ink: #17211d; --ink-2: #39463f;
+  --rule: #c3cec8; --rule-strong: #7f8d86; --contour: #b98a5c; --water: #2565a0;
+  --overprint: #a1127d; --on-overprint: #fff; --overprint-wash: rgb(161 18 125 / 0.09);
+  --safe: #1c6a45; --safe-wash: rgb(28 106 69 / 0.1); --caution: #875400; --caution-wash: rgb(135 84 0 / 0.1);
+  --sign: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+  --text: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --code: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+body { background: var(--paper); color: var(--ink); font-family: var(--text); -webkit-font-smoothing: antialiased; }
+body.transparent { background: transparent; }
+.frame { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+.bg { position: absolute; inset: 0; pointer-events: none; }
+/* content area keeps the bottom 200 px free for burned-in captions */
+.content { position: absolute; left: 140px; right: 140px; top: 90px; bottom: 210px; display: flex; flex-direction: column; justify-content: center; }
+.kicker { font: 600 34px/1 var(--sign); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 24px; }
+.todo { display: inline-block; font-family: var(--sign); font-weight: 600; color: var(--caution); background: var(--caution-wash);
+  border: 3px dashed var(--caution); border-radius: 12px; padding: 0.04em 0.28em; letter-spacing: 0; white-space: nowrap; }
+.brandline { position: absolute; left: 140px; top: 64px; display: flex; align-items: center; gap: 14px; font: 600 40px/1 var(--sign); }
+.brandline svg { width: 42px; height: 42px; }
+
+/* number */
+.number .pre { font: 600 64px/1.05 var(--sign); margin: 0; }
+.number .val { font: 600 260px/0.92 var(--sign); color: var(--overprint); letter-spacing: -0.02em; margin: 18px 0 18px -6px; font-variant-numeric: tabular-nums lining-nums; }
+.number .val:has(.todo) { font-size: 120px; line-height: 1.1; margin: 26px 0 26px -6px; }
+.number .val .todo { border-width: 5px; }
+.number .post { font: 400 40px/1.35 var(--text); color: var(--ink-2); margin: 0; max-width: 1100px; }
+.pill { display: inline-flex; align-items: center; gap: 14px; margin-top: 40px; align-self: flex-start; padding: 14px 26px; border-radius: 999px;
+  border: 3px solid var(--safe); color: var(--safe); background: var(--safe-wash); font: 700 34px/1 var(--text); }
+.pill svg { width: 34px; height: 34px; }
+
+/* split */
+.split .cols { display: grid; grid-template-columns: 1fr 170px 1fr; align-items: stretch; }
+.split .col { background: var(--raised); border-radius: 26px; padding: 44px 48px; box-shadow: 0 1px 0 rgb(23 33 29 / 0.06), 0 22px 50px -26px rgb(23 33 29 / 0.35); border-top: 10px solid; }
+.split .dev { border-color: var(--safe); }
+.split .cloud { border-color: var(--water); }
+.split .where { display: flex; align-items: center; gap: 14px; font: 600 34px/1 var(--sign); letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 22px; }
+.split .dev .where { color: var(--safe); } .split .cloud .where { color: var(--water); }
+.split .where svg { width: 40px; height: 40px; }
+.split h2 { font: 600 76px/1 var(--sign); margin: 0 0 18px; }
+.split p { font: 400 32px/1.4 var(--text); color: var(--ink-2); margin: 0 0 22px; }
+.split code { font: 600 27px/1.3 var(--code); color: var(--ink); background: var(--sunken); padding: 6px 12px; border-radius: 8px; display: inline-block; }
+.split .lines { display: grid; gap: 10px; margin-top: 4px; }
+.split .lines code { color: var(--water); }
+.split .mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--ink-2); font: 600 30px/1.1 var(--sign); text-align: center; }
+.split .mid svg { width: 120px; height: 50px; }
+.split .mid .no { color: var(--overprint); }
+
+/* modes */
+.modes h1 { font: 600 84px/1 var(--sign); margin: 0 0 40px; }
+.modes h1 code { font: 600 0.82em/1 var(--code); color: var(--overprint); }
+.modes table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 32px; }
+.modes td { padding: 22px 28px; border-bottom: 2px solid var(--rule); vertical-align: top; line-height: 1.35; }
+.modes td:first-child { width: 520px; white-space: nowrap; }
+.modes td code { font: 600 30px/1.3 var(--code); }
+.modes tr.trap td { background: var(--overprint-wash); border-bottom: 0; }
+.modes tr.trap td:first-child { border-radius: 18px 0 0 18px; box-shadow: inset 8px 0 0 var(--overprint); }
+.modes tr.trap td:last-child { border-radius: 0 18px 18px 0; }
+.modes tr.trap code { color: var(--overprint); }
+.modes .verdict { font-weight: 700; color: var(--overprint); }
+.modes .ok { font-weight: 700; color: var(--safe); }
+.modes .foot { margin: 34px 0 0; font: 400 30px/1.4 var(--text); color: var(--ink-2); }
+.modes .foot code { font: 600 27px/1 var(--code); color: var(--ink); background: var(--sunken); padding: 4px 10px; border-radius: 8px; }
+
+/* end */
+.end .content { align-items: center; text-align: center; bottom: 120px; }
+.end .mark { width: 200px; height: 200px; margin-bottom: 26px; }
+.end .word { font: 600 190px/0.9 var(--sign); margin: 0; letter-spacing: 0.005em; }
+.end .tag { font: 600 62px/1.1 var(--sign); margin: 30px 0 0; max-width: 1300px; text-wrap: balance; }
+.end .stack { position: absolute; left: 0; right: 0; bottom: 92px; text-align: center; font: 700 30px/1 var(--text); color: var(--ink-2); letter-spacing: 0.02em; }
+.end .stack span { color: var(--rule-strong); margin: 0 14px; font-weight: 400; }
+
+/* placeholder: loud, hatched, unmistakably not final */
+.ph { background: repeating-linear-gradient(-45deg, #f6ecd9 0 36px, #efe0c2 36px 72px); }
+.ph .box { position: absolute; left: 110px; right: 110px; top: 100px; bottom: 220px; background: var(--paper); border: 8px dashed var(--caution); border-radius: 28px; padding: 46px 60px; display: flex; flex-direction: column; }
+.ph .who { font: 700 82px/1 var(--sign); color: var(--caution); margin: 0; letter-spacing: 0.01em; }
+.ph .meta { font: 600 36px/1 var(--sign); color: var(--ink-2); margin: 18px 0 14px; letter-spacing: 0.04em; text-transform: uppercase; }
+.ph .what { font: 400 36px/1.4 var(--text); margin: 0 0 22px; max-width: 1560px; }
+.ph .must { font: 400 32px/1.4 var(--text); color: var(--ink-2); margin: 0; }
+.ph .must b { color: var(--ink); }
+.ph .drop { margin: auto 0 0; font: 400 30px/1.5 var(--text); color: var(--ink-2); }
+.ph .how { font: 400 30px/1.4 var(--text); color: var(--ink-2); margin: 0 0 30px; }
+.ph .how code, .ph .drop code { white-space: nowrap; }
+.ph .how code, .ph .drop code { font: 600 30px/1.3 var(--code); color: var(--ink); background: var(--sunken); padding: 4px 12px; border-radius: 8px; }
+
+/* caption overlay (transparent PNG) */
+.cap { position: absolute; left: 0; right: 0; bottom: 58px; display: flex; justify-content: center; }
+.cap span { max-width: 1560px; text-align: center; background: rgb(23 33 29 / 0.88); color: #fff; font: 700 44px/1.28 var(--text);
+  padding: 14px 30px 16px; border-radius: 14px; text-wrap: balance; box-shadow: 0 6px 24px -10px rgb(0 0 0 / 0.5); }
+.cap .todo { color: #ffd38a; background: rgb(233 180 90 / 0.18); border-color: #e9b45a; border-width: 2px; padding: 0 0.25em; font-family: var(--text); }
+
+/* draft stamp overlay */
+/* top-left and short: stays clear of a centred iPhone recording's status bar (the airplane icon) */
+.stamp { position: absolute; top: 14px; left: 14px; padding: 7px 14px; border-radius: 8px; background: var(--caution); color: #fff;
+  font: 700 21px/1 var(--text); letter-spacing: 0.03em; box-shadow: 0 4px 18px -6px rgb(0 0 0 / 0.5); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// {{var}} → its value, or a loud [from real take] marker when it has not been filled from a real recording
+const fill = (s, vars) => esc(s).replace(/\{\{(\w+)\}\}/g, (_, k) => vars?.[k]?.value != null ? esc(vars[k].value) : '<span class="todo">[from real take]</span>');
+const MARK = '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11.5" fill="none" stroke="var(--overprint)" stroke-width="3"/><path d="M14 8.5 19 17.5H9Z" fill="var(--ink)"/></svg>';
+const ICON = {
+  device: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18Z"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>',
+  arrow: '<svg viewBox="0 0 120 50" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 25h100M88 9l18 16-18 16"/></svg>',
+};
+
+// decorative survey-map background: brown contours + one magenta overprint ring (never a real map)
+function contours(cx, cy, seed, n, step, op = 0.42) {
+  let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const ph = [r() * 6, r() * 6, r() * 6]; let out = '';
+  for (let k = 1; k <= n; k++) {
+    const base = k * step + r() * 14; let d = '';
+    for (let i = 0; i <= 96; i++) {
+      const a = (i / 96) * Math.PI * 2;
+      const rr = base * (1 + 0.16 * Math.sin(2 * a + ph[0]) + 0.08 * Math.sin(3 * a + ph[1]) + 0.04 * Math.sin(5 * a + ph[2] + k * 0.3));
+      d += `${i ? 'L' : 'M'}${(cx + rr * Math.cos(a)).toFixed(1)} ${(cy + rr * Math.sin(a) * 0.86).toFixed(1)}`;
+    }
+    out += `<path d="${d}Z" fill="none" stroke="var(--contour)" stroke-width="2" opacity="${op}"/>`;
+  }
+  return out;
+}
+const bg = (opts = {}) => `<svg class="bg" viewBox="0 0 1920 1080">${contours(opts.x ?? 1700, opts.y ?? 260, opts.seed ?? 11, opts.n ?? 6, opts.step ?? 70, opts.op)}${contours(opts.x2 ?? 120, opts.y2 ?? 980, (opts.seed ?? 11) + 7, 4, 64, opts.op)}${opts.ring ? `<circle cx="${opts.ring[0]}" cy="${opts.ring[1]}" r="${opts.ring[2]}" fill="var(--overprint-wash)" stroke="var(--overprint)" stroke-width="6"/><path d="M${opts.ring[0]} ${opts.ring[1] - 16} l14 26 h-28Z" fill="var(--ink)"/>` : ''}</svg>`;
+const brand = () => `<div class="brandline">${MARK}Tell</div>`;
+
+const T = {
+  number: (c, v) => `<div class="frame number">${bg({ ring: [1540, 430, 150], x: 1540, y: 430, step: 92, n: 5 })}${brand()}
+    <div class="content"><p class="pre">${fill(c.pre, v)}</p><div class="val">${fill(c.value, v)}</div><p class="post">${fill(c.post, v)}</p>
+    ${c.pill ? `<span class="pill">${ICON.shield}${fill(c.pill, v)}</span>` : ''}</div></div>`,
+  split: (c, v) => `<div class="frame split">${bg({ op: 0.3 })}${brand()}
+    <div class="content"><div class="cols">
+      <div class="col dev"><p class="where">${ICON.device}On this device</p><h2>Seeing</h2>
+        <p>The photo stays here. Gemini Nano reads its signs, numbers and crests.</p>
+        <code>InferenceMode.ONLY_ON_DEVICE</code></div>
+      <div class="mid">${ICON.arrow}<span>words<br>only</span><span class="no">no photo<br>no GPS</span></div>
+      <div class="col cloud"><p class="where">${ICON.cloud}In the cloud</p><h2>Knowing the world</h2>
+        <p>Gemini gets the clue text, nothing else, and tries to find the place.</p>
+        <div class="lines"><code>[street_sign] …</code><code>[house_number] …</code></div></div>
+    </div></div></div>`,
+  modes: (c, v) => `<div class="frame modes">${bg({ op: 0.28, x: 1780, y: 150 })}${brand()}
+    <div class="content"><h1>The <code>PREFER_ON_DEVICE</code> trap</h1>
+    <table>
+      <tr class="trap"><td><code>PREFER_ON_DEVICE</code></td><td>Falls back to the cloud, photo included, when the local model is missing. <span class="verdict">Not used anywhere in Tell.</span></td></tr>
+      <tr><td><code>ONLY_ON_DEVICE</code></td><td>Every call that touches pixels. No local model: Tell refuses.<br><span class="ok">“We won't upload your photo.”</span></td></tr>
+      <tr><td><code>ONLY_IN_CLOUD</code></td><td>The stranger test. It gets clue text only: no image, no region, no GPS.</td></tr>
+    </table>
+    <p class="foot">And any reading whose <code>inferenceSource</code> isn't <code>on_device</code> is thrown away.</p></div></div>`,
+  end: (c, v) => `<div class="frame end">${bg({ x: 1720, y: 200, step: 80, n: 5, op: 0.3 })}
+    <div class="content"><svg class="mark" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" fill="var(--paper)" stroke="var(--overprint)" stroke-width="2.4"/><path d="M14 8.5 19 17.5H9Z" fill="var(--ink)"/></svg>
+    <p class="word">Tell</p><p class="tag">See how close a stranger could get, before you post.</p></div>
+    <div class="stack">Firebase AI Logic<span>·</span>Gemini Nano${v.__flags?.ios ? '<span>·</span>Apple Foundation Models' : ''}<span>·</span>#BuildHybridAI</div></div>`,
+  placeholder: (c) => `<div class="frame ph"><div class="box">
+    <p class="who">${esc(c.who)}</p>
+    <p class="meta">${esc(c.meta)}</p>
+    ${c.how ? `<p class="how">${c.how}</p>` : '<p class="how"></p>'}
+    <p class="what">${esc(c.what)}</p>
+    ${c.mustShow ? `<p class="must"><b>Must be visible:</b> ${esc(c.mustShow)}</p>` : ''}
+    <p class="drop">Drop the file at <code>${esc(c.drop)}</code> (or .mp4 / .m4v / .webm)<br>then run <code>node video/assemble.mjs</code> again.</p>
+  </div></div>`,
+  caption: (c, v) => `<div class="frame"><div class="cap"><span>${fill(c.text, v)}</span></div></div>`,
+  stamp: (c) => `<div class="frame"><div class="stamp">${esc(c.text)}</div></div>`,
+};
+
+window.renderCard = (card, vars) => {
+  document.body.className = card.template === 'caption' || card.template === 'stamp' ? 'transparent' : '';
+  document.getElementById('root').innerHTML = T[card.template](card, vars || {});
+  return document.fonts.ready.then(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight}`));
+};
+</script>
+</body>
+</html>
