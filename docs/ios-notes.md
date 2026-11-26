@@ -103,3 +103,24 @@ let r = try await model.generateContent(prompt)
   line (≤ 6 words, ≤ 40 chars, starts/ends with a street word, no 5+ digit run, no "@") may be sent. The filter sits in
   `StrangerRequest(clues:)` (the only place the prompt is built) and in the engine. Every other line stays on the device, is shown
   as "Not sent" and can be hidden, and the Proof screen lists it under "Read on this device, not sent". Tests: `FallbackPrivacyTests`.
+
+## Hybrid, read modes and fail-closed rules (Nov 26, night; judge feedback)
+- **Hybrid stranger = explicit on iOS.** Firebase AI Logic on iOS has **no `InferenceMode` / `PREFER_IN_CLOUD`** (13.0 removed the
+  hybrid wrapper). So Tell does the hybrid step itself (`Stranger.askWithFallback` → `LocalStranger`): cloud models first; when the
+  cloud can't answer (offline, daily limit, App Check refused) the SAME `StrangerRequest.prompt` runs on
+  `LanguageModelSession(model: SystemLanguageModel.default)` with a `@Generable LocalGuess`. Text only; it gets nothing but
+  `req.prompt`. Labelled `on_device` in the steps, result and proof page; neutral colour; never "Safe to post". "Nothing was sent"
+  only when every cloud attempt failed with "not connected" (a dropped connection counts as possibly delivered). Mirrors the web's
+  PREFER_IN_CLOUD fallback and LocalStrangerNotice copy. `GeminiLanguageModel` stays banned (source-scan test).
+- **Image capability:** `SystemLanguageModel.default.capabilities.contains(.vision)` (API verified in the iOS 27.2 SDK:
+  `LanguageModelCapabilities.Capability.vision`). Three modes in `ClueReader.mode`: `.image` (normal), `.textOnly` (no image input,
+  e.g. the Core model: Vision text + a text-only Foundation Models pass that sorts the lines), `.visionOnly` (no Apple Intelligence:
+  Vision alone). Tell never dead-ends while Vision works. Text-only lines keep `origin = .visionFallback`, so the strict send rule applies.
+- **Incomplete reads:** a part with no clues and a note (too long, declined with no Vision text, an error) is listed in
+  `Analysis.incompleteParts`. Then nothing looks green and "Safe to post" can't appear; the screen says which part wasn't read.
+- **Coordinates fail closed** (mirrors web `d4e2857` + `b5834b5`): NFKC, matched as written AND with decimal commas as dots; single
+  precise decimal, pairs, N/S/E/W, DMS, lat/lon/gps words, plus codes; two or more lone fragments (any order) are all held back.
+  They are never sent, always a strong clue, and `Analysis.withheld > 0` blocks "Safe to post" ("Coordinates still readable").
+- **Request monitor scope:** `NetWatch` only sees requests made through `URLSession.shared` (Firebase AI Logic uses it on a device;
+  the Simulator uses a private ephemeral session it can't see). The proof page shows a count only when it saw the stranger's own request.
+- Missing `GoogleService-Info.plist` → `NotConfiguredError` → a calm "not set up" screen (no crash).

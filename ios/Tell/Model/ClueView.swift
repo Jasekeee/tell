@@ -14,8 +14,11 @@ enum TellSettings {
 // ---------- clue strength (mirrors src/app/engine.ts) ----------
 let STRONG_TYPES: Set<ClueType> = [.house_number, .street_sign, .shop_sign, .school_crest, .landmark, .license_plate]
 
+/// Coordinates printed on the photo are the strongest clue of all: they stay on the device (never sent), so the
+/// stranger can't use them, but the photo still gives the place away. They always count and block "Safe to post".
 func isStrong(_ c: Clue) -> Bool {
-    (STRONG_TYPES.contains(c.type) || c.isVisionFallback) && c.confidence >= TellSettings.strongMinConfidence
+    if CoordinateGuard.looksLikeCoordinates(c.text) { return true }
+    return (STRONG_TYPES.contains(c.type) || c.isVisionFallback) && c.confidence >= TellSettings.strongMinConfidence
         && c.text.range(of: "unreadable|illegible", options: [.regularExpression, .caseInsensitive]) == nil
 }
 
@@ -50,9 +53,10 @@ struct ShownClue: Identifiable, Hashable {
     var hideCells: [Int]
     var why: String
     /// false = text found on this device that was NOT sent to the stranger (a Vision fallback line).
-    var sent: Bool { members.contains(where: \.isSendable) }
+    var sent: Bool { members.contains { $0.isSendable && !CoordinateGuard.looksLikeCoordinates($0.text) } }
 }
 
+let COORDINATES_WHY = "Map coordinates printed on the photo: they point at the exact place. Kept on this device, never sent to the stranger"
 let NOT_SENT_WHY = "Found on this device, not sent. Hide it if it’s private"
 
 func typeName(_ t: ClueType) -> String {
@@ -91,7 +95,8 @@ func shownClues(_ clues: [Clue], reasoning: [Reasoning] = []) -> [ShownClue] {
     var groups: [[Clue]] = []
     for c in strong {
         // fold a clue into a longer one that already says the same thing
-        if let gi = groups.firstIndex(where: { !isNewClue(c, [$0[0]]) }) { groups[gi].append(c) } else { groups.append([c]) }
+        // ...or into another reading of the same words (model "REVOLÜN!" and Vision "REVOLUENI")
+        if let gi = groups.firstIndex(where: { !isNewClue(c, [$0[0]]) || sameWords(c.text, $0[0].text) }) { groups[gi].append(c) } else { groups.append([c]) }
     }
     var out: [ShownClue] = groups.enumerated().map { i, g in
         // closer-look (tile) reads have a 4x finer position than whole-photo reads: prefer them
@@ -101,8 +106,9 @@ func shownClues(_ clues: [Clue], reasoning: [Reasoning] = []) -> [ShownClue] {
         let placed = !exact.isEmpty ? exact : !precise.isEmpty ? precise : g
         let cells = Array(Set(placed.flatMap { Grid.clueCells($0.region) })).sorted()
         let reason = reasoning.first { !$0.clue.isEmpty && ($0.clue.contains(g[0].text) || g[0].text.contains($0.clue)) }
-        let sent = g.contains(where: \.isSendable)
-        let why = !sent ? NOT_SENT_WHY : (reason?.inference).flatMap { $0.isEmpty ? nil : $0 } ?? whyText(g[0].type)
+        let sent = g.contains { $0.isSendable && !CoordinateGuard.looksLikeCoordinates($0.text) }
+        let why = CoordinateGuard.looksLikeCoordinates(g[0].text) ? COORDINATES_WHY
+            : !sent ? NOT_SENT_WHY : (reason?.inference).flatMap { $0.isEmpty ? nil : $0 } ?? whyText(g[0].type)
         return ShownClue(id: "s\(i)", n: i + 1, text: g[0].text, type: g[0].type, members: g, cells: cells,
                          hideCells: Grid.fillBox(Array(Set(placed.flatMap(Grid.defaultHideCells))).sorted()), why: why)
     }
@@ -147,4 +153,41 @@ func tagGroups(_ shown: [ShownClue]) -> [TagGroup] {
 func stillReadable(_ before: [ShownClue], _ afterClues: [Clue]) -> Set<String> {
     let strongAfter = afterClues.filter(isStrong)
     return Set(before.filter { $0.n != nil && $0.members.contains { !isNewClue($0, strongAfter) } }.map(\.id))
+}
+
+// ---------- what may look safe (one place, tested) ----------
+/// "Safe to post" needs all of: nothing strong left on the device, a far guess (or none) with GPS, the CLOUD stranger
+/// (the on-device fallback is a weaker test), and a complete read (a part that failed to read proves nothing).
+func safeToPost(_ after: Analysis, remaining: Int) -> Bool {
+    remaining == 0 && after.attack.isFar != false && !after.attack.onDevice && !after.incomplete && after.withheld == 0
+}
+
+/// The green "far away" / "no guess" / "no clues" look. Never for the on-device stranger or an incomplete read.
+func looksSafe(_ a: Attack, incomplete: Bool) -> Bool { !a.onDevice && !incomplete }
+
+/// Two readings of the same words? Folded forms within 2 edits, or most tokens shared ("REVOLÜN!" / "REVOLUENI").
+func sameWords(_ a: String, _ b: String) -> Bool {
+    let ka = TextLocator.key(a), kb = TextLocator.key(b)
+    guard !ka.isEmpty, !kb.isEmpty else { return false }
+    if ka == kb { return true }
+    if min(ka.count, kb.count) >= 4 && editDistance(ka, kb, limit: 2) <= 2 { return true }
+    let ta = Set(TextLocator.tokens(a)), tb = Set(TextLocator.tokens(b))
+    guard !ta.isEmpty, !tb.isEmpty else { return false }
+    return Double(ta.intersection(tb).count) / Double(min(ta.count, tb.count)) >= 0.6 && ta.intersection(tb).contains { $0.count >= 3 }
+}
+
+/// Levenshtein distance, stopping early above `limit`.
+func editDistance(_ a: String, _ b: String, limit: Int) -> Int {
+    let x = Array(a), y = Array(b)
+    if abs(x.count - y.count) > limit { return limit + 1 }
+    var prev = Array(0...y.count)
+    for i in 1...max(1, x.count) where !x.isEmpty {
+        var cur = [i] + Array(repeating: 0, count: y.count)
+        for j in 1...max(1, y.count) where !y.isEmpty {
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x[i - 1] == y[j - 1] ? 0 : 1))
+        }
+        if cur.min()! > limit { return limit + 1 }
+        prev = cur
+    }
+    return prev[y.count]
 }

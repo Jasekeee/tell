@@ -28,11 +28,68 @@ struct StrangerRequest: Sendable, Equatable {
     let thinking: String
 
     init(clues: [Clue], model: String = StrangerConfig.model, grounding: Grounding = .none) {
-        // Vision fallback lines that don't look like a location never get into the prompt, whoever calls this.
-        self.prompt = StrangerPrompt.build(clues.filter(\.isSendable), jsonInstructions: grounding != .none)
+        // Whoever calls this: Vision fallback lines that don't look like a location, and anything that looks like
+        // coordinates printed in the photo, never get into the prompt.
+        self.prompt = StrangerPrompt.build(StrangerRequest.outgoing(clues), jsonInstructions: grounding != .none)
         self.model = model
         self.grounding = grounding
         self.thinking = "LOW"
+    }
+}
+
+extension StrangerRequest {
+    /// The clues that may leave the phone, in order. Mirrors sendableClues in src/attack.ts.
+    static func outgoing(_ clues: [Clue]) -> [Clue] {
+        let sendable = clues.filter(\.isSendable)
+        let keep = sendable.filter { !CoordinateGuard.looksLikeCoordinates($0.text) }
+        // a pair split across clues ("49.22" + "17.66"), in any order: two lone halves, or one half next to a coordinate
+        // already held back ("“49.2254”;" + "17,66′"): none of them leave
+        let fragments = keep.filter { CoordinateGuard.isFragment($0.text) }
+        let hold = fragments.count >= 2 || (!fragments.isEmpty && keep.count < sendable.count)
+        return hold ? keep.filter { c in !fragments.contains(c) } : keep
+    }
+
+    /// Clues held back because they spell out a location (coordinates, or a split pair). Never "safe" while any remain.
+    /// (Vision fallback text that isn't a location is "not sent" too, but it isn't a location, so it isn't counted here.)
+    static func withheldCoordinates(_ clues: [Clue]) -> [Clue] {
+        let out = Set(outgoing(clues))
+        return clues.filter { $0.isSendable && !out.contains($0) }
+    }
+}
+
+/// Coordinates printed in a photo (a GPS overlay, a map screenshot, a survey marker) would hand the stranger the
+/// answer and defeat "the cloud never gets your location". They FAIL CLOSED: never sent, and always a strong clue
+/// (isStrong), so a photo with its position printed on it can never be called safe. Mirrors src/attack.ts.
+enum CoordinateGuard {
+    static let patterns: [(String, Bool)] = [  // (regex, case-insensitive)
+        ("-?\\d{1,3}\\.\\d{4,}", false),                                            // one precise decimal: 49.2254956
+        ("-?\\d{1,3}\\.\\d{2,}\\s*°?\\s*[,;/\\s]\\s*-?\\d{1,3}\\.\\d{2,}", false),       // a pair: 49.22, 17.66
+        ("\\b\\d{1,3}(\\.\\d+)?\\s*°?\\s*[NSEW]\\b|\\b[NSEW]\\s*\\d{1,3}\\.\\d{2,}", true),   // 49.2254 N, N 49.2254
+        ("\\d{1,3}\\s*°\\s*\\d{1,2}\\s*['′’]", false),                              // 49°13′
+        ("\\b(lat|lon|lng|latitude|longitude|gps)\\b\\s*[:=]?\\s*-?\\d", true),        // lat: 49.2
+        ("\\b[23456789CFGHJMPQRVWX]{4,8}\\+[23456789CFGHJMPQRVWX]{2,3}\\b", true),       // plus code 9F2RMH4C+X5
+    ]
+
+    /// Same characters for look-alikes (NFKC: full-width digits, ″ etc.).
+    static func nfkc(_ t: String) -> String { t.precomposedStringWithCompatibilityMapping }
+
+    /// Flagged if the text matches as written OR with decimal commas read as dots. Both readings, because a comma can be
+    /// the decimal mark ("49,2254 17,6690") or the separator between the two numbers ("49.225,17.669").
+    static func looksLikeCoordinates(_ text: String) -> Bool {
+        let t = nfkc(text)
+        let commaAsDot = t.replacing(/(\d),(\d)/) { "\($0.output.1).\($0.output.2)" }
+        return patterns.contains { p, ci in
+            let o: String.CompareOptions = ci ? [.regularExpression, .caseInsensitive] : .regularExpression
+            return t.range(of: p, options: o) != nil || commaAsDot.range(of: p, options: o) != nil
+        }
+    }
+
+    /// A clue that is just one coordinate-like number: "49.22", "17,6690", "-0.1276".
+    /// Leading/trailing punctuation is stripped first, so "49.22," and "(17.66)" count too.
+    static func isFragment(_ text: String) -> Bool {
+        let edge = "[\\s,;:/()\\[\\]{}′″'\"“”‘’.]+"
+        let core = nfkc(text).replacingOccurrences(of: "^\(edge)|\(edge)$", with: "", options: .regularExpression)
+        return core.range(of: "^[+-]?\\d{1,3}[.,]\\d{2,}\\s*°?\\s*[NSEW]?$", options: [.regularExpression, .caseInsensitive]) != nil
     }
 }
 

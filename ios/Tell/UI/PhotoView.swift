@@ -47,6 +47,7 @@ struct PhotoView: View {
                         }
                         // tap grid
                         if let onToggle {
+                            // 144 tiny toggles are unusable with VoiceOver: hidden from it; the clue checklist does the job
                             ForEach(0..<(Grid.size * Grid.size), id: \.self) { i in
                                 let (row, col) = Grid.rc(i)
                                 Rectangle()
@@ -55,9 +56,7 @@ struct PhotoView: View {
                                     .frame(width: cw, height: ch)
                                     .offset(x: CGFloat(col) * cw, y: CGFloat(row) * ch)
                                     .onTapGesture { onToggle(i) }
-                                    .accessibilityElement()
-                                    .accessibilityLabel("Row \(row + 1), column \(col + 1): \(hidden.contains(i) ? "hidden" : "visible")")
-                                    .accessibilityAddTraits(.isButton)
+                                    .accessibilityHidden(true)
                             }
                         }
                         // one "Hidden" label per connected group

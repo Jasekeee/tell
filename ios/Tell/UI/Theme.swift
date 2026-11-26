@@ -136,10 +136,13 @@ struct Pill: View {
     var body: some View {
         HStack(spacing: 6) {
             if let symbol { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(tint) }
-            Text(text).font(T.text(14, bold: true)).foregroundStyle(dev ? T.caution : T.ink).lineLimit(1)
+            // grows and wraps at large Dynamic Type sizes instead of being cut off
+            Text(text).font(T.text(14, bold: true, relativeTo: .footnote)).foregroundStyle(dev ? T.caution : T.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 11)
-        .frame(height: 32)
+        .padding(.vertical, 6)
+        .frame(minHeight: 32)
         .background(dev ? T.cautionWash : T.raised, in: Capsule())
         .overlay(Capsule().strokeBorder(dev ? T.caution : T.ruleStrong, lineWidth: 1.5))
     }

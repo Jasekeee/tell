@@ -8,6 +8,8 @@ struct RingView: View {
     var fromM: Double = 2_000_000
     var ghostM: Double?
     var safe = false
+    /// Neutral (no green, no magenta): the weaker on-device stranger or an incomplete read with a far guess.
+    var neutral = false
     var label: String
     var caption: String?
     var showCaption = true
@@ -37,8 +39,8 @@ struct RingView: View {
                         drawBase(c, s)
                     }
                     ZStack {
-                        ReachCircle(r: r * s).fill(safe ? T.safeWash : T.overprintWash)
-                        ReachCircle(r: r * s).stroke(safe ? T.safe : T.overprint, lineWidth: 4 * s)
+                        ReachCircle(r: r * s).fill(neutral ? T.sunken.opacity(0.6) : safe ? T.safeWash : T.overprintWash)
+                        ReachCircle(r: r * s).stroke(neutral ? T.ink2 : safe ? T.safe : T.overprint, lineWidth: 4 * s)
                     }
                     .frame(width: geo.size.width, height: geo.size.width)
                     .offset(y: top)
@@ -106,7 +108,7 @@ struct RingView: View {
         let size = max(13, 26 * s)
         for l in RING_LEVELS {
             let isHere = l == here
-            let color = isHere ? (safe ? T.safe : T.overprint) : T.ink2
+            let color = isHere ? (neutral ? T.ink : safe ? T.safe : T.overprint) : T.ink2
             let font = T.sign(isHere ? size * 1.08 : size)
             let p = CGPoint(x: C + 6 * s, y: C - Self.ringR(ringMeters(l)) * s - 6 * s)
             // halo in the paper colour so labels stay readable over the rings

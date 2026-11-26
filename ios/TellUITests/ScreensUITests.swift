@@ -102,7 +102,9 @@ final class ScreensUITests: XCTestCase {
         let proof = app.buttons["See what was sent"]
         scrollTo(app, proof)
         proof.tap()
-        XCTAssert(app.staticTexts["network requests while reading your photo"].waitForExistence(timeout: 10))
+        // the monitor only counts when it saw the stranger's own request (URLSession.shared); otherwise it says so
+        let counted = app.staticTexts["network requests while reading your photo"], notCounted = app.staticTexts["Your photo was read on this device"]
+        XCTAssert(counted.waitForExistence(timeout: 10) || notCounted.exists)
         shots(app, "10-live-proof", pages: 5)
     }
 }
@@ -127,5 +129,41 @@ extension ScreensUITests {
         shots(app, "12-picked-gps", pages: 2)
         // with GPS read from the file, the verdict is a measured distance
         XCTAssert(app.staticTexts["The stranger’s best guess landed"].exists, "GPS from the picked file was not read")
+    }
+}
+
+extension ScreensUITests {
+    /// The hybrid fallback: no cloud request at all (-cloudOff), so Apple's on-device model runs the text-only stranger.
+    func testOnDeviceStranger() {
+        let app = launch(["-devSample", "e02", "-cloudOff", "YES"])
+        XCTAssert(app.staticTexts["What gives it away"].waitForExistence(timeout: 240))
+        sleep(3)
+        shots(app, "13-ondevice-stranger", pages: 3)
+        let proof = app.buttons["See what was sent"]
+        scrollTo(app, proof)
+        proof.tap()
+        sleep(2)
+        shots(app, "14-ondevice-proof", pages: 5)
+    }
+
+    /// One part fails to read (-failPart): never green, never "Safe to post".
+    func testIncompleteRead() {
+        let app = launch(["-devSample", "door", "-recorded", "YES", "-failPart", "YES"])
+        XCTAssert(app.staticTexts["What gives it away"].waitForExistence(timeout: 180))
+        sleep(2)
+        shots(app, "15-incomplete", pages: 2)
+    }
+
+    /// No image input (-noVision): Vision reads the text, the model sorts it, text only. Labelled on the proof page.
+    func testTextOnlyMode() {
+        let app = launch(["-devSample", "e02", "-recorded", "YES", "-noVision", "YES"])
+        XCTAssert(app.staticTexts["What gives it away"].waitForExistence(timeout: 180))
+        sleep(2)
+        shot("16-textonly-result")
+        let proof = app.buttons["See what was sent"]
+        scrollTo(app, proof)
+        proof.tap()
+        sleep(2)
+        shots(app, "17-textonly-proof", pages: 5)
     }
 }

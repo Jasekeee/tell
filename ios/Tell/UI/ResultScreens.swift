@@ -8,12 +8,17 @@ struct Verdict: View {
     var strong: Int
     var prevM: Double?
     var after = false
+    /// A part of the photo couldn't be read: nothing here may look like success.
+    var incomplete = false
+
+    /// Green only for a complete read checked by the cloud stranger; otherwise neutral, never "safe".
+    private var okColor: Color { looksSafe(a, incomplete: incomplete) ? T.safe : T.ink }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if a.gpsKnown && a.distanceM == nil {
                 pre(after ? "Now the stranger can’t place it at all" : "The stranger couldn’t place this photo")
-                big("No guess", safe: true, level: true)
+                big("No guess", color: okColor, level: true)
                 (Text("From the words \(after ? "left" : "found") in it, the stranger couldn’t make any guess at where it was taken"
                       + (prevM.map { ". Before, its guess landed \(fmtDistance($0).n) \(fmtDistance($0).u) away." } ?? "."))
                  + (strong > 0 ? Text(" But ") + Text(plural(strong, "clue")).bold() + Text(" can still be read.") : Text("")))
@@ -26,7 +31,7 @@ struct Verdict: View {
                     Text(f.n).font(T.sign(84)).monospacedDigit()
                     Text(f.u).font(T.sign(38))
                 }
-                .foregroundStyle(far ? T.safe : T.overprint)
+                .foregroundStyle(far ? okColor : T.overprint)
                 .accessibilityElement(children: .combine)
                 (Text("from where this photo was taken, measured on this device" + (prevM.map { ". It was \(fmtDistance($0).n) \(fmtDistance($0).u)." } ?? "."))
                  + (far && strong > 0 ? Text(" The stranger was wrong this time, but ") + Text(plural(strong, "clue")).bold()
@@ -34,15 +39,55 @@ struct Verdict: View {
                     .post()
             } else {
                 pre(after ? "After hiding, the reader on this device can still see" : "Tell can’t measure this photo: it has no location data to check the stranger’s guess against. On this device it found")
-                big(strong == 0 ? (after ? "No clues left" : "No strong clues") : plural(strong, "clue"), safe: strong == 0, level: true)
+                big(strong == 0 ? (after ? "No clues left" : "No strong clues") : plural(strong, "clue"), color: strong == 0 ? okColor : T.overprint, level: true)
                 Text((strong > 0 ? "that a stranger can read and look up. " : "") + "Tell never shows where the stranger thinks it is.").post()
             }
         }
     }
 
     private func pre(_ t: String) -> some View { Text(t).font(T.text(19)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true) }
-    private func big(_ t: String, safe: Bool, level: Bool) -> some View {
-        Text(t).font(T.sign(level ? 52 : 84)).foregroundStyle(safe ? T.safe : T.overprint).fixedSize(horizontal: false, vertical: true)
+    private func big(_ t: String, color: Color, level: Bool) -> some View {
+        Text(t).font(T.sign(level ? 52 : 84)).foregroundStyle(color).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The cloud didn't answer, so the stranger ran on this device (hybrid fallback). Weaker test: say so. Mirrors the web.
+struct LocalStrangerNotice: View {
+    var a: Attack
+    var body: some View {
+        if a.onDevice {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: Sym.device).font(.system(size: 18, weight: .semibold)).foregroundStyle(T.ink)
+                (Text(a.sentNothing ? "The cloud couldn’t be reached, so this stranger ran on your device." : "The cloud didn’t answer, so this stranger ran on your device.").bold()
+                 + Text(" Tell switched the text-only test to Apple’s on-device model. It knows far less about the world than the cloud stranger, so treat this as a weaker test and check again when you’re online."))
+                    .font(T.text(16)).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(T.sunken, in: RoundedRectangle(cornerRadius: T.rControl))
+            .overlay(RoundedRectangle(cornerRadius: T.rControl).strokeBorder(T.ruleStrong, lineWidth: 1.5))
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// A part of the photo couldn't be read. Never looks safe.
+struct IncompleteNotice: View {
+    var parts: [String]
+    var body: some View {
+        if !parts.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Label { Text("Tell couldn’t read part of this photo").font(T.text(17, bold: true)) } icon: { Image(systemName: "exclamationmark.triangle") }
+                    .foregroundStyle(T.caution)
+                Text("Not read: \(parts.joined(separator: ", ")). Something there could still give the place away, so Tell can’t call this photo safe. Hide that part, or check a smaller crop.")
+                    .font(T.text(16)).foregroundStyle(T.ink).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(T.cautionWash, in: RoundedRectangle(cornerRadius: T.rControl))
+            .overlay(RoundedRectangle(cornerRadius: T.rControl).strokeBorder(T.caution, lineWidth: 1.5))
+            .accessibilityElement(children: .combine)
+        }
     }
 }
 
@@ -116,12 +161,15 @@ struct ResultScreen: View {
         VStack(alignment: .leading, spacing: 22) {
             StandInNotice(steps: a.steps)
             DevNotice(a: a.attack)
+            LocalStrangerNotice(a: a.attack)
+            IncompleteNotice(parts: a.incompleteParts)
             PhotoView(image: photo.display, alt: photo.alt, tags: tagGroups(shown))
             if let s = photo.sample { Caption(t: s.credit) }
             VStack(alignment: .leading, spacing: 20) {
-                Verdict(a: a.attack, strong: strong.count)
+                Verdict(a: a.attack, strong: strong.count, incomplete: a.incomplete)
                 if let d = a.attack.ringMeters {
-                    RingView(reachM: d, safe: a.attack.isFar == true, label: ringLabel(d, known: true))
+                    RingView(reachM: d, safe: a.attack.isFar == true && looksSafe(a.attack, incomplete: a.incomplete),
+                             neutral: a.attack.isFar == true && !looksSafe(a.attack, incomplete: a.incomplete), label: ringLabel(d, known: true))
                 }
                 MapsSourcesView(m: a.attack.maps)
                 VStack(spacing: 12) {
@@ -132,7 +180,7 @@ struct ResultScreen: View {
                 }
             }
             .sheet()
-            SentStrip(lines: a.attack.cluesSent.count)
+            SentStrip(a: a.attack)
             VStack(alignment: .leading, spacing: 6) {
                 H3(t: strong.isEmpty ? "No strong clues found" : "What gives it away")
                 VStack(spacing: 0) {
@@ -156,16 +204,27 @@ struct ResultScreen: View {
 }
 
 struct SentStrip: View {
-    var lines: Int
+    var a: Attack
     var body: some View {
+        let n = a.cluesSent.count
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: Sym.cloud).foregroundStyle(T.water)
-            (Text("Sent to the stranger: ") + Text("\(plural(lines, "line")) of text").bold() + Text(". Photo and location: ") + Text("not sent").bold() + Text("."))
-                .font(T.text(15)).fixedSize(horizontal: false, vertical: true)
+            Image(systemName: a.onDevice ? Sym.device : Sym.cloud).foregroundStyle(a.onDevice ? T.ink : T.water)
+            Group {
+                if a.onDevice && a.sentNothing {
+                    Text("The stranger ran on this device: ") + Text("nothing was sent").bold() + Text(".")
+                } else if a.onDevice {
+                    Text("The stranger answered on this device. At most ") + Text("\(plural(n, "line")) of text").bold()
+                        + Text(" reached the cloud first. Photo and location: ") + Text("not sent").bold() + Text(".")
+                } else {
+                    Text("Sent to the stranger: ") + Text("\(plural(n, "line")) of text").bold() + Text(". Photo and location: ") + Text("not sent").bold() + Text(".")
+                }
+            }
+            .font(T.text(15)).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(T.sunken, in: RoundedRectangle(cornerRadius: T.rControl))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -247,24 +306,36 @@ struct AfterScreen: View {
         let strongBefore = shownBefore.filter { $0.n != nil }
         let remaining = shownClues(after.clues).filter { $0.n != nil }.count // device re-check
         let m0 = before.attack.ringMeters, m1 = after.attack.ringMeters
-        // safe = the device re-check finds nothing strong left AND (with GPS) the measured guess is far away
-        let safe = remaining == 0 && after.attack.isFar != false
+        // safe = nothing strong left on the device, a far guess (with GPS), the CLOUD stranger, and a complete read
+        let safe = safeToPost(after, remaining: remaining)
+        let local = after.attack.onDevice
         VStack(alignment: .leading, spacing: 22) {
             StandInNotice(steps: after.steps)
             DevNotice(a: after.attack)
+            LocalStrangerNotice(a: after.attack)
+            IncompleteNotice(parts: after.incompleteParts)
             PhotoView(image: model.hiddenImage ?? photo.display, alt: photo.alt + ", with parts hidden", hidden: model.hiddenImage == nil ? model.hidden : [])
             VStack(alignment: .leading, spacing: 20) {
-                Verdict(a: after.attack, strong: remaining, prevM: before.attack.distanceM, after: true)
+                Verdict(a: after.attack, strong: remaining, prevM: before.attack.distanceM, after: true, incomplete: after.incomplete)
                 if let m0, let m1 {
-                    RingView(reachM: m1, fromM: m0, ghostM: m0, safe: after.attack.isFar == true,
+                    RingView(reachM: m1, fromM: m0, ghostM: m0, safe: after.attack.isFar == true && looksSafe(after.attack, incomplete: after.incomplete),
+                             neutral: after.attack.isFar == true && !looksSafe(after.attack, incomplete: after.incomplete),
                              label: after.attack.distanceM != nil ? ringLabel(m1, known: true) : "The stranger made no guess",
                              caption: "The dashed ring is where the stranger’s guess landed before: \(fmtDistance(m0).n) \(fmtDistance(m0).u)." + (after.attack.distanceM != nil ? "" : " Now it has no guess, so the circle covers everything."))
                 }
                 MapsSourcesView(m: after.attack.maps)
                 VStack(alignment: .leading, spacing: 4) {
-                    H3(t: safe ? "Safe to post" : after.attack.isFar == true ? "Clues still readable" : "Still close", color: safe ? T.safe : T.overprint)
+                    let headline = safe ? "Safe to post"
+                        : remaining == 0 && after.withheld > 0 ? "Coordinates still readable"
+                        : after.incomplete ? "Tell couldn’t read part of this photo"
+                        : remaining == 0 && local ? "Check again online"
+                        : after.attack.isFar != false ? "Clues still readable" : "Still close"
+                    H3(t: headline, color: safe ? T.safe : remaining == 0 && after.withheld > 0 ? T.overprint : (after.incomplete || (remaining == 0 && local)) ? T.ink : T.overprint)
                     Text(safe ? "Judged from the words in the photo. Faces, a well-known view or your caption can still give a place away."
                          : remaining > 0 ? "\(plural(remaining, "clue")) can still be read. Hide a little more around \(remaining == 1 ? "it" : "them")."
+                         : after.withheld > 0 ? "Numbers that read like map coordinates are still visible. They were kept on this device, but anyone who sees the photo can read them. Hide them too."
+                         : after.incomplete ? "Not read: \(after.incompleteParts.joined(separator: ", ")). Hide that part too, then check again."
+                         : local ? "Nothing strong is left on the device, but only the weaker on-device stranger tried. Check again online before you post."
                          : "The guess still lands close by. Try hiding a little more.")
                         .font(T.text(17)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
                 }

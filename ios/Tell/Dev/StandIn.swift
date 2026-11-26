@@ -10,13 +10,19 @@ enum DevFlags {
     static var standInReader: Bool { d.bool(forKey: "standIn") }
     /// Replace the stranger test with recorded real results (no cloud call, no quota used).
     static var recordedStranger: Bool { d.bool(forKey: "recorded") }
+    /// Behave as if there is no connection: no cloud request at all, so the on-device stranger answers.
+    static var cloudOff: Bool { d.bool(forKey: "cloudOff") }
+    /// Make the top-right quarter of the closer look fail (no clues + a note), to show the incomplete-read state.
+    static var failPart: Bool { d.bool(forKey: "failPart") }
+    /// Pretend the on-device model has no image input (like the Core model): Vision text + text-only classification.
+    static var noVision: Bool { d.bool(forKey: "noVision") }
     /// Start straight away with a bundled sample: "door" or "e02".
     static var autoSample: String? { d.string(forKey: "devSample") }
     /// After the check, walk on to this screen: "fix", "after", "proof".
     static var goTo: String? { d.string(forKey: "devGoTo") }
     /// Open a state screen directly: nomodel, download, limit, offline, error.
     static var state: String? { d.string(forKey: "devState") }
-    static var anyActive: Bool { standInReader || recordedStranger }
+    static var anyActive: Bool { standInReader || recordedStranger || cloudOff || failPart || noVision }
 }
 
 private struct FixtureAttack: Decodable, Sendable {
@@ -64,7 +70,7 @@ enum DevStandIn {
             let fx = DevFixtures.id(for: input).flatMap { DevFixtures.items[$0] }
             let ms = fx?.extractMs.full ?? 1500
             try await Task.sleep(for: .milliseconds(ms))
-            return (visible(fx?.clues.full ?? [], input), ms, nil)
+            return (visible(fx?.clues.full ?? [], input), ms, nil, [])
         },
         readTilesImpl: { input, onPart in
             let fx = DevFixtures.id(for: input).flatMap { DevFixtures.items[$0] }
@@ -75,7 +81,7 @@ enum DevStandIn {
                 let prefix = "r\((i - 1) >> 1)c\((i - 1) & 1)/"
                 await onPart(clues.filter { $0.region.hasPrefix(prefix) }, i, 4)
             }
-            return (clues, total, nil)
+            return (clues, total, nil, [])
         }
     )
 
@@ -100,14 +106,14 @@ enum DevRecorded {
             return Attack(claimedPrecision: Precision(rawValue: rec.precision) ?? .none, claimedRadiusM: rec.radiusMeters,
                           distanceM: input.gps != nil ? rec.distanceM : nil, gpsKnown: input.gps != nil, guessed: rec.guessed ?? true,
                           reasoning: [], model: rec.model ?? StrangerConfig.model, latencyMs: rec.latencyMs, source: "recorded",
-                          sentPrompt: prompt, cluesSent: clues, origin: .recorded, grounding: .none, maps: nil)
+                          sentPrompt: prompt, cluesSent: StrangerRequest.outgoing(clues), origin: .recorded, grounding: .none, maps: nil)
         }
         // No recorded result: obviously-labelled test data, never a number that could pass as real.
         let strong = clues.contains(where: isStrong)
         return Attack(claimedPrecision: strong ? .street : .city, claimedRadiusM: strong ? 500 : 15_000,
                       distanceM: input.gps != nil ? (strong ? 400 : 15_000) : nil, gpsKnown: input.gps != nil, guessed: true,
                       reasoning: [], model: "none (test data)", latencyMs: 0, source: "recorded",
-                      sentPrompt: prompt, cluesSent: clues, origin: .synthetic, grounding: .none, maps: nil)
+                      sentPrompt: prompt, cluesSent: StrangerRequest.outgoing(clues), origin: .synthetic, grounding: .none, maps: nil)
     }
 }
 #endif

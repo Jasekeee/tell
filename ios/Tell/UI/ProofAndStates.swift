@@ -15,10 +15,16 @@ struct ProofScreen: View {
         let readMs = runs.flatMap(\.steps).filter { $0.whereRan == .device }.compactMap(\.ms).reduce(0, +)
         let last = runs[runs.count - 1]
         let sent = last.attack.cluesSent
-        // Vision fallback lines that were kept on the device (any run), for the "not sent" list
-        let sentKeys = Set(runs.flatMap { $0.attack.cluesSent }.map { TextLocator.key($0.text) })
-        let keptText = mergeClues(runs.map { $0.clues.filter { !$0.isSendable } })
-            .filter { !sentKeys.contains(TextLocator.key($0.text)) } // the model found and sent the same words: not "kept"
+        // Everything read here that never left (Vision fallback text, printed coordinates), for the "not sent" list.
+        // Another reading of a line that WAS sent ("REVOLUENI" for "REVOLÜN!") isn't "kept": it shows under that line.
+        let allSent = runs.flatMap { $0.attack.cluesSent }
+        let notSent = mergeClues(runs.map { r in
+            let out = Set(StrangerRequest.outgoing(r.clues))
+            return r.clues.filter { !out.contains($0) }
+        })
+        let keptText = notSent.filter { k in !allSent.contains { sameWords($0.text, k.text) } }
+        let alsoRead = { (c: Clue) in notSent.filter { sameWords($0.text, c.text) && TextLocator.key($0.text) != TextLocator.key(c.text) }.map(\.text) }
+        let local = last.attack.onDevice
         let anyDev = runs.contains { $0.attack.origin != .live }
         let deviceSource = runs[0].steps.first { $0.id == .full }?.source
         VStack(alignment: .leading, spacing: 22) {
@@ -34,13 +40,13 @@ struct ProofScreen: View {
                 }
                 (Text("Counted by Tell’s request monitor over \(secs(readMs)) of reading on this device"
                       + devSuffix(deviceSource)
-                      + (monitorSees ? ". The same monitor saw the stranger test’s \(plural(cloudReqs.count, "request")), so it can see this app’s traffic" : "")
+                      + (monitorSees ? ". It watches requests made through the system’s shared connection (URLSession.shared), which Firebase AI Logic uses on iPhone, and it saw the stranger test’s \(plural(cloudReqs.count, "request")) there" : "")
                       + ". Requests that carried any image data: ")
                  + Text(imageLeaked ? "YES" : "0").bold() + Text("."))
                     .font(T.text(17)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("Your photo was read on this device").font(T.sign(40)).foregroundStyle(T.safe).fixedSize(horizontal: false, vertical: true)
-                Text("Tell’s request monitor couldn’t see this app’s connections here, so it shows no count rather than a 0 it can’t back up. What Tell can show: both reading steps ran in Apple’s on-device model (marked on_device below), and the only thing sent anywhere was the text listed under “Sent to the cloud”.")
+                Text("Tell’s request monitor only sees requests made through the system’s shared connection (URLSession.shared), and here it didn’t see the stranger test’s own request, so it shows no count rather than a 0 it can’t back up. What Tell can show: both reading steps ran in Apple’s on-device model (marked on_device below), and the only thing sent anywhere was the text listed under “Sent to the cloud”.")
                     .font(T.text(17)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
             }
             #if DEBUG
@@ -59,13 +65,21 @@ struct ProofScreen: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 Label { Text("Sent to the cloud").font(T.sign(25)) } icon: { Image(systemName: Sym.cloud) }.foregroundStyle(T.water)
-                Text("\(plural(sent.count, "line")) of text, exactly as sent\(runs.count > 1 ? " in the last check" : ""):").font(T.text(17)).foregroundStyle(T.ink2)
+                Text(local
+                     ? (last.attack.sentNothing
+                        ? "Nothing in the last check. The cloud couldn’t be reached, so Tell ran the stranger test on this device with Apple’s on-device model. These \(plural(sent.count, "line")) of text stayed here:"
+                        : "The cloud didn’t answer (for example a daily limit or a refused security check), so Tell ran the stranger test on this device. These \(plural(sent.count, "line")) of text may have reached the cloud first, and nothing else:")
+                     : "\(plural(sent.count, "line")) of text, exactly as sent\(runs.count > 1 ? " in the last check" : ""):")
+                    .font(T.text(17)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
                 ForEach(Array(sent.enumerated()), id: \.offset) { i, c in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text("\(i + 1)").font(T.text(15, bold: true)).foregroundStyle(T.ink2).frame(width: 24, alignment: .leading)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(c.type.rawValue).font(T.text(14)).foregroundStyle(T.ink2)
                             Text(c.text).font(T.sign(23)).fixedSize(horizontal: false, vertical: true)
+                            ForEach(alsoRead(c), id: \.self) { v in
+                                Text("Vision also read this as “\(v)”").font(T.text(14)).foregroundStyle(T.ink2)
+                            }
                         }
                         Spacer(minLength: 0)
                     }
@@ -77,7 +91,7 @@ struct ProofScreen: View {
                     .font(T.text(15)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
                 if !keptText.isEmpty {
                     Text("Read on this device, not sent").font(T.sign(23)).padding(.top, 8)
-                    Text("Apple’s model declined part of this photo, so Vision read its text on this device. Only house numbers and street names from it may be sent. These \(plural(keptText.count, "line")) stayed here:")
+                    Text("Text Vision read where Apple’s model couldn’t (only house numbers and street names from it may be sent), and anything that looks like map coordinates, stays here. These \(plural(keptText.count, "line")) never left this device:")
                         .font(T.text(15)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
                     ForEach(Array(keptText.enumerated()), id: \.offset) { _, c in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -95,7 +109,7 @@ struct ProofScreen: View {
                 ForEach(runs, id: \.phase) { r in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(runs.count > 1 ? (r.phase == .after ? "After hiding" : "Before hiding") : "Stranger test").font(T.text(15, bold: true)).foregroundStyle(T.ink2)
-                        (Text("The stranger thought: ") + Text("\(r.attack.claimedPrecision.name) level").bold()
+                        (Text(r.attack.onDevice ? "The on-device stranger thought: " : "The stranger thought: ") + Text("\(r.attack.claimedPrecision.name) level").bold()
                          + Text((photo.gps != nil && r.attack.claimedPrecision != .none ? ", within about \(fmtDistance(r.attack.claimedRadiusM).n) \(fmtDistance(r.attack.claimedRadiusM).u)" : "") + ". Its own claim, not trusted."))
                             .font(T.text(17)).fixedSize(horizontal: false, vertical: true)
                         measured(r.attack).font(T.text(17)).fixedSize(horizontal: false, vertical: true)
@@ -109,7 +123,9 @@ struct ProofScreen: View {
                         .background(T.sunken, in: RoundedRectangle(cornerRadius: T.rControl))
                 } label: { Text("Show the full request text").font(T.text(17, bold: true)).foregroundStyle(T.ink) }
                 .padding(.top, 8)
-                Text("Sent as one text part to \(last.attack.model) through Firebase AI Logic, with App Check. No image part, no location, no tools that take a location.")
+                Text(local
+                     ? "The same text ran on \(last.attack.model) instead: Firebase AI Logic on iPhone has no automatic on-device switch, so Tell makes it. No image, no location."
+                     : "Sent as one text part to \(last.attack.model) through Firebase AI Logic, with App Check. No image part, no location, no tools that take a location.")
                     .font(T.text(14)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
             }
             .sheet()
@@ -234,6 +250,16 @@ struct StateScreen: View {
                     buttons(primary: ("Try again", model.retry), secondary: ("Hide the clues we found", model.hideFoundAfterError))
                 } else {
                     Button("Try again", action: model.retry).tellButton(.primary)
+                }
+            case .notconfigured:
+                icon("gearshape", T.caution, T.cautionWash)
+                H2(t: "Tell isn’t set up for the stranger test yet")
+                Lede(t: "This build has no Firebase settings file (GoogleService-Info.plist), so the cloud stranger can’t run. Nothing was uploaded.", color: T.ink)
+                steps(["Ask whoever built Tell to add GoogleService-Info.plist to the Xcode project.", "Then run Tell again from Xcode."])
+                if hasClues {
+                    buttons(primary: ("Hide the clues we found", model.hideFoundAfterError), secondary: ("Back to start", model.home))
+                } else {
+                    Button("Back to start", action: model.home).tellButton(.ghost)
                 }
             case .error:
                 icon(Sym.stop, T.overprint, T.overprintWash)

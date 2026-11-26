@@ -3,6 +3,7 @@
 // no EXIF, no location, and no toolConfig/retrievalConfig (which could carry a location).
 // TellTests/PrivacyGuardTests scans this file for anything image- or location-shaped.
 import FirebaseAILogic
+import FirebaseCore
 import Foundation
 
 struct StrangerAnswer: Sendable {
@@ -13,7 +14,14 @@ struct StrangerAnswer: Sendable {
     var grounding: Grounding
     /// Google Maps sources (title + https link). Only kept for photos with GPS (see Maps.swift).
     var mapsSources: [MapsSource]
+    /// The hybrid fallback answered: Apple's on-device model ran the same text-only prompt (LocalStranger).
+    var onDevice: Bool = false
+    /// On-device answer AND no cloud attempt could have delivered the text (every attempt was made offline).
+    var sentNothing: Bool = false
 }
+
+/// GoogleService-Info.plist is missing, so Firebase isn't set up. Shown as a calm "not configured" screen.
+struct NotConfiguredError: LocalizedError { var errorDescription: String? { "Firebase isn’t configured in this build (GoogleService-Info.plist is missing)." } }
 
 struct LimitError: LocalizedError { var detail: String; var errorDescription: String? { "Daily limit reached (\(detail))" } }
 struct OfflineError: LocalizedError { var detail: String; var errorDescription: String? { "Offline (\(detail))" } }
@@ -67,39 +75,67 @@ enum Stranger {
     }
 
     /// The free-tier fallback chain, with one retry on a transient error. Mirrors liveAttack in engine.ts.
+    /// Last attempt (the hybrid step): when the cloud can't answer, the SAME request runs on this device
+    /// (LocalStranger). Firebase AI Logic on iOS has no PREFER_IN_CLOUD mode, so Tell does this explicitly.
     static func askWithFallback(clues: [Clue], grounding: Grounding) async throws -> (StrangerRequest, StrangerAnswer) {
+        guard FirebaseApp.app() != nil else { throw NotConfiguredError() }
         var lastError: Error?
-        for model in StrangerConfig.fallbacks where !QuotaBook.exhausted(model) {
-            let req = StrangerRequest(clues: clues, model: model, grounding: grounding)
-            attempts: for attempt in 0..<2 {
-                do {
-                    return (req, try await ask(req))
-                } catch {
-                    lastError = error
-                    let msg = String(describing: error)
-                    if let u = error as? URLError, [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .cannotFindHost].contains(u.code) {
-                        throw OfflineError(detail: u.localizedDescription)
+        var triedOnline = false // any attempt that wasn't a "no connection" failure may have delivered the text
+        var offline = false
+        #if DEBUG
+        offline = DevFlags.cloudOff // DEV: behave as if there is no connection (no request is made at all)
+        #endif
+        if !offline {
+            chain: for model in StrangerConfig.fallbacks where !QuotaBook.exhausted(model) {
+                let req = StrangerRequest(clues: clues, model: model, grounding: grounding)
+                attempts: for attempt in 0..<2 {
+                    do {
+                        return (req, try await ask(req))
+                    } catch {
+                        lastError = error
+                        if isOffline(error) {
+                            // a dropped connection may already have delivered the text; "not connected" means nothing left
+                            if (error as? URLError)?.code == .networkConnectionLost { triedOnline = true }
+                            offline = true
+                            break chain // straight to the on-device stranger
+                        }
+                        triedOnline = true
+                        let msg = String(describing: error)
+                        if msg.range(of: "429|quota|RESOURCE_EXHAUSTED", options: [.regularExpression, .caseInsensitive]) != nil {
+                            if msg.range(of: "per ?day|PerDay|daily", options: [.regularExpression, .caseInsensitive]) != nil { QuotaBook.markExhausted(model) }
+                            break attempts // next model
+                        }
+                        if msg.range(of: "50\\d|deadline|timeout|timed out|unavailable|high demand", options: [.regularExpression, .caseInsensitive]) != nil, attempt == 0 {
+                            try? await Task.sleep(for: .seconds(3))
+                            continue // one retry on the same model
+                        }
+                        break attempts
                     }
-                    if msg.range(of: "NSURLErrorDomain Code=-1009|notConnectedToInternet|offline", options: [.regularExpression, .caseInsensitive]) != nil {
-                        throw OfflineError(detail: "no connection")
-                    }
-                    if msg.range(of: "429|quota|RESOURCE_EXHAUSTED", options: [.regularExpression, .caseInsensitive]) != nil {
-                        if msg.range(of: "per ?day|PerDay|daily", options: [.regularExpression, .caseInsensitive]) != nil { QuotaBook.markExhausted(model) }
-                        break attempts // next model
-                    }
-                    if msg.range(of: "50\\d|deadline|timeout|timed out|unavailable|high demand", options: [.regularExpression, .caseInsensitive]) != nil, attempt == 0 {
-                        try? await Task.sleep(for: .seconds(3))
-                        continue // one retry on the same model
-                    }
-                    break attempts
                 }
             }
         }
+        // The hybrid step: the cloud couldn't answer, so the same text-only prompt runs on Apple's on-device model.
+        let local = StrangerRequest(clues: clues, model: LocalStranger.modelName, grounding: .none)
+        if LocalStranger.isAvailable {
+            do {
+                var ans = try await LocalStranger.ask(local)
+                ans.sentNothing = !triedOnline
+                return (local, ans)
+            } catch {
+                lastError = lastError ?? error
+            }
+        }
+        if offline && !triedOnline { throw OfflineError(detail: lastError.map { String(describing: $0).prefix(200).description } ?? "no connection") }
         let msg = String(describing: lastError ?? ReaderError(message: "limit"))
         if QuotaBook.allExhausted || msg.range(of: "429|quota", options: [.regularExpression, .caseInsensitive]) != nil {
             throw LimitError(detail: String(msg.prefix(200)))
         }
         throw lastError ?? ReaderError(message: "The stranger test failed.")
+    }
+
+    static func isOffline(_ error: Error) -> Bool {
+        if let u = error as? URLError, [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .cannotFindHost, .cannotConnectToHost].contains(u.code) { return true }
+        return String(describing: error).range(of: "NSURLErrorDomain Code=-1009|notConnectedToInternet|Code=-1004|Code=-1003", options: [.regularExpression, .caseInsensitive]) != nil
     }
 }
 

@@ -19,8 +19,8 @@
 - **App Check:** a debug token for the app is already registered in Firebase and saved in `ios/Secrets.xcconfig`
   (gitignored). Every Debug build carries it, on the Simulator **and on your iPhone**, so you do **not** need to copy a token
   from the Xcode console.
-- **Tests:** 28 automatic checks, including "the photo path only ever uses Apple's on-device model" and "the cloud request
-  has no image and no coordinates", plus 6 screen walkthroughs (they tap through every screen and take screenshots).
+- **Tests:** 47 automatic checks, including "the photo path only ever uses Apple's on-device model" and "the cloud request
+  has no image and no coordinates", plus 9 screen walkthroughs (they tap through every screen and take screenshots).
   All pass on the Simulator.
 - **Tested on the Mac's iPhone Simulator (Nov 26):** Apple's on-device model really runs there. The whole loop worked:
   pick a photo (system picker, GPS read from the file), read clues on the device, a real stranger test through Firebase
@@ -46,13 +46,17 @@
 4. **Team:** open the menu → **Add an Account…** → sign in with your Apple ID → close the Settings window →
    open the Team menu again and pick **"Your Name (Personal Team)"**.
 5. **Bundle Identifier** must read exactly `com.jasekeee.tell`. Don't change it.
+   Picking your team changes one project file (`project.pbxproj`). That's fine. Just tell Claude, so it doesn't regenerate the
+   project afterwards (that would undo your team choice).
 6. If a red message says the bundle ID "cannot be registered", tell Claude (it would mean someone else already took that ID).
 
 ### Step 3: prepare the iPhone (5 min)
 1. Connect the iPhone to the Mac with the cable. On the iPhone, tap **Trust This Computer** and enter your passcode.
 2. iPhone: **Settings → Privacy & Security → Developer Mode → On**. The iPhone restarts; after the restart tap **Turn On**.
    If you don't see "Developer Mode", do Step 4 once first (Xcode makes it appear), then come back.
-3. iPhone: **Settings → Apple Intelligence & Siri**: make sure the model has finished downloading.
+3. iPhone: **Settings → Apple Intelligence & Siri**: make sure it says the model is ready (not "Downloading").
+4. iPhone: **Settings → General → Language & Region**: iPhone Language should be **English** (Apple's on-device model works best
+   in English, and Tell's screens are English).
 
 ### Step 4: run Tell on the iPhone (5–10 min the first time)
 1. At the top of Xcode, next to the ▶ button, click the device name and pick **your iPhone** (under "iOS Device").
@@ -81,8 +85,10 @@
   Debug builds from Xcode are what you film.
 
 ## If something goes wrong
-- **"This iPhone can't read photos on the device"**: Apple Intelligence is off or still downloading
-  (Settings → Apple Intelligence & Siri). Tell refuses on purpose instead of uploading.
+- **The proof page says "Vision text recognition (on device)"**: Apple Intelligence is off or still downloading
+  (Settings → Apple Intelligence & Siri). Tell still reads the text on the phone, but finds fewer kinds of clues.
+- **A grey box "The cloud didn't answer, so this stranger ran on your device"**: no internet, or today's free limit is used up.
+  The weaker on-device stranger answered instead. Check again later; this result is never called "safe".
 - **Stranger test fails with App Check / 403 / "unauthenticated":** the debug token may have been removed. Fix (5 min):
   1. In Xcode's bottom console, search for `App Check debug token` and copy the code between the quotes
      (it only prints if `ios/Secrets.xcconfig` is missing).
@@ -100,7 +106,9 @@
   xcodebuild test -project Tell.xcodeproj -scheme Tell -destination 'platform=iOS Simulator,name=iPhone 17'`.
 - Dev-only launch arguments (Debug builds only, loud banners, stripped from Release by `EXCLUDED_SOURCE_FILE_NAMES` and `#if DEBUG`):
   `-standIn YES` (recorded clues instead of Foundation Models), `-recorded YES` (recorded stranger results, no cloud call),
-  `-devSample door|e02`, `-devGoTo fix|after|proof`, `-devState nomodel|download|limit|offline|error`.
+  `-devSample door|e02`, `-devGoTo fix|after|proof`, `-devState nomodel|download|limit|offline|error|notconfigured`,
+  `-cloudOff YES` (no cloud request at all: the on-device stranger answers), `-failPart YES` (top-right quarter fails: incomplete
+  read), `-noVision YES` (pretend the model has no image input: Vision text + text-only sorting).
   Example: `xcrun simctl launch booted com.jasekeee.tell -devSample e02 -recorded YES -devGoTo proof`.
 - Screenshots: `xcrun simctl io booted screenshot <file>.png`, or the walkthroughs:
   `TEST_RUNNER_TELL_SHOTS=<dir> xcodebuild test … -only-testing:TellUITests` (add `TEST_RUNNER_TELL_LIVE=1` for the one test

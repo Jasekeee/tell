@@ -179,7 +179,9 @@ struct FallbackPrivacyTests {
         #expect(engine.contains("let firstClues = run.found.filter(\\.isSendable)"))
         #expect(engine.contains("strangerTest(merged.filter(\\.isSendable)"))
         let prompt = try String(contentsOf: PrivacyGuardTests.appDir.appendingPathComponent("Cloud/StrangerPrompt.swift"), encoding: .utf8)
-        #expect(prompt.contains("StrangerPrompt.build(clues.filter(\\.isSendable)"))
+        #expect(prompt.contains("StrangerPrompt.build(StrangerRequest.outgoing(clues)"))
+        #expect(prompt.contains("let sendable = clues.filter(\\.isSendable)"))
+        #expect(prompt.contains("let keep = sendable.filter { !CoordinateGuard.looksLikeCoordinates($0.text) }"))
     }
 
     @Test("street filter: titles, room and phone numbers never pass; real street names do")

@@ -52,8 +52,13 @@ struct Attack: Sendable {
     var origin: Origin
     var grounding: Grounding
     var maps: MapsAnswer?
+    /// The on-device stranger answered and no cloud attempt could have delivered the text.
+    var sentNothing: Bool = false
 
     enum Origin: Sendable { case live, recorded, synthetic }
+
+    /// The hybrid fallback answered (Apple's on-device model ran the text-only stranger prompt). A weaker test.
+    var onDevice: Bool { source == "on_device" }
 }
 
 struct Analysis: Sendable {
@@ -66,6 +71,12 @@ struct Analysis: Sendable {
     /// The stranger test's own requests.
     var cloudRequests: [ObservedRequest]
     var totalMs: Int
+    /// Parts of the photo the device could not read (no clues and a note: too long, declined with no text, an error).
+    /// A failed read must never look safe.
+    var incompleteParts: [String] = []
+    var incomplete: Bool { !incompleteParts.isEmpty }
+    /// Clues kept off the cloud because they spell out a location (printed coordinates). Never safe while any remain.
+    var withheld: Int = 0
 
     enum Phase: String, Sendable { case before, after }
 }
@@ -129,8 +140,9 @@ enum Engine {
         run.found = mergeClues([full.clues])
         run.steps[0].status = .done
         run.steps[0].source = reader.source
-        run.steps[0].model = reader.modelName + (lines.isEmpty ? "" : " + Vision text boxes")
-        run.steps[0].detail = full.note
+        run.steps[0].model = reader.modelName + (lines.isEmpty || ClueReader.mode != .image ? "" : " + Vision text boxes")
+        run.steps[0].detail = full.note ?? ClueReader.modeDetail
+        var incompleteParts = full.incomplete
         run.steps[0].ms = full.ms
         run.steps[0].note = plural(full.clues.count, "clue")
         emit()
@@ -160,11 +172,13 @@ enum Engine {
             run.steps[1].status = .done
             run.steps[1].source = reader.source
             run.steps[1].model = reader.modelName
-            run.steps[1].detail = tiles.note
+            run.steps[1].detail = tiles.note ?? ClueReader.modeDetail
+            incompleteParts += tiles.incomplete
             run.steps[1].ms = tiles.ms
             run.steps[1].note = plural(tiles.clues.count, "clue")
         } catch {
             tilesError = error
+            incompleteParts.append("the closer look at 4 parts")
             run.steps[1].status = .error
             run.steps[1].note = error.localizedDescription
         }
@@ -222,7 +236,8 @@ enum Engine {
         let cloud = reqs.filter { inAny($0.time, cloudWindows) && NetWatch.isStrangerHost($0.host) }
         let reading = reqs.filter { r in inAny(r.time, deviceWindows) && !cloud.contains { $0.id == r.id } }
         return Analysis(phase: phase, clues: merged, attack: result, steps: run.steps, readingRequests: reading,
-                        cloudRequests: cloud, totalMs: Int(Date().timeIntervalSince(T0) * 1000))
+                        cloudRequests: cloud, totalMs: Int(Date().timeIntervalSince(T0) * 1000), incompleteParts: incompleteParts,
+                        withheld: StrangerRequest.withheldCoordinates(merged).count)
     }
 
     enum Which { case full, merged }
@@ -260,12 +275,13 @@ enum Engine {
             reasoning: gps != nil ? g.reasoning : [],
             model: ans.model,
             latencyMs: ans.latencyMs,
-            source: "in_cloud",
+            source: ans.onDevice ? "on_device" : "in_cloud",
             sentPrompt: request.prompt,
-            cluesSent: clues,
+            cluesSent: StrangerRequest.outgoing(clues),
             origin: .live,
-            grounding: ans.grounding,
-            maps: mapsAnswerFor(grounding: ans.grounding, sources: ans.mapsSources, placeName: g.placeName, hasGps: gps != nil)
+            grounding: ans.onDevice ? .none : ans.grounding,
+            maps: ans.onDevice ? nil : mapsAnswerFor(grounding: ans.grounding, sources: ans.mapsSources, placeName: g.placeName, hasGps: gps != nil),
+            sentNothing: ans.onDevice && ans.sentNothing
         )
     }
 }
@@ -285,7 +301,8 @@ func plural(_ n: Int, _ one: String, _ many: String? = nil) -> String { "\(n) \(
 struct DeviceReader: Sendable {
     let source: String
     let modelName: String
-    typealias Out = (clues: [Clue], ms: Int, note: String?)
+    /// clues, time, a note about the read, and the parts that couldn't be read
+    typealias Out = (clues: [Clue], ms: Int, note: String?, incomplete: [String])
     let readFull: @Sendable (PhotoInput) async throws -> Out
     let readTilesImpl: @Sendable (PhotoInput, @escaping @MainActor ([Clue], Int, Int) -> Void) async throws -> Out
 
@@ -302,31 +319,58 @@ struct DeviceReader: Sendable {
         return onDevice
     }
 
-    /// Apple Foundation Models, on this device.
-    static let onDevice = DeviceReader(
-        source: "on_device",
-        modelName: deviceModelLabel(),
-        readFull: { input in
-            let part = ImagePrep.fullImage(input.upright)
-            let r = try await ClueReader.read(part)
-            return (r.clues, r.ms, r.note)
-        },
-        readTilesImpl: { input, onPart in
-            let t0 = Date()
-            let parts = ImagePrep.tiles2x2(input.upright)
-            var all: [[Clue]] = []
-            var note: String?
-            for (i, p) in parts.enumerated() {
-                let r = try await ClueReader.read(p) // sequential: one session at a time
-                all.append(r.clues)
-                if r.note != nil { note = r.note }
-                await onPart(r.clues, i + 1, parts.count)
+    /// On this device: Apple Foundation Models with the image, or (without image input) Vision text + a text-only pass.
+    static var onDevice: DeviceReader {
+        DeviceReader(
+            source: "on_device",
+            modelName: ClueReader.modeModelName,
+            readFull: { input in
+                let part = ImagePrep.fullImage(input.upright)
+                let r = try await readPart(part)
+                return (r.clues, r.ms, r.note, failed(r) ? [partName(part.label)] : [])
+            },
+            readTilesImpl: { input, onPart in
+                let t0 = Date()
+                let parts = ImagePrep.tiles2x2(input.upright)
+                var all: [[Clue]] = []
+                var note: String?
+                var incomplete: [String] = []
+                for (i, p) in parts.enumerated() {
+                    let r = try await readPart(p) // sequential: one session at a time
+                    all.append(r.clues)
+                    if r.note != nil { note = r.note }
+                    if failed(r) { incomplete.append(partName(p.label)) }
+                    await onPart(r.clues, i + 1, parts.count)
+                }
+                return (mergeClues(all), Int(Date().timeIntervalSince(t0) * 1000), note, incomplete)
             }
-            return (mergeClues(all), Int(Date().timeIntervalSince(t0) * 1000), note)
-        }
-    )
+        )
+    }
 
-    private static func deviceModelLabel() -> String {
-        ClueReader.availability() == .available ? ClueReader.modelName : Engine.deviceModelName
+    /// No clues AND a note (too long, declined with no readable text, an error) = this part wasn't really read.
+    nonisolated static func failed(_ r: ReadResult) -> Bool { r.clues.isEmpty && r.note != nil }
+
+    nonisolated static func partName(_ label: String) -> String {
+        switch label {
+        case "full": "the whole photo"
+        case "tile r0c0": "the top-left quarter"
+        case "tile r0c1": "the top-right quarter"
+        case "tile r1c0": "the bottom-left quarter"
+        case "tile r1c1": "the bottom-right quarter"
+        default: label
+        }
+    }
+
+    nonisolated static func readPart(_ p: ImagePart) async throws -> ReadResult {
+        #if DEBUG
+        if DevFlags.failPart && p.label == "tile r0c1" {
+            return ReadResult(label: p.label, clues: [], ms: 0, note: "DEV: this part was made to fail on purpose", size: p.size)
+        }
+        #endif
+        switch ClueReader.mode {
+        case .image: return try await ClueReader.read(p)
+        case .textOnly: return await ClueReader.readText(p, classify: true)
+        case .visionOnly: return await ClueReader.readText(p, classify: false)
+        }
     }
 }

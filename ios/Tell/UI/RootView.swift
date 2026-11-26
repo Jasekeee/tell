@@ -239,12 +239,13 @@ struct StepList: View {
                 if i > 0 { Rectangle().fill(T.rule).frame(height: 1) }
                 HStack(spacing: 12) {
                     Dot(status: s.status).frame(width: 22, height: 22)
+                        .accessibilityLabel(Dot.spoken(s.status))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(s.what + (s.id == .tiles && s.status == .running ? s.progress.map { " (\($0.done) of \($0.total))" } ?? "" : ""))
                             .font(T.text(17, bold: s.status != .waiting))
                             .foregroundStyle(s.status == .waiting ? T.ink2 : T.ink)
                         HStack(spacing: 6) {
-                            Image(systemName: s.whereRan == .device ? Sym.device : Sym.cloud).font(.system(size: 13))
+                            Image(systemName: s.whereRan == .device || s.source == "on_device" ? Sym.device : Sym.cloud).font(.system(size: 13))
                             Text(whereText(s)).font(T.text(15))
                         }
                         .foregroundStyle(T.ink2)
@@ -253,12 +254,15 @@ struct StepList: View {
                     Text(s.status == .done ? secs(s.ms) : s.status == .skipped ? "Skipped" : s.status == .error ? "Stopped" : "")
                         .font(T.sign(20)).foregroundStyle(T.ink2).monospacedDigit()
                 }
+                .accessibilityElement(children: .combine)
                 .padding(.vertical, 13)
             }
         }
     }
     private func whereText(_ s: Step) -> String {
-        var t = s.whereRan == .device ? "On this device" : "Cloud, text only" + (s.note != nil && s.status != .error ? ": \(s.note!)" : "")
+        var t = s.whereRan == .device ? "On this device"
+            : s.source == "on_device" ? "On this device: the cloud didn’t answer, so Tell ran the stranger on Apple’s on-device model (text only)"
+            : "Cloud, text only" + (s.note != nil && s.status != .error ? ": \(s.note!)" : "")
         if s.status == .skipped, let n = s.note { t += ". \(n)" }
         return t
     }
@@ -266,6 +270,15 @@ struct StepList: View {
 
 struct Dot: View {
     var status: StepStatus
+    static func spoken(_ s: StepStatus) -> String {
+        switch s {
+        case .done: "Done"
+        case .running: "In progress"
+        case .waiting: "Waiting"
+        case .skipped: "Skipped"
+        case .error: "Stopped"
+        }
+    }
     @State private var spin = false
     var body: some View {
         switch status {

@@ -154,6 +154,88 @@ nonisolated enum ClueReader {
     }
 }
 
+// ---------- text-only reading (model without image input, or no Apple Intelligence) ----------
+@Generable(description: "The kind of location clue one line of text is")
+nonisolated struct LineLabel {
+    @Guide(description: "The number of the line")
+    var line: Int
+    @Guide(description: "The clue type", .anyOf(["house_number", "street_sign", "school_crest", "shop_sign", "landmark", "license_plate", "other"]))
+    var type: String
+}
+
+@Generable nonisolated struct LineLabels {
+    @Guide(description: "One entry per line", .maximumCount(40))
+    var labels: [LineLabel]
+}
+
+/// How this iPhone reads photos. Chosen up front from what the on-device model can do; all three stay on the device.
+enum ReadMode: Sendable, Equatable {
+    /// Apple's model looks at the image (the normal path).
+    case image
+    /// The model has no image input (e.g. the Core model): Vision reads the text, the model sorts it (text only).
+    case textOnly
+    /// No Apple Intelligence at all: Vision text recognition alone. Tell never dead-ends while Vision works.
+    case visionOnly
+}
+
+extension ClueReader {
+    static var mode: ReadMode {
+        let available = availability() == .available
+        #if DEBUG
+        if DevFlags.noVision { return available ? .textOnly : .visionOnly }
+        #endif
+        guard available else { return .visionOnly }
+        return model.capabilities.contains(.vision) ? .image : .textOnly
+    }
+
+    /// What the proof page says about the mode (nil for the normal image path).
+    static var modeDetail: String? {
+        switch mode {
+        case .image: nil
+        case .textOnly: "This iPhone’s Apple model can’t take images, so Vision read the text and the model sorted it, text only. All on this device. Clues without text (buildings, views) can’t be found this way"
+        case .visionOnly: "Apple Intelligence isn’t available, so Vision text recognition read the photo on this device. Clues without text (buildings, views) can’t be found this way"
+        }
+    }
+
+    static var modeModelName: String {
+        switch mode {
+        case .image: modelName
+        case .textOnly: "Vision text recognition + Apple Foundation Models (text only, on device)"
+        case .visionOnly: "Vision text recognition (on device)"
+        }
+    }
+
+    /// Reads one part's TEXT on this device. Every line keeps origin = .visionFallback, so the strict send rule applies.
+    static func readText(_ part: ImagePart, classify: Bool) async -> ReadResult {
+        let t0 = Date()
+        var clues = await TextLocator.fallbackClues(part.image, part: part.label)
+        if classify && !clues.isEmpty { clues = await classifyLines(clues) }
+        return ReadResult(label: part.label, clues: clues, ms: Int(Date().timeIntervalSince(t0) * 1000), note: nil, size: part.size)
+    }
+
+    static let classifyPrompt = """
+    These lines of text were read from one photo. For each line, say what kind of location clue it is.
+    Types: house_number, street_sign, school_crest, shop_sign, landmark, license_plate, other.
+    Use other for anything that does not name a place: people's names, messages, phone numbers, dates, prices.
+    """
+
+    /// Text-only pass on Apple's on-device model. If it declines, the plain word rules stay.
+    static func classifyLines(_ clues: [Clue]) async -> [Clue] {
+        let list = clues.enumerated().map { "\($0.offset + 1). \($0.element.text)" }.joined(separator: "\n")
+        do {
+            let session = LanguageModelSession(model: model)
+            let r = try await session.respond(to: classifyPrompt + "\n" + list, generating: LineLabels.self, options: GenerationOptions(samplingMode: .greedy))
+            var out = clues
+            for l in r.content.labels where (1...clues.count).contains(l.line) {
+                if let t = ClueType(rawValue: l.type) { out[l.line - 1].type = t }
+            }
+            return out
+        } catch {
+            return clues
+        }
+    }
+}
+
 struct ReaderError: LocalizedError {
     var message: String
     var errorDescription: String? { message }

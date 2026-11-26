@@ -23,7 +23,7 @@ indirect enum Screen: Equatable {
     case state(StateKind, msg: String? = nil)
 }
 
-enum StateKind: String { case nomodel, download, limit, offline, error }
+enum StateKind: String { case nomodel, download, limit, offline, error, notconfigured }
 
 @MainActor @Observable
 final class AppModel {
@@ -79,13 +79,8 @@ final class AppModel {
 
     func retry() {
         guard let p = photo else { return home() }
-        if !usingStandIn {
-            switch ClueReader.availability() {
-            case .available: break
-            case .notReady: return go(.state(.download))
-            case .unavailable(let why): return go(.state(.nomodel, msg: why))
-            }
-        }
+        // Never a dead end while Vision works: without Apple Intelligence (or without image input) the reader
+        // switches to Vision text recognition on this device (ClueReader.mode), and the proof page says so.
         Task { await run(p, phase: .before, image: p.upright) }
     }
 
@@ -125,6 +120,7 @@ final class AppModel {
         switch e {
         case is LimitError: go(.state(.limit))
         case is OfflineError: go(.state(.offline))
+        case is NotConfiguredError: go(.state(.notconfigured))
         case let n as NoModelError: go(.state(.nomodel, msg: n.detail))
         default: go(.state(.error, msg: e.localizedDescription))
         }
