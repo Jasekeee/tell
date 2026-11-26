@@ -42,11 +42,13 @@ extension StrangerRequest {
     static func outgoing(_ clues: [Clue]) -> [Clue] {
         let sendable = clues.filter(\.isSendable)
         let keep = sendable.filter { !CoordinateGuard.looksLikeCoordinates($0.text) }
-        // a pair split across clues ("49.22" + "17.66"), in any order: two lone halves, or one half next to a coordinate
-        // already held back ("“49.2254”;" + "17,66′"): none of them leave
-        let fragments = keep.filter { CoordinateGuard.isFragment($0.text) }
-        let hold = fragments.count >= 2 || (!fragments.isEmpty && keep.count < sendable.count)
-        return hold ? keep.filter { c in !fragments.contains(c) } : keep
+        // A pair can also be split across clues, alone or inside words ("Bus stop 49.22" + "Platform 17.66"), in any
+        // order. Count coordinate-like numbers across ALL outgoing clues: two or more, or one next to a coordinate
+        // already held back, and every clue carrying one stays on the phone.
+        let carriers = keep.filter { !CoordinateGuard.coordNumbers($0.text).isEmpty }
+        let total = carriers.reduce(0) { $0 + CoordinateGuard.coordNumbers($1.text).count }
+        let hold = total >= 2 || (total >= 1 && keep.count < sendable.count)
+        return hold ? keep.filter { c in !carriers.contains(c) } : keep
     }
 
     /// Clues held back because they spell out a location (coordinates, or a split pair). Never "safe" while any remain.
@@ -63,7 +65,7 @@ extension StrangerRequest {
 enum CoordinateGuard {
     static let patterns: [(String, Bool)] = [  // (regex, case-insensitive)
         ("-?\\d{1,3}\\.\\d{4,}", false),                                            // one precise decimal: 49.2254956
-        ("-?\\d{1,3}\\.\\d{2,}\\s*°?\\s*[,;/\\s]\\s*-?\\d{1,3}\\.\\d{2,}", false),       // a pair: 49.22, 17.66
+        ("-?\\d{1,3}\\.\\d{2,}\\s*°?\\s*(?:[,;/\\s–—]|\\s-\\s|-(?=\\d))\\s*-?\\d{1,3}\\.\\d{2,}", false), // a pair: 49.22, 17.66 · 12.34-56.78
         ("\\b\\d{1,3}(\\.\\d+)?\\s*°?\\s*[NSEW]\\b|\\b[NSEW]\\s*\\d{1,3}\\.\\d{2,}", true),   // 49.2254 N, N 49.2254
         ("\\d{1,3}\\s*°\\s*\\d{1,2}\\s*['′’]", false),                              // 49°13′
         ("\\b(lat|lon|lng|latitude|longitude|gps)\\b\\s*[:=]?\\s*-?\\d", true),        // lat: 49.2
@@ -76,12 +78,33 @@ enum CoordinateGuard {
     /// Flagged if the text matches as written OR with decimal commas read as dots. Both readings, because a comma can be
     /// the decimal mark ("49,2254 17,6690") or the separator between the two numbers ("49.225,17.669").
     static func looksLikeCoordinates(_ text: String) -> Bool {
-        let t = nfkc(text)
+        // Checked on the text as written: prices are NOT removed here ("€49.22 17.66" must still read as a pair; a real
+        // price list can't match, the currency sign breaks the pair pattern). Only valid clock ranges are skipped.
+        let t = stripHours(nfkc(text))
         let commaAsDot = t.replacing(/(\d),(\d)/) { "\($0.output.1).\($0.output.2)" }
         return patterns.contains { p, ci in
             let o: String.CompareOptions = ci ? [.regularExpression, .caseInsensitive] : .regularExpression
             return t.range(of: p, options: o) != nil || commaAsDot.range(of: p, options: o) != nil
         }
+    }
+
+    /// Prices and opening hours are not coordinates, but only when they really look like them: a price has exactly two
+    /// decimals next to a currency; hours are a range of valid clock times (h ≤ 24, min ≤ 59). Mirrors src/attack.ts.
+    /// (Residual: a 2-decimal pair that is also a valid clock range, e.g. "12.34–13.45", reads as hours.)
+    static let price = "[€$£¥₸₽₴]\\s*\\d+[.,]\\d{2}(?!\\d)|\\d+[.,]\\d{2}(?!\\d)\\s*(?:[€$£¥₸₽₴]|kč|czk|eur|usd|тг|руб|zł)(?!\\p{L})"
+
+    static func stripHours(_ t: String) -> String {
+        t.replacing(/\b(\d{1,2})[.:](\d{2})\s*[–—-]\s*(\d{1,2})[.:](\d{2})(?!\d)/) { m in
+            let ok = (Int(m.output.1) ?? 99) <= 24 && (Int(m.output.2) ?? 99) <= 59 && (Int(m.output.3) ?? 99) <= 24 && (Int(m.output.4) ?? 99) <= 59
+            return ok ? " " : String(m.output.0)
+        }
+    }
+
+    /// Every coordinate-like number in a clue (1–3 digits, a decimal mark, 2+ decimals), prices and hours excepted.
+    /// For counting loose numbers only: never used to decide that text is NOT a coordinate.
+    static func coordNumbers(_ text: String) -> [String] {
+        let t = stripHours(nfkc(text).replacingOccurrences(of: price, with: " ", options: [.regularExpression, .caseInsensitive]))
+        return t.matches(of: /[+-]?\d{1,3}[.,]\d{2,}/).map { String($0.output) }
     }
 
     /// A clue that is just one coordinate-like number: "49.22", "17,6690", "-0.1276".

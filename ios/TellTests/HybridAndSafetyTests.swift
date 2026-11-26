@@ -201,3 +201,29 @@ struct CoordinateFragmentPunctuationTests {
         #expect(StrangerRequest.outgoing([fb, clue("12.50"), clue("Baker St", .street_sign)]).map(\.text) == ["12.50", "Baker St"])
     }
 }
+
+@Suite("Coordinates inside words, prices, hours, dash pairs (mirrors web bef2ef8, 9da5b90, 1c31167)")
+struct CoordinateInWordsTests {
+    func clue(_ t: String, _ type: ClueType = .other) -> Clue { Clue(type: type, text: t, region: "center", confidence: 1) }
+
+    @Test("numbers inside ordinary words, split across clues, stay on the phone")
+    func insideWords() {
+        #expect(StrangerRequest.outgoing([clue("Bus stop 49.22"), clue("Platform 17.66"), clue("Baker St", .street_sign)]).map(\.text) == ["Baker St"])
+    }
+
+    @Test("prices and valid opening hours are not coordinates")
+    func pricesAndHours() {
+        let menu = [clue("Coffee €3.50", .shop_sign), clue("Tea 2,80 Kč", .shop_sign), clue("Open 9.00–18.00", .shop_sign)]
+        #expect(StrangerRequest.outgoing(menu).count == 3)
+        #expect(!CoordinateGuard.looksLikeCoordinates("Coffee €3.50 Tea €2.80"))
+        #expect(!CoordinateGuard.looksLikeCoordinates("Open 9.00–18.00"))
+    }
+
+    @Test("look-alikes that aren't prices or hours are still caught")
+    func lookAlikes() {
+        for s in ["12.34-56.78", "49.22 – 17.66", "€49.2254", "€49.22 17.66", "Open 9.00–18.00 49.2254"] {
+            #expect(CoordinateGuard.looksLikeCoordinates(s), "not caught: \(s)")
+        }
+        #expect(StrangerRequest.outgoing([clue("Stop 12.34-56.78"), clue("Baker St", .street_sign)]).map(\.text) == ["Baker St"])
+    }
+}
