@@ -107,7 +107,7 @@ you fix it. The photo never leaves the device.
   available on the free tier.** The paid tier gets 5,000 free grounded requests/month, then $14/1,000.
 - App Check for AI Logic was auto-enforced on Nov 2, 2026.
 - Cloud model: `gemini-4-hydrogen` (stable, no billing required, supports Maps grounding).
-- Free tier limit: **5 generateContent requests/minute per model** (observed 429, Nov 23).
+- Free tier limit: **5 generateContent requests/minute per model** (observed 429, Nov 23) and **20 requests/day for gemini-4-hydrogen per project** (observed Nov 26; resets midnight PT). The chain then falls back to other models, then to on-device Nano.
 - Attacker thinking: `thinkingConfig.thinkingLevel` (`MINIMAL|LOW|MEDIUM|HIGH`). Default model
   thinking took 71 s on ambiguous clues versus 9.8 s on LOW with the same answer, so LOW is the default.
   Clear clues (221B Baker St) gave door-level answers 8–13 m off in 6–9 s on hydrogen/3.8-flash/3.5-flash-lite.

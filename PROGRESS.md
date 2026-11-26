@@ -13,7 +13,7 @@ Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`
 | Hybrid inference | ✅ new | Stranger test falls back to Gemini Nano via the SDK (`PREFER_IN_CLOUD`) |
 | README, Devpost text, rules checklist | 85% | Updating for the hybrid change, screenshots |
 | Demo video draft | 60% | `videos/draft-v1.mp4` (2:46, real takes: 318 m cloud, 84 km on-device offline, 0 requests). Needs iOS shots + your voice |
-| iOS app | in progress | SwiftUI + Apple Foundation Models, Simulator tests |
+| iOS app | 75% | Works in the Simulator (real Apple on-device model + real cloud call, 28 tests). Needs your iPhone + signing |
 | Maps switch (Friday) | ✅ ready | Billing first (you), then the 16-call test (me) |
 
 **Judge review #1 (fresh reviewer, Nov 26):** Tech 4 · Design 4 · Impact 3 · Idea 5. Fixed since:
@@ -36,21 +36,26 @@ plus the on-device stranger. App Check works on the hosted domain, but sometimes
    sometimes refuses my automated test browser. Tell then runs the weaker on-device stranger, clearly labelled. Real visitors usually pass,
    but judges might hit it too. Firebase console → tell-hybrid → **App Check** → **Apps** → "Tell Web" → **reCAPTCHA Enterprise** → the
    **risk score threshold** (default 0.5) → set it to **0.3** → Save. Tell me "threshold done".
-3. **Friday Nov 27: billing via the quota account (~15 min).** Follow "Option A" in the Friday section below, steps 1–4. Then tell me
+3. **Decision: judging week (Dec 10–16) cloud limit.** Google's free tier allows only **20 stranger tests per day** on the main
+   model for the whole project (web + iPhone + all judges), then smaller daily caps on two backup models. After that, Tell still
+   works but the stranger runs on the device (weaker, clearly labelled). Options: (a) accept that; (b) keep a billing account on
+   tell-hybrid during judging with a $5 budget alert (cost is likely cents). This is your money, so your call. **My recommendation: (b) if you can.**
+4. **Friday Nov 27: billing via the quota account (~15 min).** Follow "Option A" in the Friday section below, steps 1–4. Then tell me
    "billing on"; I run the 16-call Maps test and switch Maps on if it helps.
-4. **iOS on your iPhone (~20 min, after the iOS app is ready; I'll write exact steps in docs/ios-setup.md).** Open the project in Xcode,
-   pick your Apple ID as the Team, plug in the iPhone, press Run, and trust the developer on the iPhone.
-5. **3–5 photos at public places (~30 min walk).** Shop fronts with Latin-script names, street signs, building numbers on public buildings.
+5. **iOS on your iPhone (~25 min).** Exact click-by-click steps: `docs/ios-setup.md`. In short: open `ios/Tell.xcodeproj` in Xcode,
+   Team = your Apple ID "(Personal Team)", plug in the iPhone, Developer Mode on, press Run, trust the developer on the iPhone.
+   No Firebase console step is needed (the iPhone's App Check debug token is already registered).
+6. **3–5 photos at public places (~30 min walk).** Shop fronts with Latin-script names, street signs, building numbers on public buildings.
    **No brand logos in the photo you'll film** (the rules forbid third-party trademarks in the video). Camera setting: Formats → **Most Compatible** (JPEG),
    Location on. AirDrop them to the Mac and drop them in `~/tell/photos/`. I'll test them.
-6. **Watch `~/tell/videos/draft-v1.mp4` (3 min) and decide:** (a) keep the public Zlín sample as the hero photo, or re-film with your own
+7. **Watch `~/tell/videos/draft-v1.mp4` (3 min) and decide:** (a) keep the public Zlín sample as the hero photo, or re-film with your own
    public-place photo; (b) add the optional iPhone airplane-mode shot; (c) re-take the hide shot until it reaches "Safe to post"
    (costs ~2 cloud checks; today's take honestly said "Clues still readable" because a corner of the sign stayed visible).
-7. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
-8. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
-9. **Nov 30, before submitting (5 min):** GitHub → Jasekeee/tell → Settings → Change visibility → **Public**. Then check that "Apache-2.0 license" shows in the About box.
-10. **Nov 30: submit on Devpost (~20 min).** Copy-paste fields from `docs/devpost.md`; upload the video to YouTube as Public (≤ 3:00).
-11. **Still open, optional:** the 5-photo false-clue check by eye (`results/manual-check.md`).
+8. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
+9. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
+10. **Nov 30, before submitting (5 min):** GitHub → Jasekeee/tell → Settings → Change visibility → **Public**. Then check that "Apache-2.0 license" shows in the About box.
+11. **Nov 30: submit on Devpost (~20 min).** Copy-paste fields from `docs/devpost.md`; upload the video to YouTube as Public (≤ 3:00).
+12. **Still open, optional:** the 5-photo false-clue check by eye (`results/manual-check.md`).
 
 ## History
 - Nov 26 night: P1 Maps sources display, P2 16-call test script, README, Devpost draft, video script, iOS plan (see Done below).
