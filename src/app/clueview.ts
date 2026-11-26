@@ -1,6 +1,7 @@
 /** Turns raw on-device clues into what the screens show: numbered, de-duplicated, with photo cells. */
 import type { Clue } from '../extract';
 import { isNewClue, isStrong } from './engine';
+import { looksLikeCoordinates } from '../attack';
 import { cellsBox, clueCells, defaultHideCells, fillBox, type Box } from './regions';
 
 export interface ShownClue {
@@ -66,7 +67,7 @@ export function shownClues(clues: Clue[], reasoning: { clue: string; inference: 
       members: g,
       cells,
       hideCells: fillBox([...new Set(placed.flatMap(defaultHideCells))]),
-      why: tidyWhy(reason?.inference || WHY[g[0].type]),
+      why: looksLikeCoordinates(g[0].text) ? 'Map coordinates printed on the photo: they point at the exact place. Kept on this device, never sent to the stranger' : tidyWhy(reason?.inference || WHY[g[0].type]),
     };
   });
   // shortest numbers for the most specific things: house numbers and street names first

@@ -13,7 +13,7 @@
  * - Every request that leaves the page is logged (netwatch) so the proof page can show it.
  */
 import { extract, mergeClues, type CallResult, type Clue } from '../extract';
-import { buildPrompt, runAttacker, sendableClues, type Precision } from '../attack';
+import { buildPrompt, looksLikeCoordinates, runAttacker, sendableClues, type Precision } from '../attack';
 import { getAttackerConfig } from '../config';
 import { haversineMeters } from '../geo';
 import type { Gps } from '../exif';
@@ -99,7 +99,10 @@ export class NoModelError extends Error {}
 
 // ---------- clue strength ----------
 export const STRONG_TYPES = new Set(['house_number', 'street_sign', 'shop_sign', 'school_crest', 'landmark', 'license_plate']);
-export const isStrong = (c: Clue) => STRONG_TYPES.has(c.type) && c.confidence >= settings.strongMinConfidence && !/unreadable|illegible/i.test(c.text);
+// Coordinates printed on the photo are the strongest clue of all: they stay on the device (never sent), so the
+// stranger can't use them, but the photo still gives the place away. They always count, and block "Safe to post".
+export const isStrong = (c: Clue) =>
+  looksLikeCoordinates(c.text) || (STRONG_TYPES.has(c.type) && c.confidence >= settings.strongMinConfidence && !/unreadable|illegible/i.test(c.text));
 const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const tokens = (s: string) => norm(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 /** True if `c` says something the full-image pass did not already say. */

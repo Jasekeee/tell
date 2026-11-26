@@ -154,11 +154,27 @@ describe('default hide area', () => {
 
 describe('coordinates printed in the photo', () => {
   it('are recognised and never reach the stranger prompt', () => {
-    const stamps = ['49.2254956, 17.6690283', 'GPS 49.2255 17.6690', 'N 49.2255 E 17.6690', '49°13′31″N 17°40′08″E', 'lat: 49.22 lon: 17.66', '9F2RMH4C+X5', '43.2389° N, 76.8897° E'];
+    const stamps = ['49.2254956, 17.6690283', 'GPS 49.2255 17.6690', 'N 49.2255 E 17.6690', '49°13′31″N 17°40′08″E', 'lat: 49.22 lon: 17.66', '9F2RMH4C+X5', '43.2389° N, 76.8897° E',
+      '49,2254956 17,6690283', '49.2254956', '４９.２２５４', '49.22, 17.66'];
     for (const t of stamps) expect(looksLikeCoordinates(t), t).toBe(true);
     for (const t of ['Třída Tomáše Bati', '32', '221B', 'Baker St', 'Zlín-město', 'Open 9.00–18.00', 'Since 1932']) expect(looksLikeCoordinates(t), t).toBe(false);
     const p = buildPrompt([clue('Třída Tomáše Bati'), clue('49.2254956, 17.6690283', 'other')], true);
     expect(p).toContain('Třída Tomáše Bati');
     expect(p).not.toContain('49.2254956');
+  });
+});
+
+describe('coordinates fail closed', () => {
+  it('count as a strong clue, so a photo with its GPS printed on it is never "safe"', async () => {
+    const { isStrong } = await import('./engine');
+    expect(isStrong({ type: 'other', text: '49.2254956, 17.6690283', region: 'center', confidence: 0.2 })).toBe(true);
+    const out = shownClues([clue('49.2254956, 17.6690283', 'other')]);
+    expect(out[0].n).toBe(1);
+    expect(out[0].why).toMatch(/never sent/);
+  });
+  it('a pair split across two clues is not sent either', async () => {
+    const { sendableClues } = await import('../attack');
+    const kept = sendableClues([clue('49.22', 'other'), clue('17.66', 'other'), clue('Baker St')]);
+    expect(kept.map((c) => c.text)).toEqual(['Baker St']);
   });
 });

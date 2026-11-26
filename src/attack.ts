@@ -61,15 +61,27 @@ export const GUESS_JSON_SCHEMA = {
  * never receive the user's location, even when the photo itself spells it out.
  */
 const COORD_PATTERNS = [
-  /-?\d{1,3}\.\d{3,}\s*°?\s*[,;/\s]\s*-?\d{1,3}\.\d{3,}/, // 49.2254, 17.6690
+  /-?\d{1,3}\.\d{4,}/, // one precise decimal alone is already a coordinate: 49.2254956
+  /-?\d{1,3}\.\d{2,}\s*°?\s*[,;/\s]\s*-?\d{1,3}\.\d{2,}/, // a pair: 49.22, 17.66
   /\b\d{1,3}(\.\d+)?\s*°?\s*[NSEW]\b|\b[NSEW]\s*\d{1,3}\.\d{2,}/i, // 49.2254 N, N 49.2254
   /\d{1,3}\s*°\s*\d{1,2}\s*['′’]/, // 49°13′
   /\b(lat|lon|lng|latitude|longitude|gps)\b\s*[:=]?\s*-?\d/i, // lat: 49.2
   /\b[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b/i, // plus code 9F2RMH4C+X5
 ];
-export const looksLikeCoordinates = (text: string) => COORD_PATTERNS.some((r) => r.test(text));
+/** Same characters for look-alikes (NFKC: full-width digits, ″ etc.) and decimal commas as dots (49,2254 → 49.2254). */
+const normalise = (t: string) => t.normalize('NFKC').replace(/(\d),(\d)/g, '$1.$2');
+export const looksLikeCoordinates = (text: string) => {
+  const t = normalise(text);
+  return COORD_PATTERNS.some((r) => r.test(t));
+};
 /** The clues that may go to the stranger: everything except text that spells out a location. */
-export const sendableClues = (clues: Clue[]) => clues.filter((c) => !looksLikeCoordinates(c.text));
+export const sendableClues = (clues: Clue[]) => {
+  const keep = clues.filter((c) => !looksLikeCoordinates(c.text));
+  // a pair split across two clues ("49.22" + "17.66"): drop every short number-like clue if together they read as coordinates
+  const numeric = keep.filter((c) => /^[\s\d.,°′″'"NSEW+-]+$/i.test(c.text) && /\d[.,]\d/.test(c.text));
+  if (numeric.length >= 2 && looksLikeCoordinates(numeric.map((c) => c.text).join(' '))) return keep.filter((c) => !numeric.includes(c));
+  return keep;
+};
 
 /** Builds the attacker prompt from clue TEXT only. No image, no coordinates, no region, no EXIF. */
 export function buildPrompt(clues: Clue[], jsonInstructions: boolean, template?: string): string {
