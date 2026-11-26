@@ -21,6 +21,7 @@
 //          --photo <file> (default: the app's own "Try a sample photo", the public Zlín street photo with known GPS)
 //          --cdp http://127.0.0.1:9333   --zoom 1 (CSS zoom; the app is already sized for 1080p)   --save
 //          --gap 30 (minimum seconds between cloud checks this script starts; the free tier is ~5 calls/min, shared)
+//          --launch (throwaway headless Chrome instead of the Nano Chrome: refusal / welcome shots)   --no-cursor (no pointer dot)
 //          --keep-frames   --allow-dev (record with dev banners anyway; saved with a -DEV suffix, which assemble ignores)
 //   node video/record-web.mjs --selftest   checks the capture path only: a throwaway headless Chrome records a local
 //                                          card page for 3 s to videos/build/selftest.mp4 (no CDP, no app, no Nano)
@@ -66,6 +67,25 @@ const FLOWS = {
     what: 'offline (reading + on-device stranger, nothing sent) → back online (cloud stranger)',
     pre: async (p) => { await home(p); await choosePhoto(p, () => {}); await waitResult(p, () => {}); },
     act: async (p, m, snap) => { await hybrid(p, m, snap, flag('--offline-only')); },
+  },
+  'welcome-card': {
+    what: 'welcome page: the "First day of school" sample card (the parent scenario). No photo is read, no cloud call.',
+    pre: async (p) => { await home(p); },
+    act: async (p, m, snap) => {
+      m('welcome'); await sleep(1200);
+      const card = p.locator('.sample-card').first();
+      await card.scrollIntoViewIfNeeded(); m('card'); await snap('card'); await sleep(1000);
+      await moveTo(p, card); m('hover'); await sleep(5000);
+    },
+  },
+  refusal: {
+    what: 'no on-device model (use --launch: a headless Chrome has no Gemini Nano): try the sample → the refusal screen. No cloud call.',
+    pre: async (p) => { await home(p); },
+    act: async (p, m, snap) => {
+      await sleep(1000);
+      await clickText(p, 'button', /^Try a sample photo$/); m('sample clicked');
+      await p.waitForSelector('#st-h', { timeout: 60_000 }); m('state screen'); await parkMouse(p); await snap('refusal'); await sleep(5000);
+    },
   },
   'shot02-web-ring': { what: 'welcome screen, ring animation Country → Door', pre: async () => {}, act: async (p, m) => { await home(p); m('welcome'); await parkMouse(p); await sleep(8000); } },
   selftest: {
@@ -175,9 +195,9 @@ async function smoothScroll(p, sel) {
 }
 // a visible pointer (CDP screencast frames don't include the OS cursor)
 async function installCursor(p) {
-  await p.evaluate((zoom) => {
+  await p.evaluate(([zoom, cursor]) => {
     if (zoom !== 1) document.documentElement.style.zoom = String(zoom);
-    if (document.getElementById('__rec_cursor')) return;
+    if (!cursor || document.getElementById('__rec_cursor')) return;
     const c = document.createElement('div');
     c.id = '__rec_cursor';
     c.style.cssText = 'zoom:' + (1 / zoom) + ';position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:rgb(23 33 29/.28);border:2.5px solid #fff;box-shadow:0 0 0 1.5px rgb(23 33 29/.7),0 2px 8px rgb(0 0 0/.3);pointer-events:none;z-index:2147483647;transition:transform 120ms;transform:translate(-100px,-100px)';
@@ -187,7 +207,7 @@ async function installCursor(p) {
     addEventListener('mousemove', (e) => { x = e.clientX; y = e.clientY; put(); }, true);
     addEventListener('mousedown', () => { s = 0.7; put(); }, true);
     addEventListener('mouseup', () => { s = 1; put(); }, true);
-  }, ZOOM);
+  }, [ZOOM, !flag('--no-cursor')]);
 }
 // what the screen says, verbatim, so numbers in captions come from this take
 async function readScreen(p) {
@@ -233,9 +253,10 @@ const CDP = opt('--cdp', 'http://127.0.0.1:9333');
 let offline = false, cloudChecks = 0;
 
 const SELFTEST = SHOT === 'selftest';
+const LAUNCH = SELFTEST || flag('--launch'); // a throwaway headless Chrome (no Nano, no CDP); never ~/.tell-eval-chrome
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const browser = SELFTEST ? await chromium.launch({ executablePath: CHROME, headless: true }) : await chromium.connectOverCDP(CDP);
-const context = SELFTEST ? await browser.newContext({ viewport: null }) : browser.contexts()[0];
+const browser = LAUNCH ? await chromium.launch({ executablePath: CHROME, headless: true }) : await chromium.connectOverCDP(CDP);
+const context = LAUNCH ? await browser.newContext({ viewport: null }) : browser.contexts()[0];
 if (!context) { console.error('No browser context on that Chrome.'); process.exit(1); }
 const page = await context.newPage();
 const cdp = await context.newCDPSession(page);
@@ -270,7 +291,7 @@ try {
 } catch (e) {
   console.error(`Set-up failed: ${e.message}`);
   await page.close().catch(() => {});
-  if (SELFTEST) await browser.close().catch(() => {});
+  if (LAUNCH) await browser.close().catch(() => {});
   process.exit(1);
 }
 cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
@@ -298,7 +319,7 @@ await cdp.send('Page.stopScreencast').catch(() => {});
 dev = dev.concat(await devMarkers(page).catch(() => []));
 if (offline) await setOffline(false).catch(() => {});
 await page.close().catch(() => {}); // only our own tab. Never browser.close() on the attached Chrome: that is the user's Nano Chrome.
-if (SELFTEST) await browser.close().catch(() => {});
+if (LAUNCH) await browser.close().catch(() => {});
 
 // ---------- frames → constant-rate 1080p H.264 (also for a failed take: keep what was recorded) ----------
 if (frames.length < 2) { console.error('No frames were captured.'); process.exit(1); }

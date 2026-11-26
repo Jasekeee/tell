@@ -1,6 +1,6 @@
 {
   "_readme": "Edit list for the Tell demo video. Run: node video/assemble.mjs. Every segment lasts exactly `dur` seconds, so captions stay in sync whatever footage is dropped in. A clip or placeholder auto-uses videos/inbox/<file>.(mov|mp4|m4v|webm) if it exists (from second `in`); otherwise a marked placeholder card is shown. Fill `vars` only with what a real take's .take.json says was on screen. Unfilled vars render as [from real take] and the whole video gets a DRAFT stamp.",
-  "output": "draft-v2",
+  "output": "draft-v3",
   "maxSeconds": 179,
   "flags": {
     "ios": true
@@ -9,7 +9,9 @@
     "take01-dev": "Nov 26, 16:23 UTC. record-web.mjs --shot take on http://localhost:5173/?live=1 (real cloud calls), app sample (Zlín). Online part complete; its offline part failed (the dev server serves the sample no-cache, so it can't load offline) and is not used.",
     "take02-hosted-offline": "Nov 26, ~16:50 UTC. record-web.mjs --shot hybrid --offline-only on https://tell-hybrid.web.app/ (one unrecorded online warm-up check, then this tab offline via CDP). App sample (Zlín).",
     "sim01-picker": "Nov 26, ~22:35 Almaty. video/record-sim-take.sh sim01-picker testPicker on the iPhone 17 Simulator (iOS 27.2), clean 9:41 status bar, -cloudOff YES (no pill, no banner). The picker opened (Location Included); the scripted tap landed while it was still loading, so nothing was picked: only the welcome → picker part is used. Proxy: sim01-picker-1080.mp4 = the .mov from 25 s. Second proxy sim01-welcome-1080.mp4 = the .mov from 18 s (welcome + tap).",
-    "sim02-ondevice": "Nov 26, ~22:29 Almaty. video/record-sim-take.sh sim02-ondevice testOnDevice: -devSample e02 -cloudOff YES (no pill, no banner; no cloud request at all). Real Apple Foundation Models reading + the on-device stranger, Proof page, Hide. Proxy: sim02-ondevice-1080.mp4."
+    "sim02-ondevice": "Nov 26, ~22:29 Almaty. video/record-sim-take.sh sim02-ondevice testOnDevice: -devSample e02 -cloudOff YES (no pill, no banner; no cloud request at all). Real Apple Foundation Models reading + the on-device stranger, Proof page, Hide. Proxy: sim02-ondevice-1080.mp4.",
+    "welcome-card": "Nov 26. record-web.mjs --launch --no-cursor --shot welcome-card on https://tell-hybrid.web.app/ (throwaway headless Chrome, no Nano, no cloud call): the 'First day of school' sample card.",
+    "refusal": "Nov 26. record-web.mjs --launch --no-cursor --shot refusal on https://tell-hybrid.web.app/ (headless Chrome has no on-device model): 'Try a sample photo' → the refusal screen. No cloud call."
   },
   "vars": {
     "hook_distance": {
@@ -35,46 +37,51 @@
   },
   "segments": [
     {
-      "id": "s01a",
-      "kind": "clip",
-      "source": "web",
-      "dur": 3,
-      "file": "take01-dev",
-      "in": 7.5,
-      "what": "Welcome screen; the pointer goes to 'Try a sample photo' and clicks.",
-      "captions": [
-        {
-          "t": 0.2,
-          "d": 2.7,
-          "text": "This is a real street photo from Zlín, in Czechia."
-        }
-      ]
-    },
-    {
       "id": "s01b",
       "kind": "clip",
       "source": "web",
-      "dur": 8,
+      "dur": 10,
       "file": "take01-dev",
       "in": 22.2,
-      "what": "End of the reading, chips filled in, then the result: tags, the big distance number, the ring shrinking.",
+      "what": "The photo being read on the device (chips filling in), then the result: tags, the big distance number.",
       "captions": [
         {
           "t": 0.2,
-          "d": 3.2,
-          "text": "My laptop is reading it right now, on the device."
+          "d": 2.6,
+          "text": "A real street photo from Zlín, in Czechia."
         },
         {
-          "t": 3.4,
-          "d": 2.5,
-          "text": "Then a stranger with only the words in it"
+          "t": 3.0,
+          "d": 3.4,
+          "text": "My laptop reads it on the device. A stranger gets only the words,"
         },
         {
-          "t": 5.9,
-          "d": 2.0,
-          "text": "got within {{hook_distance}} of where it was taken."
+          "t": 6.5,
+          "d": 3.4,
+          "text": "and got within {{hook_distance}} of where it was taken."
         }
-      ]
+      ],
+      "crop": {
+        "w": 1440,
+        "h": 660,
+        "keys": [
+          {
+            "t": 0,
+            "x": 240,
+            "y": 70
+          },
+          {
+            "t": 5.6,
+            "x": 240,
+            "y": 70
+          },
+          {
+            "t": 6.8,
+            "x": 470,
+            "y": 60
+          }
+        ]
+      }
     },
     {
       "id": "s01c",
@@ -96,53 +103,49 @@
       ]
     },
     {
-      "id": "s02",
+      "id": "s02w",
       "kind": "clip",
       "source": "web",
       "dur": 6,
-      "file": "take01-dev",
-      "in": 0.75,
-      "what": "Welcome screen loading: the ring shrinks from Country to Door.",
+      "file": "welcome-card",
+      "in": 1.5,
+      "crop": {
+        "x": 905,
+        "y": 680,
+        "w": 870,
+        "h": 399
+      },
+      "what": "The welcome page's 'First day of school' sample card: a front door, a house number, a school bag (the parent scenario).",
       "captions": [
         {
           "t": 0.2,
-          "d": 2.6,
+          "d": 2.4,
           "text": "You don't need GPS to find someone."
         },
         {
           "t": 2.8,
           "d": 3.1,
-          "text": "A house number, a school crest, a street sign is enough."
+          "text": "A house number, a school bag, a street sign is enough."
         }
       ]
     },
     {
       "id": "s02b",
       "kind": "card",
-      "dur": 12,
+      "dur": 8,
       "card": {
         "template": "split"
       },
       "captions": [
         {
           "t": 0.2,
-          "d": 3.2,
-          "text": "But a privacy checker that uploads your photo has already failed."
+          "d": 3.4,
+          "text": "A privacy checker that uploads your photo has already failed."
         },
         {
-          "t": 3.4,
-          "d": 1.4,
-          "text": "So Tell splits the work."
-        },
-        {
-          "t": 4.8,
-          "d": 3.6,
-          "text": "Seeing happens on the device: Gemini Nano, in on-device-only mode."
-        },
-        {
-          "t": 8.4,
-          "d": 3.5,
-          "text": "Knowing the world happens in the cloud, but the cloud only gets the words."
+          "t": 3.8,
+          "d": 4.1,
+          "text": "So the seeing happens on the device, and only the words go to the cloud."
         }
       ]
     },
@@ -150,27 +153,33 @@
       "id": "s03",
       "kind": "clip",
       "source": "web",
-      "dur": 10.6,
+      "dur": 11.4,
       "file": "take01-dev",
       "in": 9.6,
       "what": "The reading screen from the start: steps light up, clue chips appear live.",
       "captions": [
         {
           "t": 0.2,
-          "d": 3.6,
+          "d": 4.0,
           "text": "It reads the whole photo, then four closer parts, all on the device."
         },
         {
-          "t": 3.8,
-          "d": 3.2,
+          "t": 4.4,
+          "d": 3.3,
           "text": "As soon as it has clues, a stranger, Gemini in the cloud,"
         },
         {
-          "t": 7.0,
+          "t": 7.8,
           "d": 3.5,
           "text": "gets only this text and tries to find the place."
         }
-      ]
+      ],
+      "crop": {
+        "x": 330,
+        "y": 60,
+        "w": 1340,
+        "h": 614
+      }
     },
     {
       "id": "s04",
@@ -196,7 +205,11 @@
           "d": 2.9,
           "text": "Whatever the stranger claims, Tell measures."
         }
-      ]
+      ],
+      "crop": {
+        "x": 600,
+        "y": 110
+      }
     },
     {
       "id": "s05",
@@ -227,7 +240,11 @@
           "d": 4.2,
           "text": "Every step is labelled by the SDK: on device, or in the cloud."
         }
-      ]
+      ],
+      "crop": {
+        "x": 320,
+        "y": 100
+      }
     },
     {
       "id": "s06a",
@@ -239,7 +256,8 @@
       "what": "OFFLINE (this tab). Welcome, 'Try a sample photo', the reading starts on the device.",
       "badge": {
         "icon": "offline",
-        "text": "Offline · no network in this browser tab"
+        "text": "Offline",
+        "pos": "top-left"
       },
       "captions": [
         {
@@ -257,19 +275,26 @@
           "d": 3.2,
           "text": "The reading never needed the internet."
         }
-      ]
+      ],
+      "crop": {
+        "x": 330,
+        "y": 60,
+        "w": 1340,
+        "h": 614
+      }
     },
     {
       "id": "s06b",
       "kind": "clip",
       "source": "web",
-      "dur": 10.5,
+      "dur": 11,
       "file": "take02-hosted-offline",
       "in": 17.5,
       "what": "OFFLINE. End of the reading, then the result with the green note: the stranger ran on this device; 'nothing was sent'.",
       "badge": {
         "icon": "offline",
-        "text": "Offline · no network in this browser tab"
+        "text": "Offline",
+        "pos": "top-left"
       },
       "captions": [
         {
@@ -278,16 +303,20 @@
           "text": "And the stranger? The cloud can't be reached,"
         },
         {
-          "t": 3.4,
-          "d": 4.0,
+          "t": 3.5,
+          "d": 4.3,
           "text": "so Firebase AI Logic's hybrid mode runs it on Gemini Nano, on the device."
         },
         {
-          "t": 7.4,
-          "d": 2.9,
+          "t": 7.9,
+          "d": 3.0,
           "text": "Text only, and nothing is sent."
         }
-      ]
+      ],
+      "crop": {
+        "x": 600,
+        "y": 80
+      }
     },
     {
       "id": "s06c",
@@ -297,11 +326,6 @@
       "file": "take02-hosted-offline",
       "in": 32.0,
       "what": "OFFLINE. Proof page step table: 'Stranger test · on_device · Gemini Nano (in Chrome)'.",
-      "badge": {
-        "icon": "offline",
-        "text": "Offline",
-        "pos": "top-left"
-      },
       "captions": [
         {
           "t": 0.2,
@@ -313,7 +337,11 @@
           "d": 3.3,
           "text": "It's a weaker stranger: it lands {{offline_distance}} away."
         }
-      ]
+      ],
+      "crop": {
+        "x": 320,
+        "y": 480
+      }
     },
     {
       "id": "s07",
@@ -328,7 +356,8 @@
         "cloudWho": "In the cloud, online",
         "cloudHow": "Gemini, given only {{cloud_lines}} of text. Never the photo.",
         "cloudValue": "{{hook_distance}}",
-        "foot": "Both distances were measured on this device, against the photo's own location data."
+        "foot": "Both distances were measured on this device, against the photo's own location data.",
+        "note": "Results vary by run; these are from one real take on Nov 26."
       },
       "captions": [
         {
@@ -362,7 +391,13 @@
           "d": 4.4,
           "text": "Not a blur: a blurred blue sign still says “blue street sign”."
         }
-      ]
+      ],
+      "crop": {
+        "x": 210,
+        "y": 110,
+        "w": 1440,
+        "h": 660
+      }
     },
     {
       "id": "s08b",
@@ -379,6 +414,11 @@
           "text": "Tell reads it again, the stranger tries again…"
         },
         {
+          "t": 4.2,
+          "d": 3.4,
+          "text": "This time the stranger gets just one line of text."
+        },
+        {
           "t": 7.8,
           "d": 2.4,
           "text": "and now it can't place it at all."
@@ -388,7 +428,26 @@
           "d": 3.2,
           "text": "But {{after_remaining}} can still be read, so Tell says: hide a little more."
         }
-      ]
+      ],
+      "crop": {
+        "keys": [
+          {
+            "t": 0,
+            "x": 560,
+            "y": 80
+          },
+          {
+            "t": 9.4,
+            "x": 560,
+            "y": 80
+          },
+          {
+            "t": 10.8,
+            "x": 560,
+            "y": 480
+          }
+        ]
+      }
     },
     {
       "id": "i1a",
@@ -572,34 +631,41 @@
     {
       "id": "s09",
       "kind": "card",
-      "dur": 13,
+      "dur": 10,
       "card": {
         "template": "modes"
       },
       "captions": [
         {
           "t": 0.2,
-          "d": 1.6,
-          "text": "One trap we designed around:"
+          "d": 4.6,
+          "text": "One trap: “prefer on-device” silently uses the cloud when the local model is missing."
         },
         {
-          "t": 1.8,
-          "d": 3.8,
-          "text": "“prefer on-device” silently uses the cloud when the local model is missing."
-        },
+          "t": 5.0,
+          "d": 4.9,
+          "text": "Tell sends pixels only to on-device-only. Only the text-only stranger may fall back."
+        }
+      ]
+    },
+    {
+      "id": "s09r",
+      "kind": "clip",
+      "source": "web",
+      "dur": 3,
+      "file": "refusal",
+      "in": 2.2,
+      "crop": {
+        "x": 480,
+        "y": 140,
+        "w": 960,
+        "h": 440
+      },
+      "what": "The refusal screen in a browser with no on-device model: 'This browser can't read photos on the device… We won't upload your photo.'",
+      "captions": [
         {
-          "t": 5.6,
-          "d": 1.8,
-          "text": "For a privacy tool, that's a leak."
-        },
-        {
-          "t": 7.4,
-          "d": 3.4,
-          "text": "Pixels only ever go to on-device-only; only the text-only stranger may fall back."
-        },
-        {
-          "t": 10.8,
-          "d": 2.1,
+          "t": 0.1,
+          "d": 2.8,
           "text": "No local model? Tell refuses rather than uploading."
         }
       ]
@@ -615,20 +681,19 @@
       "captions": [
         {
           "t": 0.3,
-          "d": 0.7,
-          "text": "Tell."
-        },
-        {
-          "t": 1.0,
-          "d": 2.9,
-          "text": "See how close a stranger could get, before you post."
+          "d": 3.6,
+          "text": "Tell. See how close a stranger could get, before you post."
         }
-      ]
+      ],
+      "crop": {
+        "x": 240,
+        "y": 120
+      }
     },
     {
       "id": "s10b",
       "kind": "card",
-      "dur": 7,
+      "dur": 4,
       "fadeOut": 1.2,
       "card": {
         "template": "end"

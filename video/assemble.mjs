@@ -4,6 +4,7 @@
 //   node video/assemble.mjs              -> videos/<output>.mp4 (+ -silent.mp4, -clean.mp4, .srt)
 //   node video/assemble.mjs --frames     -> also writes one still per segment to videos/frames/
 //   node video/assemble.mjs --cards-only -> only render the PNGs to videos/build/png/ (fast design check)
+//   node video/assemble.mjs --tts        -> also (re)makes the placeholder TTS voice-over from the captions
 //   node video/assemble.mjs --final      -> refuses to build if any shot or number is still missing
 //   node video/assemble.mjs --edl other.json --out name
 //
@@ -98,6 +99,27 @@ const warnings = await renderAll(jobs, { ...vars, __flags: flags });
 for (const w of warnings) console.warn('  WARN', w);
 if (flag('--cards-only')) { console.log(`PNGs in ${path.relative(ROOT, path.join(BUILD, 'png'))}/`); process.exit(warnings.length ? 1 : 0); }
 
+// ---------- zoom ----------
+// "crop": {x, y, w?, h?} or {w?, h?, keys: [{t, x, y}, ...]} in 1920x1080 source pixels. The cropped area is scaled into
+// the top 1920x880 of the frame; the 200 px band below stays map paper and holds the captions, so they never cover
+// the app. Default size 1280x587 = 1.5x. Between keys the crop pans with an ease-in-out.
+const BAND = 200, CW = 1920, CH = 1080 - BAND;
+function cropFilter(c) {
+  if (!c) return '';
+  const w = c.w ?? Math.round(CW / 1.5), h = c.h ?? Math.round((w * CH) / CW);
+  const keys = c.keys ?? [{ t: 0, x: c.x, y: c.y }];
+  const axis = (k) => {
+    let e = String(keys.at(-1)[k]);
+    for (let i = keys.length - 2; i >= 0; i--) {
+      const a = keys[i], b = keys[i + 1], d = Math.max(0.01, b.t - a.t);
+      const p = `((t-${a.t})/${d})`;
+      e = `if(lt(t,${a.t}),${a[k]},if(lt(t,${b.t}),${a[k]}+(${b[k] - a[k]})*${p}*${p}*(3-2*${p}),${e}))`;
+    }
+    return e;
+  };
+  return `,crop=${w}:${h}:'${axis('x')}':'${axis('y')}',scale=${CW}:${CH}:flags=lanczos,setsar=1,pad=1920:1080:0:0:color=${PAPER},drawbox=x=0:y=${CH}:w=1920:h=2:color=0xc3cec8:t=fill`;
+}
+
 // ---------- segments ----------
 function buildSegment(s, withCaps) {
   const inputs = [];
@@ -105,7 +127,7 @@ function buildSegment(s, withCaps) {
   if (s.kind !== 'card' && s.footage) {
     if (s.in) inputs.push('-ss', String(s.in));
     inputs.push('-t', String(s.dur), '-i', s.footage);
-    base = `[0:v]scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=${PAPER},setsar=1,fps=${FPS},format=yuv420p,tpad=stop_mode=clone:stop_duration=${s.dur},trim=duration=${s.dur},setpts=PTS-STARTPTS`;
+    base = `[0:v]scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=${PAPER},setsar=1,fps=${FPS},format=yuv420p,tpad=stop_mode=clone:stop_duration=${s.dur},trim=duration=${s.dur},setpts=PTS-STARTPTS${cropFilter(s.crop)}`;
   } else {
     inputs.push('-loop', '1', '-framerate', String(FPS), '-t', String(s.dur), '-i', png(s.id));
     base = `[0:v]setsar=1,format=yuv420p`;
@@ -143,9 +165,36 @@ const cues = segs.flatMap((s) => s.captions.map((c) => ({ a: s.start + c.t, b: s
 const srtPath = path.join(VIDEOS, `${OUT}.srt`);
 writeFileSync(srtPath, cues.map((c, i) => `${i + 1}\n${srtTime(c.a)} --> ${srtTime(c.b)}\n${c.text}\n`).join('\n'));
 
+// ---------- draft voice (TTS) ----------
+// --tts: a PLACEHOLDER voice-over from the captions with macOS `say` (best installed English voice), one clip per caption,
+// placed at its start and sped up (max 1.3x) only if it would run into the next one. Saved as
+// videos/inbox/voiceover-draft-tts.m4a. The owner's own videos/inbox/voiceover.* always wins over it.
+if (flag('--tts')) {
+  const dir = path.join(BUILD, 'tts'); mkdirSync(dir, { recursive: true });
+  const voices = execFileSync('say', ['-v', '?']).toString();
+  const VOICE = ['Ava (Premium)', 'Zoe (Premium)', 'Evan (Premium)', 'Ava (Enhanced)', 'Samantha (Enhanced)', 'Daniel', 'Samantha'].find((v) => voices.includes(v + ' ')) ?? 'Samantha';
+  const speak = (t) => t.replace(/(\d)\s?km\b/g, '$1 kilometres').replace(/(\d)\s?m\b/g, '$1 metres').replace(/[“”]/g, '"').replace(/on_device/g, 'on device').replace(/…/g, '...');
+  const parts = [];
+  cues.forEach((c, i) => {
+    const f = path.join(dir, `c${String(i).padStart(3, '0')}.aiff`);
+    execFileSync('say', ['-v', VOICE, '-r', '186', '-o', f, speak(c.text)]);
+    const d = probe(f), room = Math.max(0.5, (cues[i + 1]?.a ?? total) - c.a - 0.12);
+    const tempo = d > room ? Math.min(1.3, d / room) : 1;
+    if (d / tempo > room + 0.05) console.warn(`  TTS overruns by ${(d / tempo - room).toFixed(1)} s: "${c.text}"`);
+    parts.push({ f, at: c.a, tempo });
+  });
+  const a = ['-f', 'lavfi', '-t', String(total), '-i', 'anullsrc=r=48000:cl=stereo'];
+  const fc = [];
+  parts.forEach((v, i) => { a.push('-i', v.f); fc.push(`[${i + 1}:a]aresample=48000,aformat=channel_layouts=stereo${v.tempo > 1 ? `,atempo=${v.tempo.toFixed(3)}` : ''},adelay=${Math.round(v.at * 1000)}:all=1[a${i}]`); });
+  fc.push(`[0:a]${parts.map((_, i) => `[a${i}]`).join('')}amix=inputs=${parts.length + 1}:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5[aout]`);
+  const out = path.join(INBOX, 'voiceover-draft-tts.m4a');
+  ff([...a, '-filter_complex', fc.join(';'), '-map', '[aout]', '-t', String(total), '-c:a', 'aac', '-b:a', '160k', out]);
+  console.log(`Draft TTS voice (${VOICE}): ${path.relative(ROOT, out)}`);
+}
+
 // ---------- audio ----------
 const voice = [];
-const global = findFile(INBOX, 'voiceover', AUDIO_EXT);
+const global = findFile(INBOX, 'voiceover', AUDIO_EXT) ?? findFile(INBOX, 'voiceover-draft-tts', AUDIO_EXT);
 if (global) voice.push({ file: global, at: 0 });
 for (const s of segs) { const f = findFile(path.join(INBOX, 'vo'), s.id, AUDIO_EXT); if (f) voice.push({ file: f, at: s.start }); }
 const audio = path.join(BUILD, 'audio.wav');

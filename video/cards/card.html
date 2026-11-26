@@ -112,6 +112,7 @@ body.transparent { background: transparent; }
 .compare .row.dev .d { color: var(--ink); } .compare .row.cloud .d { color: var(--overprint); }
 .compare .d .todo { font-size: 54px; }
 .compare .foot { margin: 34px 0 0; font: 400 30px/1.4 var(--text); color: var(--ink-2); }
+.compare .note { margin: 14px 0 0; font: 400 24px/1.4 var(--text); color: var(--ink-2); font-style: italic; }
 
 /* badge: part of the picture (e.g. OFFLINE), top centre, over footage */
 /* sits in the empty centre of the app's 66 px top bar, so it never covers app content */
@@ -210,7 +211,7 @@ const T = {
     <div class="content"><h1>${fill(c.title, v)}</h1><div class="rows">
       <div class="row dev">${ICON.device}<div><p class="who">${fill(c.devWho, v)}</p><p class="how">${fill(c.devHow, v)}</p></div><div class="d">${fill(c.devValue, v)}</div></div>
       <div class="row cloud">${ICON.cloud}<div><p class="who">${fill(c.cloudWho, v)}</p><p class="how">${fill(c.cloudHow, v)}</p></div><div class="d">${fill(c.cloudValue, v)}</div></div>
-    </div>${c.foot ? `<p class="foot">${fill(c.foot, v)}</p>` : ''}</div></div>`,
+    </div>${c.foot ? `<p class="foot">${fill(c.foot, v)}</p>` : ''}${c.note ? `<p class="note">${fill(c.note, v)}</p>` : ''}</div></div>`,
   side: (c, v) => `<div class="frame"><div class="side">${c.kicker ? `<p class="k">${ICON[c.icon] ?? ''}${fill(c.kicker, v)}</p>` : ''}<h2>${fill(c.title, v)}</h2>${c.text ? `<p>${c.text}</p>` : ''}</div></div>`,
   badge: (c, v) => `<div class="frame"><div class="badge ${esc(c.pos ?? '')}">${ICON[c.icon] ?? ''}${fill(c.text, v)}</div></div>`,
   placeholder: (c) => `<div class="frame ph"><div class="box">
