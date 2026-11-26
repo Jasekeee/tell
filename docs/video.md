@@ -1,7 +1,7 @@
 # Demo video: 3-minute script and shot list
 
-> **draft-v1, Nov 26.** Total **2:46** (limit 3:00; the build refuses anything over 2:59). Built from two real takes
-> recorded on Nov 26 (below). Voice-over not recorded yet: the captions are the voice lines.
+> **draft-v2, Nov 26.** Total **2:50.5** (limit 3:00; the build refuses anything over 2:59). Built from two web takes and two
+> iOS Simulator takes, all recorded on Nov 26 (below). Voice-over not recorded yet: the captions are the voice lines.
 > **Rule: every number on screen or in the voice-over comes from a real take.** Numbers live in `video/edl.json` →
 > `"vars"`, each with a note saying which take and which screen it was read from. An empty var shows as
 > **[from real take]** and puts a DRAFT stamp on every frame.
@@ -14,6 +14,7 @@
 | Take | Where | What it gave | Numbers on screen (from its `.take.json`) |
 |---|---|---|---|
 | `take01-dev` | `http://localhost:5173/?live=1` (dev server, real cloud calls, App Check debug token) | Welcome, reading, result, clues, Proof page, hide + check again, After screen | Cloud stranger **318 m** (District). Proof: **0** network requests while reading; **3 lines** of text sent. After hiding: **No guess**, but **1 clue** can still be read, so the app said "Clues still readable", **not** "Safe to post". |
+| `sim01-picker`, `sim02-ondevice` | iPhone 17 Simulator, iOS 27.2, `-cloudOff YES` (+ `-devSample e02`) | Photo picker; Apple on-device reading; on-device stranger; Proof `on_device` rows; Hide boxes | On-device stranger 8860 km (on screen only). Proof: nothing sent in the last check, 5 lines stayed on the device. |
 | `take02-hosted-offline` | `https://tell-hybrid.web.app/`, this tab offline (CDP) | Offline reading, the on-device stranger, Proof step table | On-device stranger **84 km** (Region). Proof table: Stranger test · `on_device` · Gemini Nano (in Chrome). "nothing was sent". |
 
 Both takes use the app's own **"Try a sample photo"**: the public Zlín street photo from Wikimedia Commons (CC BY 4.0;
@@ -71,82 +72,47 @@ mouse, because screencast frames don't include the system cursor.
   10 s `s06i` slot (the video then runs 2:56).
 - **Voice:** quiet room, phone mic close. Read the lines below at an easy pace: the captions are timed to them.
 
-## Script (2:46)
+## Script (2:50.5; 2:58.5 once the owner's iPhone slot is filled)
 
-Times are positions in the finished video. The captions are the voice lines.
+Generated from `video/edl.json`; keep the two in sync. "Voice" = the
+burned-in captions. Numbers come from the takes' `.take.json` (see the table above).
 
-### 0:00–0:16 · The hook (the wow moment)
-**s01a · 0:00 · 3 s · take01-dev from 7.5 s.** Welcome; the pointer clicks "Try a sample photo".
-"This is a real street photo from Zlín, in Czechia."
+| Seg | Starts | Length | Footage | What's on screen | Voice |
+|---|---|---|---|---|---|
+| s01a | 0:00.0 | 3 s | take01-dev from 7.5 s | Welcome screen; the pointer goes to 'Try a sample photo' and clicks. | This is a real street photo from Zlín, in Czechia. |
+| s01b | 0:03.0 | 8 s | take01-dev from 22.2 s | End of the reading, chips filled in, then the result: tags, the big distance number, the ring shrinking. | My laptop is reading it right now, on the device. Then a stranger with only the words in it got within **318 m** of where it was taken. |
+| s01c | 0:11.0 | 5 s | card (number) |  | The photo never left this device. |
+| s02 | 0:16.0 | 6 s | take01-dev from 0.75 s | Welcome screen loading: the ring shrinks from Country to Door. | You don't need GPS to find someone. A house number, a school crest, a street sign is enough. |
+| s02b | 0:22.0 | 12 s | card (split) |  | But a privacy checker that uploads your photo has already failed. So Tell splits the work. Seeing happens on the device: Gemini Nano, in on-device-only mode. Knowing the world happens in the cloud, but the cloud only gets the words. |
+| s03 | 0:34.0 | 10.6 s | take01-dev from 9.6 s | The reading screen from the start: steps light up, clue chips appear live. | It reads the whole photo, then four closer parts, all on the device. As soon as it has clues, a stranger, Gemini in the cloud, gets only this text and tries to find the place. |
+| s04 | 0:44.6 | 9.6 s | take01-dev from 30.2 s | The result; the pointer moves over each clue. | Here's the important part: my device checks the stranger. It compares the guess with the photo's real location, right here. Whatever the stranger claims, Tell measures. |
+| s05 | 0:54.2 | 12.6 s | take01-dev from 39.6 s | Proof page: the big 0, 'Sent to the cloud' lines, then the step table (on_device / in_cloud). | Don't trust me, check. **0** network requests while the photo was read. These are the exact lines that went to the cloud. Every step is labelled by the SDK: on device, or in the cloud. |
+| s06a | 1:06.8 | 9 s | take02-hosted-offline from 0.5 s · badge "Offline · no network in this browser tab" | OFFLINE (this tab). Welcome, 'Try a sample photo', the reading starts on the device. | Now, no internet at all. It still reads everything, right here on the device. The reading never needed the internet. |
+| s06b | 1:15.8 | 10.5 s | take02-hosted-offline from 17.5 s · badge "Offline · no network in this browser tab" | OFFLINE. End of the reading, then the result with the green note: the stranger ran on this device; 'nothing was sent'. | And the stranger? The cloud can't be reached, so Firebase AI Logic's hybrid mode runs it on Gemini Nano, on the device. Text only, and nothing is sent. |
+| s06c | 1:26.3 | 7 s | take02-hosted-offline from 32 s · badge "Offline" | OFFLINE. Proof page step table: 'Stranger test · on_device · Gemini Nano (in Chrome)'. | The SDK itself reports where it ran: on device. It's a weaker stranger: it lands **84 km** away. |
+| s07 | 1:33.3 | 9 s | card (compare) |  | Online, the cloud stranger knows far more of the world. Same photo: **84 km** on the device, **318 m** from the cloud. |
+| s08a | 1:42.3 | 8 s | take01-dev from 54.3 s | Result → 'Hide 4 clues' → grey areas → 'Hide the grey areas and check again'. | Hide what gives it away. Not a blur: a blurred blue sign still says “blue street sign”. |
+| s08b | 1:50.3 | 13.5 s | take01-dev from 126 s | End of the re-check, then the After screen: 'No guess', the dashed ring of the earlier guess, 'Clues still readable'. | Tell reads it again, the stranger tries again… and now it can't place it at all. But **1 clue** can still be read, so Tell says: hide a little more. |
+| i1a | 2:03.8 | 2.2 s | sim01-welcome-1080 from 6.6 s · badge "iOS Simulator" | iOS Simulator: Tell welcome, tap "Choose a photo". | On iPhone, the same rules. |
+| i1b | 2:06.0 | 2.5 s | sim01-picker-1080 from 10.2 s · badge "iOS Simulator" | iOS Simulator: the photo picker, "Location Included". | Pick a photo, location included. |
+| i2 | 2:08.5 | 4 s | sim02-ondevice-1080 from 10 s · badge "iOS Simulator" | iOS Simulator: reading steps "On this device". | Apple's on-device model reads it. |
+| i3 | 2:12.5 | 6 s | sim02-ondevice-1080 from 29 s · badge "iOS Simulator" | iOS Simulator: on-device stranger result, the note "the cloud couldn't be reached", neutral distance. | With no cloud, the stranger runs on the iPhone too. Nothing is sent. |
+| i4 | 2:18.5 | 4 s | sim02-ondevice-1080 from 70 s · badge "iOS Simulator" | iOS Simulator: Proof page, every step on_device. | Every step says where it ran: on device. |
+| i5 | 2:22.5 | 4 s | sim02-ondevice-1080 from 95 s · badge "iOS Simulator" | iOS Simulator: Hide, grey boxes over the text Vision found. | The grey boxes come from Apple's Vision, on the device. |
+| s06i | optional | 8 s | shot06-iphone-airplane | OWNER'S SLOT (real iPhone, not the Simulator). Only in the video once videos/inbox/shot06-iphone-airplane.* exists. Airplane mode ON so the icon shows; Photos → Share → Tell; clues appear. | And on a real iPhone, in Airplane mode. |
+| s09 | 2:26.5 | 13 s | card (modes) |  | One trap we designed around: “prefer on-device” silently uses the cloud when the local model is missing. For a privacy tool, that's a leak. Pixels only ever go to on-device-only; only the text-only stranger may fall back. No local model? Tell refuses rather than uploading. |
+| s10 | 2:39.5 | 4 s | take01-dev from 3 s | Welcome screen, still. | Tell. See how close a stranger could get, before you post. |
+| s10b | 2:43.5 | 7 s | card (end) |  |  |
 
-**s01b · 0:03 · 8 s · take01-dev from 22.2 s.** End of the reading, then the result: tags, the big number, the ring.
-"My laptop is reading it right now, on the device. Then a stranger with only the words in it got within **318 m** of
-where it was taken." (The number lands at 0:09.)
-
-**s01c · 0:11 · 5 s · card.** "A stranger got within **318 m** of where this photo was taken. Measured on this device."
-Pill: *Photo: never uploaded.* — "The photo never left this device."
-
-### 0:16–0:38 · The idea
-**s02 · 0:16 · 6 s · take01-dev from 0.75 s.** The welcome ring shrinks from Country to Door.
-"You don't need GPS to find someone. A house number, a school crest, a street sign is enough."
-
-**s02b · 0:22 · 16 s · card.** Device: *Seeing* (`ONLY_ON_DEVICE`). Cloud: *Knowing the world* (words only).
-"But a privacy checker that uploads your photo has already failed. So Tell splits the work. Seeing happens on the
-device: Gemini Nano, through Firebase AI Logic, in on-device-only mode. Knowing the world happens in the cloud, but the
-cloud only ever gets the words."
-
-### 0:38–1:15 · The web demo
-**s03 · 0:38 · 12.6 s · take01-dev from 9.6 s.** Reading screen from the start, chips appearing.
-"It reads the whole photo, then looks closer at four parts, all on the device. The moment it has clues, a stranger,
-Gemini in the cloud, gets only this text and tries to find the place."
-
-**s04 · 0:50.6 · 9.6 s · take01-dev from 30.2 s.** The result; the pointer moves over each clue.
-"Here's the important part: my device checks the stranger. It compares the guess with the photo's real location, right
-here. Whatever the stranger claims, Tell measures."
-
-**s05 · 1:00.2 · 14.6 s · take01-dev from 39.6 s.** Proof page: the big 0, the sent lines, the step table.
-"Don't trust me, check. **0** network requests while the photo was read. These are the exact lines that went to the
-cloud. Every step is labelled by the SDK itself: on device, or in the cloud."
-
-### 1:15–1:51 · The hybrid moment (offline)
-**s06a · 1:14.8 · 9 s · take02-hosted-offline from 0.5 s.** Badge *Offline · no network in this browser tab*.
-Welcome, sample, the reading starts on the device.
-"Now, no internet at all. It still reads everything, right here on the device. The reading never needed the internet."
-
-**s06b · 1:23.8 · 10.5 s · from 17.5 s.** The result with the green note (the stranger ran on this device) and
-"nothing was sent".
-"And the stranger? The cloud can't be reached, so Firebase AI Logic's hybrid mode runs it on Gemini Nano, on the device.
-Text only, and nothing is sent."
-
-**s06c · 1:34.3 · 7 s · from 32.0 s.** Proof step table: Stranger test · `on_device` · Gemini Nano. Compact "Offline"
-badge top left (the page is scrolled, so there's no app bar to sit in).
-"The SDK itself reports where it ran: on device. It's a weaker stranger: it lands **84 km** away."
-
-**s07 · 1:41.3 · 10 s · card "Same photo, two strangers".** On this device, offline: **84 km**. In the cloud, online
-(given only **3 lines** of text): **318 m**. Both measured on this device.
-"Online, the cloud stranger knows far more of the world. Same photo: **84 km** on the device, **318 m** from the cloud."
-
-### 1:51–2:13 · Fix it
-**s08a · 1:51.3 · 8 s · take01-dev from 54.3 s.** "Hide 4 clues", the grey areas, "Hide the grey areas and check again".
-"Hide what gives it away. Not a blur: a blurred blue sign still says 'blue street sign'."
-
-**s08b · 1:59.3 · 13.5 s · take01-dev from 126.0 s.** End of the re-check (its cloud step took over a minute, cut
-out), then the After screen: *No guess*, the dashed ring of the earlier guess, *Clues still readable*.
-"Tell reads it again, the stranger tries again… and now it can't place it at all. But **1 clue** can still be read, so
-Tell says: hide a little more." (In this take a corner of the blue sign, "Tř", stayed visible.)
-
-### 2:13–2:31 · Under the hood
-**s09 · 2:12.8 · 18 s · card.** The `PREFER_ON_DEVICE` trap: `PREFER_ON_DEVICE` not used anywhere; `ONLY_ON_DEVICE`
-for every pixel; `ONLY_IN_CLOUD` for the stranger; `PREFER_IN_CLOUD` for the stranger's last, text-only try.
-"One trap we designed around: the 'prefer on-device' mode silently uses the cloud when the local model is missing. For a
-privacy tool, that's a leak. Pixels only ever go to on-device-only. Only the text-only stranger may fall back. No local
-model? Tell refuses rather than uploading. Same rules on iPhone, with Apple's on-device model."
-
-### 2:31–2:46 · Close
-**s10 · 2:30.8 · 5.5 s · take01-dev from 3.0 s.** Welcome, still. "Tell. See how close a stranger could get, before you post."
-
-**s10b · 2:36.3 · 10 s · card.** Logo, tagline, *Firebase AI Logic · Gemini Nano · Apple Foundation Models ·
-#BuildHybridAI*. Fades out.
+**iOS Simulator block (i1a–i5).** Recorded on the iPhone 17 Simulator (iOS 27.2) with `video/record-sim-take.sh`: a
+throwaway UI-test driver in `video/sim-driver/` taps the installed app by bundle id (nothing in `ios/` changed). Launch
+switches: only `-cloudOff YES` and `-devSample e02`, which show no DEV pill or banner (checked frame by frame); no cloud
+request was made. Every iOS frame carries a small **"iOS Simulator"** tag, because footage that claims to be an iPhone
+must be real. The owner's real-iPhone Airplane-mode shot (`s06i`) is an optional slot: it joins the video
+automatically once `videos/inbox/shot06-iphone-airplane.mov` exists. The on-device stranger on iOS landed 8860 km off
+(shown on screen in i3; not said in the voice, because there's no .take.json for Simulator takes).
+The picker take's scripted tap landed while the picker was still loading, so no photo was picked: i1a/i1b use only
+the welcome → picker part, and i2 onwards come from the on-device take.
 
 ## Don'ts
 

@@ -121,11 +121,24 @@ body.transparent { background: transparent; }
 /* top-left, compact: for scrolled pages, where there's no app bar; stays in the page's empty left gutter */
 .badge.top-left { top: 24px; left: 24px; transform: none; }
 
+/* side panel next to a centred portrait (phone) recording; stays left of the phone column (x < 700) */
+.side { position: absolute; left: 120px; width: 560px; top: 0; bottom: 200px; display: flex; flex-direction: column; justify-content: center; }
+.side .k { font: 600 30px/1 var(--sign); letter-spacing: 0.06em; text-transform: uppercase; color: var(--safe); margin: 0 0 18px; display: flex; gap: 12px; align-items: center; }
+.side .k svg { width: 34px; height: 34px; }
+.side h2 { font: 600 62px/1.02 var(--sign); margin: 0 0 18px; color: var(--ink); }
+.side p { font: 400 30px/1.4 var(--text); color: var(--ink-2); margin: 0; }
+.side code { font: 600 26px/1.3 var(--code); background: var(--sunken); padding: 3px 9px; border-radius: 7px; color: var(--ink); }
+.badge.tag { top: auto; bottom: 26px; left: auto; right: 26px; transform: none; padding: 8px 16px; font-size: 22px; background: rgb(23 33 29 / 0.82); }
+
 /* caption overlay (transparent PNG) */
 .cap { position: absolute; left: 0; right: 0; bottom: 58px; display: flex; justify-content: center; }
 .cap span { max-width: 1560px; text-align: center; background: rgb(23 33 29 / 0.88); color: #fff; font: 700 44px/1.28 var(--text);
   padding: 14px 30px 16px; border-radius: 14px; text-wrap: balance; box-shadow: 0 6px 24px -10px rgb(0 0 0 / 0.5); }
 .cap .todo { color: #ffd38a; background: rgb(233 180 90 / 0.18); border-color: #e9b45a; border-width: 2px; padding: 0 0.25em; font-family: var(--text); }
+
+/* captions beside a centred phone recording: in the empty right-hand column, so the phone screen stays clear */
+.cap.right { left: 1250px; right: 90px; bottom: 120px; justify-content: flex-start; }
+.cap.right span { text-align: left; font-size: 40px; }
 
 /* draft stamp overlay */
 /* top-left and short: stays clear of a centred iPhone recording's status bar (the airplane icon) */
@@ -198,6 +211,7 @@ const T = {
       <div class="row dev">${ICON.device}<div><p class="who">${fill(c.devWho, v)}</p><p class="how">${fill(c.devHow, v)}</p></div><div class="d">${fill(c.devValue, v)}</div></div>
       <div class="row cloud">${ICON.cloud}<div><p class="who">${fill(c.cloudWho, v)}</p><p class="how">${fill(c.cloudHow, v)}</p></div><div class="d">${fill(c.cloudValue, v)}</div></div>
     </div>${c.foot ? `<p class="foot">${fill(c.foot, v)}</p>` : ''}</div></div>`,
+  side: (c, v) => `<div class="frame"><div class="side">${c.kicker ? `<p class="k">${ICON[c.icon] ?? ''}${fill(c.kicker, v)}</p>` : ''}<h2>${fill(c.title, v)}</h2>${c.text ? `<p>${c.text}</p>` : ''}</div></div>`,
   badge: (c, v) => `<div class="frame"><div class="badge ${esc(c.pos ?? '')}">${ICON[c.icon] ?? ''}${fill(c.text, v)}</div></div>`,
   placeholder: (c) => `<div class="frame ph"><div class="box">
     <p class="who">${esc(c.who)}</p>
@@ -207,7 +221,7 @@ const T = {
     ${c.mustShow ? `<p class="must"><b>Must be visible:</b> ${esc(c.mustShow)}</p>` : ''}
     <p class="drop">Drop the file at <code>${esc(c.drop)}</code> (or .mp4 / .m4v / .webm)<br>then run <code>node video/assemble.mjs</code> again.</p>
   </div></div>`,
-  caption: (c, v) => `<div class="frame"><div class="cap"><span>${fill(c.text, v)}</span></div></div>`,
+  caption: (c, v) => `<div class="frame"><div class="cap ${esc(c.pos ?? '')}"><span>${fill(c.text, v)}</span></div></div>`,
   stamp: (c) => `<div class="frame"><div class="stamp">${esc(c.text)}</div></div>`,
 };
 
@@ -215,7 +229,7 @@ const FACES = ['500 40px "Barlow Semi Condensed"', '600 40px "Barlow Semi Conden
 const fontsLoaded = Promise.all(FACES.map((f) => document.fonts.load(f)));
 window.renderCard = async (card, vars) => {
   await fontsLoaded;
-  document.body.className = ['caption', 'stamp', 'badge'].includes(card.template) ? 'transparent' : '';
+  document.body.className = ['caption', 'stamp', 'badge', 'side'].includes(card.template) ? 'transparent' : '';
   document.getElementById('root').innerHTML = T[card.template](card, vars || {});
   return document.fonts.ready.then(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight}`));
 };

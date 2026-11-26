@@ -39,18 +39,19 @@ const edl = JSON.parse(readFileSync(edlPath, 'utf8'));
 const OUT = opt('--out') ?? edl.output ?? 'draft';
 const flags = edl.flags ?? {};
 const vars = edl.vars ?? {};
+const findFile = (dir, base, exts) => exts.map((e) => path.join(dir, base + e)).find(existsSync);
+const VIDEO_EXT = ['.mov', '.mp4', '.m4v', '.webm', '.MOV', '.MP4'];
 const active = (x) => (!x.onlyIf || flags[x.onlyIf]) && (!x.unless || !flags[x.unless]);
 
 const ff = (a) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...a], { stdio: ['ignore', 'inherit', 'inherit'] });
 const probe = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim());
-const findFile = (dir, base, exts) => exts.map((e) => path.join(dir, base + e)).find(existsSync);
-const VIDEO_EXT = ['.mov', '.mp4', '.m4v', '.webm', '.MOV', '.MP4'];
 const AUDIO_EXT = ['.m4a', '.wav', '.mp3', '.aif', '.aiff'];
 const fillText = (s) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => (vars[k]?.value != null ? String(vars[k].value) : '[from real take]'));
 const usedVars = (s) => [...(s ?? '').matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]);
 
 // ---------- timeline ----------
-const segs = edl.segments.filter(active).map((s) => ({ ...s, captions: (s.captions ?? []).filter(active) }));
+// "optional": true = only in the video once its footage file exists (e.g. the owner's real-iPhone slot)
+const segs = edl.segments.filter(active).filter((s) => !s.optional || (s.file && findFile(INBOX, s.file, VIDEO_EXT))).map((s) => ({ ...s, captions: (s.captions ?? []).filter(active) }));
 let t = 0;
 for (const s of segs) { s.start = t; t += s.dur; }
 const total = t;
@@ -86,8 +87,9 @@ for (const s of segs) {
     how: { web: `Record with <code>node video/record-web.mjs --shot ${s.file}</code>`, iphone: 'iPhone screen recording from Control Center (or <code>video/record-sim.sh</code> for the Simulator).', mac: 'Whole-screen recording on the Mac: Cmd+Shift+5.' }[s.source] ?? '',
     what: s.what, mustShow: s.mustShow, drop: `videos/inbox/${s.file}.mov`,
   } });
-  s.captions.forEach((c, i) => jobs.push({ out: png(`${s.id}-cap${i}`), card: { template: 'caption', text: c.text }, transparent: true }));
+  s.captions.forEach((c, i) => jobs.push({ out: png(`${s.id}-cap${i}`), card: { template: 'caption', text: c.text, pos: s.capPos }, transparent: true }));
   if (s.badge) jobs.push({ out: png(`${s.id}-badge`), card: { template: 'badge', ...s.badge }, transparent: true });
+  if (s.side) jobs.push({ out: png(`${s.id}-side`), card: { template: 'side', ...s.side }, transparent: true });
 }
 const stampText = draft ? `DRAFT · ${missingShots.length} shot${missingShots.length === 1 ? '' : 's'} missing · ${missingVars.length} number${missingVars.length === 1 ? '' : 's'} to fill` : null;
 if (stampText) jobs.push({ out: png('stamp'), card: { template: 'stamp', text: stampText }, transparent: true });
@@ -118,6 +120,7 @@ function buildSegment(s, withCaps) {
     last = `v${n}`; n++;
   };
   // a badge is part of the picture (e.g. OFFLINE), so it is in the clean version too
+  if (s.side) over(png(`${s.id}-side`), 0, s.dur, false);
   if (s.badge) over(png(`${s.id}-badge`), s.badge.t ?? 0, s.badge.d != null ? (s.badge.t ?? 0) + s.badge.d : s.dur, true);
   if (withCaps) s.captions.forEach((c, i) => over(png(`${s.id}-cap${i}`), c.t, c.t + c.d, true));
   if (stampText) over(png('stamp'), 0, s.dur, false);

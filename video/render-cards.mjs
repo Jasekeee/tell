@@ -40,7 +40,7 @@ export async function renderAll(jobs, vars) {
           }
         }
         const cap = document.querySelector('.cap span');
-        if (cap && cap.getBoundingClientRect().height > 150) out.push(`caption is more than 2 lines: "${cap.textContent.slice(0, 60)}"`);
+        if (cap && cap.getBoundingClientRect().height > (cap.parentElement.classList.contains('right') ? 220 : 150)) out.push(`caption is more than 2 lines: "${cap.textContent.slice(0, 60)}"`);
         return out;
       });
       for (const i of issues) warnings.push(`${path.basename(job.out)}: ${i}`);
