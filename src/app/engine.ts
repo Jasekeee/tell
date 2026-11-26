@@ -76,6 +76,8 @@ export interface Analysis {
   phase: 'before' | 'after';
   /** Part of the reading failed (the closer look). A partial read must never be called safe. */
   incomplete?: boolean;
+  /** Clues kept off the cloud because they spell out a location (coordinates). Never safe while any remain. */
+  withheld?: number;
   clues: Clue[]; // merged, strongest first
   attack: Attack;
   steps: Step[];
@@ -370,6 +372,7 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
   return {
     phase,
     incomplete: tilesErr != null,
+    withheld: merged.length - sendableClues(merged).length,
     clues: merged,
     attack: result,
     steps: steps.map((s) => ({ ...s })),

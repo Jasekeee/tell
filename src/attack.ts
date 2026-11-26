@@ -68,19 +68,26 @@ const COORD_PATTERNS = [
   /\b(lat|lon|lng|latitude|longitude|gps)\b\s*[:=]?\s*-?\d/i, // lat: 49.2
   /\b[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b/i, // plus code 9F2RMH4C+X5
 ];
-/** Same characters for look-alikes (NFKC: full-width digits, ″ etc.) and decimal commas as dots (49,2254 → 49.2254). */
-const normalise = (t: string) => t.normalize('NFKC').replace(/(\d),(\d)/g, '$1.$2');
+/** Same characters for look-alikes (NFKC: full-width digits, ″ etc.). */
+const nfkc = (t: string) => t.normalize('NFKC');
+/**
+ * Flagged if the text matches as written OR with decimal commas read as dots. Both readings, because a comma can be
+ * the decimal mark ("49,2254 17,6690") or the separator between the two numbers ("49.225,17.669").
+ */
 export const looksLikeCoordinates = (text: string) => {
-  const t = normalise(text);
-  return COORD_PATTERNS.some((r) => r.test(t));
+  const t = nfkc(text);
+  const commaAsDot = t.replace(/(\d),(\d)/g, '$1.$2');
+  return COORD_PATTERNS.some((r) => r.test(t) || r.test(commaAsDot));
 };
+/** A clue that is just one coordinate-like number: "49.22", "17,6690", "-0.1276". */
+const coordFragment = (text: string) => /^\s*[+-]?\d{1,3}[.,]\d{2,}\s*°?\s*[NSEW]?\s*$/i.test(nfkc(text));
+
 /** The clues that may go to the stranger: everything except text that spells out a location. */
 export const sendableClues = (clues: Clue[]) => {
   const keep = clues.filter((c) => !looksLikeCoordinates(c.text));
-  // a pair split across two clues ("49.22" + "17.66"): drop every short number-like clue if together they read as coordinates
-  const numeric = keep.filter((c) => /^[\s\d.,°′″'"NSEW+-]+$/i.test(c.text) && /\d[.,]\d/.test(c.text));
-  if (numeric.length >= 2 && looksLikeCoordinates(numeric.map((c) => c.text).join(' '))) return keep.filter((c) => !numeric.includes(c));
-  return keep;
+  // a pair split across clues ("49.22" + "17.66"), in any order: two or more lone coordinate-like numbers all stay here
+  const fragments = keep.filter((c) => coordFragment(c.text));
+  return fragments.length >= 2 ? keep.filter((c) => !fragments.includes(c)) : keep;
 };
 
 /** Builds the attacker prompt from clue TEXT only. No image, no coordinates, no region, no EXIF. */
