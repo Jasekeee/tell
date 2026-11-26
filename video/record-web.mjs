@@ -1,24 +1,33 @@
 #!/usr/bin/env node
-// Records scripted takes of the Tell web app for the demo video (Phase B).
+// Records scripted takes of the Tell web app for the demo video.
 //
 // It ATTACHES to a Chrome that is already running with Gemini Nano (CDP on :9333, started with
-// `npm run eval:chrome`). It never launches Chrome itself (Playwright's launch flags block the Nano
+// `npm run eval:chrome`). It never launches that Chrome itself (Playwright's launch flags block the Nano
 // download), opens its own NEW tab, records only that tab's page pixels (CDP Page.startScreencast: no
-// address bar, no DevTools, no other tabs), closes that tab and disconnects. Other tabs are untouched.
+// address bar, no DevTools, no console, no other tabs), closes that tab and disconnects. Other tabs are untouched.
+// Offline is emulated for THIS TAB ONLY (CDP Network.emulateNetworkConditions on its own session).
 //
 //   node video/record-web.mjs --list
-//   node video/record-web.mjs --url https://<hosted app> --shot shot01-web-hook --photo ~/Desktop/public-corner.jpg
-//   node video/record-web.mjs --url ... --shot take --photo ...      one continuous take through the whole flow,
-//                                                                    with markers to cut several segments from it
-// Options: --cdp http://127.0.0.1:9333   --zoom 1.1 (= the 110% zoom in docs/video.md)   --save (click "Save cleaned photo")
-//          --keep-frames (keep the raw JPEG frames in videos/build/rec/)
-//          --allow-dev (record a dev build anyway; the file gets a -DEV suffix so assemble.mjs never uses it)
+//   node video/record-web.mjs --shot take        the whole web story in one tab (recommended): welcome, sample,
+//                                                 result, clues, proof, hide + check again, then OFFLINE (on-device
+//                                                 stranger), then back ONLINE (cloud stranger). Markers in .take.json.
+//   node video/record-web.mjs --shot hybrid      only the offline → online part (does one unrecorded online check
+//                                                 first, to load every module into the tab before going offline)
+//                                                 --offline-only stops after the offline part. On the DEV server the
+//                                                 sample is served no-cache, so offline it can't load: record this shot on
+//                                                 the hosted site (--url https://tell-hybrid.web.app/), where it is cached.
+// Options: --url (default http://localhost:5173/?live=1: the dev server with real cloud calls; App Check's debug
+//          token always passes there, while the hosted site can 403 this CDP-driven Chrome)
+//          --photo <file> (default: the app's own "Try a sample photo", the public Zlín street photo with known GPS)
+//          --cdp http://127.0.0.1:9333   --zoom 1 (CSS zoom; the app is already sized for 1080p)   --save
+//          --gap 30 (minimum seconds between cloud checks this script starts; the free tier is ~5 calls/min, shared)
+//          --keep-frames   --allow-dev (record with dev banners anyway; saved with a -DEV suffix, which assemble ignores)
 //   node video/record-web.mjs --selftest   checks the capture path only: a throwaway headless Chrome records a local
 //                                          card page for 3 s to videos/build/selftest.mp4 (no CDP, no app, no Nano)
 //
-// Output: videos/inbox/<shot>.mp4 (1920x1080, 30 fps) + videos/inbox/<shot>.take.json: timestamps of each step
-// and the numbers exactly as the screen showed them in this take (use those to fill "vars" in video/edl.json).
-// The previous file with the same name is moved to videos/inbox/old/.
+// Output: videos/inbox/<shot>.mp4 (1920x1080, 30 fps) + videos/inbox/<shot>.take.json: markers, and snapshots of
+// what the screen said at each key moment (fill "vars" in video/edl.json ONLY from these). If the flow fails half
+// way, what was recorded is still saved, as <shot>-PARTIAL.mp4. A previous file is moved to videos/inbox/old/.
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, existsSync, renameSync, rmSync, symlinkSync } from 'node:fs';
@@ -39,15 +48,26 @@ const flag = (n) => args.includes(n);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- flows (selectors and labels from src/app/TellApp.tsx) ----------
-// pre = set up, not recorded. act = recorded.
+// pre = set up, not recorded. act = recorded. m(label) adds a marker, snap(label) also saves what the screen says.
 const FLOWS = {
-  'shot01-web-hook': { needsPhoto: true, what: 'welcome → choose photo → reading → result with ring + number', pre: home, act: async (p, m) => { await sleep(1500); await choosePhoto(p, m); await waitResult(p, m); await sleep(4500); } },
+  take: {
+    what: 'whole web story in one tab: welcome → result → clues → proof → hide + check again → OFFLINE → ONLINE',
+    pre: async () => {},
+    act: async (p, m, snap) => {
+      await home(p); m('welcome'); await parkMouse(p); await sleep(7000);
+      await choosePhoto(p, m); await waitResult(p, m); await snap('result'); await sleep(4000);
+      await hoverClues(p, m); await proof(p, m, snap);
+      await clickText(p, 'button', /^Back$/); m('back'); await p.waitForSelector('.verdict'); await sleep(1500);
+      await fix(p, m, snap);
+      await hybrid(p, m, snap);
+    },
+  },
+  hybrid: {
+    what: 'offline (reading + on-device stranger, nothing sent) → back online (cloud stranger)',
+    pre: async (p) => { await home(p); await choosePhoto(p, () => {}); await waitResult(p, () => {}); },
+    act: async (p, m, snap) => { await hybrid(p, m, snap, flag('--offline-only')); },
+  },
   'shot02-web-ring': { what: 'welcome screen, ring animation Country → Door', pre: async () => {}, act: async (p, m) => { await home(p); m('welcome'); await parkMouse(p); await sleep(8000); } },
-  'shot03-web-reading': { needsPhoto: true, what: 'reading screen: steps + live clue chips', pre: home, act: async (p, m) => { await sleep(800); await choosePhoto(p, m); await waitResult(p, m); await sleep(1500); } },
-  'shot04-web-result': { needsPhoto: true, what: 'result: hover each clue, verdict + ring', pre: toResult, act: async (p, m) => { await sleep(1200); await hoverClues(p, m); await sleep(1500); } },
-  'shot05-web-proof': { needsPhoto: true, what: 'proof page: the 0, sent lines, step table', pre: toResult, act: async (p, m) => { await sleep(1000); await proof(p, m); } },
-  'shot08-web-fix': { needsPhoto: true, what: 'hide clues → check again → after screen (dashed before-ring)', pre: toResult, act: async (p, m) => { await sleep(1000); await fix(p, m); } },
-  'shot10-web-welcome': { what: 'welcome screen, still', pre: home, act: async (p) => { await parkMouse(p); await sleep(7000); } },
   selftest: {
     what: 'capture-path check on a local card page (used by --selftest)', pre: async (p) => {
       await p.goto('file://' + path.join(HERE, 'cards', 'card.html'));
@@ -56,37 +76,62 @@ const FLOWS = {
     },
     act: async (p, m) => { m('start'); await p.mouse.move(200, 200); await p.mouse.move(1500, 800, { steps: 60 }); m('moved'); await sleep(1500); },
   },
-  take: {
-    needsPhoto: true, what: 'one continuous take: welcome → result → clues → proof → back → hide → after', pre: async () => {},
-    act: async (p, m) => {
-      await home(p); m('welcome'); await sleep(2500);
-      await choosePhoto(p, m); await waitResult(p, m); await sleep(4000);
-      await hoverClues(p, m); await proof(p, m);
-      await clickText(p, 'button', /^Back$/); m('back'); await p.waitForSelector('.verdict'); await sleep(1500);
-      await fix(p, m);
-    },
-  },
 };
+
+async function hybrid(p, m, snap, offlineOnly = false) {
+  await goHome(p, m);
+  await setOffline(true); m('OFFLINE (this tab)'); await sleep(2500);
+  await choosePhoto(p, m);
+  const got = await waitResult(p, m);
+  await snap(got === 'verdict' ? 'offline result' : 'offline state'); await sleep(6000);
+  if (got === 'verdict') {
+    await clickText(p, 'button', /See what was sent/); await p.waitForSelector('.zero-hero'); m('offline proof'); await parkMouse(p); await sleep(2500);
+    await smoothScroll(p, 'text=Sent to the cloud'); await sleep(3000);
+    await smoothScroll(p, 'text=Every step'); await snap('offline proof'); await sleep(4000);
+    await clickText(p, 'button', /^Back$/); await sleep(1000);
+  }
+  if (offlineOnly) { await goHome(p, m); await sleep(1500); return; }
+  await setOffline(false); m('ONLINE again'); await sleep(1500);
+  await goHome(p, m); await sleep(1500);
+  await choosePhoto(p, m); await waitResult(p, m); await snap('online result'); await sleep(6000);
+}
 
 async function home(p) {
   await p.goto(URL, { waitUntil: 'networkidle' });
   await p.evaluate(() => document.fonts.ready);
   await installCursor(p);
 }
-async function toResult(p, m) { await home(p); await choosePhoto(p, m); await waitResult(p, m); await sleep(3000); }
+async function goHome(p, m) { await clickText(p, 'button', /Tell, start again/); await p.waitForSelector('h1.h1'); m('home'); await parkMouse(p); }
+
+let lastCloud = 0;
+async function spacing(m) {
+  // only checks started while online can reach the cloud; keep them >= GAP s apart (shared free-tier quota)
+  if (offline) return;
+  const wait = lastCloud + GAP * 1000 - Date.now();
+  if (wait > 0) { m(`waiting ${Math.ceil(wait / 1000)} s (cloud spacing)`); await sleep(wait); }
+  lastCloud = Date.now();
+  cloudChecks++;
+}
 async function choosePhoto(p, m) {
-  const btn = p.getByRole('button', { name: /Choose a photo/ });
-  await moveTo(p, btn);
-  // a real click; Playwright intercepts the file dialog so no native picker appears on screen
-  const [chooser] = await Promise.all([p.waitForEvent('filechooser', { timeout: 10_000 }), btn.click()]);
-  await chooser.setFiles(PHOTO);
+  await spacing(m);
+  if (PHOTO) {
+    const btn = p.getByRole('button', { name: /Choose a photo/ });
+    await moveTo(p, btn);
+    // a real click; Playwright intercepts the file dialog so no native picker appears on screen
+    const [chooser] = await Promise.all([p.waitForEvent('filechooser', { timeout: 10_000 }), btn.click()]);
+    await chooser.setFiles(PHOTO);
+  } else {
+    await clickText(p, 'button', /^Try a sample photo$/);
+  }
   m('photo chosen');
   await p.waitForSelector('.steps', { timeout: 30_000 }).then(() => m('reading screen')).catch(() => {});
   await parkMouse(p);
 }
 async function waitResult(p, m) {
-  await p.waitForSelector('.verdict', { timeout: 240_000 });
-  m('result');
+  const el = await p.waitForSelector('.verdict, #st-h', { timeout: 300_000 });
+  const kind = (await el.getAttribute('id')) === 'st-h' ? 'state' : 'verdict';
+  m(kind === 'verdict' ? 'result' : `state screen: ${(await el.textContent()).trim()}`);
+  return kind;
 }
 async function hoverClues(p, m) {
   const items = await p.locator('ul.clues > li').all();
@@ -94,18 +139,20 @@ async function hoverClues(p, m) {
   m('clues hovered');
   await parkMouse(p);
 }
-async function proof(p, m) {
+async function proof(p, m, snap) {
   await clickText(p, 'button', /See what was sent/);
   await p.waitForSelector('.zero-hero');
-  m('proof'); await parkMouse(p); await sleep(4000);
+  m('proof'); await parkMouse(p); await snap('proof'); await sleep(4000);
   await smoothScroll(p, 'text=Sent to the cloud'); m('sent lines'); await sleep(3500);
-  await smoothScroll(p, 'text=Every step'); m('steps table'); await sleep(4000);
+  await smoothScroll(p, 'text=Every step'); m('steps table'); await snap('proof steps'); await sleep(4000);
 }
-async function fix(p, m) {
+async function fix(p, m, snap) {
   await clickText(p, 'button', /^Hide \d+ clues?$/);
   await p.waitForSelector('text=Hide what gives it away'); m('fix screen'); await sleep(2500);
+  await spacing(m);
   await clickText(p, 'button', /and check again/); m('check again');
-  await p.waitForSelector('text=After hiding', { timeout: 240_000 }); m('after'); await sleep(4000);
+  await p.waitForSelector('text=After hiding', { timeout: 300_000 });
+  await p.waitForSelector('.verdict', { timeout: 300_000 }); m('after'); await snap('after'); await sleep(4000);
   const save = p.getByRole('button', { name: /Save cleaned photo/ });
   if (await save.count()) {
     await moveTo(p, save); await sleep(1200);
@@ -129,7 +176,7 @@ async function smoothScroll(p, sel) {
 // a visible pointer (CDP screencast frames don't include the OS cursor)
 async function installCursor(p) {
   await p.evaluate((zoom) => {
-    document.documentElement.style.zoom = String(zoom);
+    if (zoom !== 1) document.documentElement.style.zoom = String(zoom);
     if (document.getElementById('__rec_cursor')) return;
     const c = document.createElement('div');
     c.id = '__rec_cursor';
@@ -145,8 +192,21 @@ async function installCursor(p) {
 // what the screen says, verbatim, so numbers in captions come from this take
 async function readScreen(p) {
   return p.evaluate(() => {
-    const t = (s) => [...document.querySelectorAll(s)].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
-    return { url: location.href, verdict: t('.verdict'), distance: t('.verdict .dist'), zero: t('.zero'), headings: t('h1,h2,h3'), mapsSources: t('[translate="no"]') };
+    const t = (s) => [...document.querySelectorAll(s)].map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const dist = [...document.querySelectorAll('.verdict .dist')].map((e) => [...e.childNodes].map((n) => n.textContent.trim()).filter(Boolean).join(' '));
+    // anything on the page that isn't the app (extensions inject into pages): must stay empty
+    const okTop = new Set(['HEAD', 'BODY', 'SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT', 'META', 'TITLE']);
+    // Firebase App Check's own invisible reCAPTCHA host + iframes are expected; anything else is reported with its size
+    const own = (e) => e.id === 'root' || e.id === '__rec_cursor' || e.id.startsWith('fire_app_check') || e.closest('[id^="fire_app_check"]') || /recaptcha/.test(e.src || '');
+    const desc = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); const shown = r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
+      return `<${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.src ? ' src=' + e.src.slice(0, 60) : ''}> ${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)} ${shown ? 'VISIBLE' : 'invisible'}`; };
+    const foreign = [...new Set([...document.documentElement.children, ...document.body.children, ...document.querySelectorAll('iframe')])]
+      .filter((e) => !okTop.has(e.tagName) && !own(e)).map(desc);
+    return {
+      url: location.href, online: navigator.onLine,
+      verdict: t('.verdict'), distance: dist, zero: t('.zero'), localNote: t('.localbar'), strip: t('.strip'),
+      headings: t('h1,h2,h3'), ledger: t('table.ledger tbody tr'), mapsSources: t('[translate="no"]'), foreign,
+    };
   });
 }
 async function devMarkers(p) {
@@ -156,20 +216,21 @@ async function devMarkers(p) {
 // ---------- main ----------
 if (flag('--selftest')) args.push('--shot', 'selftest', '--url', 'file://selftest');
 if (flag('--list') || !opt('--shot')) {
-  console.log('Shots:'); for (const [k, f] of Object.entries(FLOWS)) console.log(`  ${k.padEnd(20)} ${f.what}${f.needsPhoto ? '  (needs --photo)' : ''}`);
-  console.log('\nUsage: node video/record-web.mjs --url <app url> --shot <name> [--photo <file>] [--zoom 1.1] [--save]');
+  console.log('Shots:'); for (const [k, f] of Object.entries(FLOWS)) console.log(`  ${k.padEnd(16)} ${f.what}`);
+  console.log('\nUsage: node video/record-web.mjs --shot <name> [--url http://localhost:5173/?live=1] [--photo <file>] [--save]');
   process.exit(0);
 }
 const SHOT = opt('--shot');
 const flow = FLOWS[SHOT];
 if (!flow) { console.error(`Unknown shot "${SHOT}". Try --list.`); process.exit(1); }
-const URL = opt('--url');
-if (!URL) { console.error('--url is required (the hosted app, or http://localhost:5173/?live=1 as the fallback).'); process.exit(1); }
+const URL = opt('--url', 'http://localhost:5173/?live=1');
 const PHOTO = opt('--photo') ? path.resolve(opt('--photo').replace(/^~/, os.homedir())) : undefined;
-if (flow.needsPhoto && (!PHOTO || !existsSync(PHOTO))) { console.error('This shot needs --photo <your public-place photo with GPS>.'); process.exit(1); }
-const ZOOM = Number(opt('--zoom', '1.1'));
+if (PHOTO && !existsSync(PHOTO)) { console.error(`No such photo: ${PHOTO}`); process.exit(1); }
+const ZOOM = Number(opt('--zoom', '1'));
+const GAP = Number(opt('--gap', '30'));
 const SAVE = flag('--save');
 const CDP = opt('--cdp', 'http://127.0.0.1:9333');
+let offline = false, cloudChecks = 0;
 
 const SELFTEST = SHOT === 'selftest';
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -179,79 +240,99 @@ if (!context) { console.error('No browser context on that Chrome.'); process.exi
 const page = await context.newPage();
 const cdp = await context.newCDPSession(page);
 // The emulated viewport alone decides the captured size: exactly 1920x1080 at scale 1, whatever the window
-// size (do NOT resize the window: then the capture follows the window instead). Screencast frames are captured
-// at CSS pixels, so the 110% "browser zoom" is CSS zoom on the page (see installCursor), and frames stay crisp.
+// size (do NOT resize the window: then the capture follows the window instead).
 await cdp.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+await cdp.send('Network.enable');
+async function setOffline(on) {
+  offline = on;
+  await cdp.send('Network.emulateNetworkConditions', { offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+}
 
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const work = path.join(ROOT, 'videos', 'build', 'rec', `${SHOT}-${stamp}`);
 mkdirSync(work, { recursive: true });
 const frames = [];
 const markers = [];
+const snaps = [];
 let t0 = 0, tStart = 0, recording = false;
 const mark = (label) => { const t = (Date.now() - t0) / 1000; markers.push({ label, t: +t.toFixed(2) }); console.log(`  ${t.toFixed(1).padStart(6)} s  ${label}`); };
+const snap = async (label) => {
+  const s = { label, t: +((Date.now() - t0) / 1000).toFixed(2), ...(await readScreen(page)) };
+  snaps.push(s);
+  console.log(`  ${s.t.toFixed(1).padStart(6)} s  [${label}] distance=${JSON.stringify(s.distance)} zero=${JSON.stringify(s.zero)}${s.localNote.length ? ' (on-device stranger note shown)' : ''}${s.foreign.length ? '  FOREIGN ELEMENTS: ' + s.foreign.join(', ') : ''}`);
+};
 
-let ok = false, dev = [];
+let failed = null, dev = [];
 try {
   await flow.pre(page, () => {});
-  if (process.env.REC_DEBUG) console.log('viewport', await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]));
   dev = await devMarkers(page);
-  if (dev.length && !flag('--allow-dev')) throw new Error(`Dev banners on screen (${dev.join(' | ')}). Use the production build, or pass --allow-dev for a test take.`);
-  cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
-    cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
-    if (!recording) return;
-    const f = path.join(work, `f${String(frames.length).padStart(6, '0')}.jpg`);
-    writeFileSync(f, Buffer.from(data, 'base64'));
-    frames.push({ f, ts: metadata.timestamp, recv: Date.now() / 1000 });
-  });
-  // clock starts before the screencast, and earlier-painted frames are clamped to it, so the file length = the take length
-  t0 = Date.now(); tStart = t0 / 1000; recording = true;
-  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
-  console.log(`Recording ${SHOT}…`);
-  await flow.act(page, mark);
-  const tEnd = Date.now() / 1000;
-  recording = false;
-  await cdp.send('Page.stopScreencast');
-  dev = dev.concat(await devMarkers(page));
-  const screen = await readScreen(page);
-  ok = true;
-
-  // ---------- frames → constant-rate 1080p H.264 ----------
-  if (frames.length < 2) throw new Error('No frames were captured.');
-  // frame timestamps use Chrome's own clock: map them onto ours with the smallest delivery delay seen,
-  // and clamp frames painted before the take started, so the file is exactly as long as the take
-  const offset = Math.min(...frames.map((fr) => fr.recv - fr.ts));
-  if (process.env.REC_DEBUG) console.log('offset', offset.toFixed(3), 'first', (frames[0].ts - tStart).toFixed(3), (frames[0].recv - tStart).toFixed(3), 'last', (frames.at(-1).recv - tStart).toFixed(3), 'end', (tEnd - tStart).toFixed(3));
-  for (const fr of frames) fr.t = Math.min(tEnd, Math.max(tStart, fr.ts + offset));
-  const size = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', frames[0].f]).toString().trim();
-  if (size !== `${W},${H}`) console.warn(`WARNING: captured frames are ${size.replace(',', 'x')}, not ${W}x${H}. They will be scaled (softer text). Check the Chrome window.`);
-  // resample onto an exact 30 fps grid: output frame k shows the newest capture at or before k/30 s
-  const seq = path.join(work, 'seq'); mkdirSync(seq);
-  const n = Math.round((tEnd - tStart) * FPS);
-  for (let k = 0, j = 0; k < n; k++) {
-    while (j + 1 < frames.length && frames[j + 1].t - tStart <= k / FPS) j++;
-    symlinkSync(frames[j].f, path.join(seq, `s${String(k).padStart(6, '0')}.jpg`));
-  }
-  mkdirSync(path.join(INBOX, 'old'), { recursive: true });
-  const name = dev.length ? `${SHOT}-DEV` : SHOT;
-  const out = SELFTEST ? path.join(ROOT, 'videos', 'build', 'selftest.mp4') : path.join(INBOX, `${name}.mp4`);
-  if (existsSync(out)) renameSync(out, path.join(INBOX, 'old', `${name}.${stamp}.mp4`));
-  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(seq, 's%06d.jpg'),
-    '-vf', `scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0xf4f7f5,format=yuv420p`,
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-movflags', '+faststart', out], { stdio: 'inherit' });
-  const take = { shot: SHOT, recordedAt: new Date().toISOString(), seconds: +(tEnd - tStart).toFixed(2), zoom: ZOOM, devBanners: dev, markers, screen };
-  writeFileSync(SELFTEST ? out.replace(/\.mp4$/, '.take.json') : path.join(INBOX, `${name}.take.json`), JSON.stringify(take, null, 2));
-  if (!flag('--keep-frames')) rmSync(work, { recursive: true, force: true });
-  console.log(`\n${path.relative(ROOT, out)}  (${take.seconds} s, ${frames.length} frames)`);
-  console.log('On screen in this take:', JSON.stringify({ distance: screen.distance, zero: screen.zero }, null, 0));
-  if (screen.mapsSources.length) console.log('Google Maps sources were on screen: keep them in the cut.');
-  if (dev.length) console.log(`DEV take (${dev.join(' | ')}): saved as ${name}.mp4, which assemble.mjs ignores.`);
+  if (dev.length && !flag('--allow-dev')) throw new Error(`Dev banners on screen (${dev.join(' | ')}). Use ?live=1 / the production build, or pass --allow-dev for a test take.`);
 } catch (e) {
-  console.error(`\nTake failed: ${e.message}`);
-} finally {
-  recording = false;
-  await cdp.send('Page.stopScreencast').catch(() => {});
-  await page.close().catch(() => {}); // only our own tab. Never browser.close() on the attached Chrome: that is the user's Nano Chrome.
+  console.error(`Set-up failed: ${e.message}`);
+  await page.close().catch(() => {});
   if (SELFTEST) await browser.close().catch(() => {});
-  process.exit(ok ? 0 : 1);
+  process.exit(1);
 }
+cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
+  cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+  if (!recording) return;
+  const f = path.join(work, `f${String(frames.length).padStart(6, '0')}.jpg`);
+  writeFileSync(f, Buffer.from(data, 'base64'));
+  frames.push({ f, ts: metadata.timestamp, recv: Date.now() / 1000 });
+});
+// clock starts before the screencast, and earlier-painted frames are clamped to it, so the file length = the take length
+t0 = Date.now(); tStart = t0 / 1000; recording = true;
+await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
+console.log(`Recording ${SHOT} on ${URL}…`);
+try {
+  await flow.act(page, mark, snap);
+} catch (e) {
+  failed = e;
+  console.error(`\nFlow stopped: ${e.message.split('\n')[0]}`);
+  await snap('at failure').catch(() => {});
+  await sleep(1000);
+}
+const tEnd = Date.now() / 1000;
+recording = false;
+await cdp.send('Page.stopScreencast').catch(() => {});
+dev = dev.concat(await devMarkers(page).catch(() => []));
+if (offline) await setOffline(false).catch(() => {});
+await page.close().catch(() => {}); // only our own tab. Never browser.close() on the attached Chrome: that is the user's Nano Chrome.
+if (SELFTEST) await browser.close().catch(() => {});
+
+// ---------- frames → constant-rate 1080p H.264 (also for a failed take: keep what was recorded) ----------
+if (frames.length < 2) { console.error('No frames were captured.'); process.exit(1); }
+// frame timestamps use Chrome's own clock: map them onto ours with the smallest delivery delay seen,
+// and clamp frames painted before the take started, so the file is exactly as long as the take
+const offset = Math.min(...frames.map((fr) => fr.recv - fr.ts));
+for (const fr of frames) fr.t = Math.min(tEnd, Math.max(tStart, fr.ts + offset));
+// (the very first frame can come from before the viewport override settles, so check one from the middle)
+const size = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', frames[Math.floor(frames.length / 2)].f]).toString().trim();
+if (size !== `${W},${H}`) console.warn(`WARNING: captured frames are ${size.replace(',', 'x')}, not ${W}x${H}. They will be scaled (softer text). Check the Chrome window.`);
+// resample onto an exact 30 fps grid: output frame k shows the newest capture at or before k/30 s
+const seq = path.join(work, 'seq'); mkdirSync(seq);
+const n = Math.round((tEnd - tStart) * FPS);
+for (let k = 0, j = 0; k < n; k++) {
+  while (j + 1 < frames.length && frames[j + 1].t - tStart <= k / FPS) j++;
+  symlinkSync(frames[j].f, path.join(seq, `s${String(k).padStart(6, '0')}.jpg`));
+}
+mkdirSync(path.join(INBOX, 'old'), { recursive: true });
+const name = `${SHOT}${dev.length ? '-DEV' : ''}${failed ? '-PARTIAL' : ''}`;
+const out = SELFTEST ? path.join(ROOT, 'videos', 'build', 'selftest.mp4') : path.join(INBOX, `${name}.mp4`);
+const takeFile = SELFTEST ? out.replace(/\.mp4$/, '.take.json') : path.join(INBOX, `${name}.take.json`);
+for (const f of [out, takeFile]) if (existsSync(f) && !SELFTEST) renameSync(f, path.join(INBOX, 'old', path.basename(f).replace(/(\.take)?\.(mp4|json)$/, `.${stamp}$1.$2`)));
+execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(seq, 's%06d.jpg'),
+  '-vf', `scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0xf4f7f5,format=yuv420p`,
+  '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-movflags', '+faststart', out], { stdio: 'inherit' });
+const take = {
+  shot: SHOT, url: URL, recordedAt: new Date().toISOString(), seconds: +(tEnd - tStart).toFixed(2), zoom: ZOOM, photo: PHOTO ? path.basename(PHOTO) : 'app sample (Zlín)',
+  cloudChecksStarted: cloudChecks, failed: failed ? failed.message.split('\n')[0] : null, devBanners: dev, markers, snaps,
+};
+writeFileSync(takeFile, JSON.stringify(take, null, 2));
+if (!flag('--keep-frames')) rmSync(work, { recursive: true, force: true });
+console.log(`\n${path.relative(ROOT, out)}  (${take.seconds} s, ${frames.length} frames, ${cloudChecks} cloud check(s) started)`);
+const foreign = [...new Set(snaps.flatMap((s) => s.foreign))];
+if (foreign.length) console.log(`FOREIGN ELEMENTS ON THE PAGE (extensions?): ${foreign.join(', ')}`);
+if (snaps.some((s) => s.mapsSources.length)) console.log('Google Maps sources were on screen: keep them in the cut.');
+if (dev.length) console.log(`DEV take (${dev.join(' | ')}): saved as ${name}.mp4, which assemble.mjs ignores.`);
+process.exit(failed ? 1 : 0);

@@ -87,6 +87,7 @@ for (const s of segs) {
     what: s.what, mustShow: s.mustShow, drop: `videos/inbox/${s.file}.mov`,
   } });
   s.captions.forEach((c, i) => jobs.push({ out: png(`${s.id}-cap${i}`), card: { template: 'caption', text: c.text }, transparent: true }));
+  if (s.badge) jobs.push({ out: png(`${s.id}-badge`), card: { template: 'badge', ...s.badge }, transparent: true });
 }
 const stampText = draft ? `DRAFT · ${missingShots.length} shot${missingShots.length === 1 ? '' : 's'} missing · ${missingVars.length} number${missingVars.length === 1 ? '' : 's'} to fill` : null;
 if (stampText) jobs.push({ out: png('stamp'), card: { template: 'stamp', text: stampText }, transparent: true });
@@ -116,6 +117,8 @@ function buildSegment(s, withCaps) {
     chain.push(`[${last}][o${n}]overlay=0:0:enable='between(t,${a},${b})'[v${n}]`);
     last = `v${n}`; n++;
   };
+  // a badge is part of the picture (e.g. OFFLINE), so it is in the clean version too
+  if (s.badge) over(png(`${s.id}-badge`), s.badge.t ?? 0, s.badge.d != null ? (s.badge.t ?? 0) + s.badge.d : s.dur, true);
   if (withCaps) s.captions.forEach((c, i) => over(png(`${s.id}-cap${i}`), c.t, c.t + c.d, true));
   if (stampText) over(png('stamp'), 0, s.dur, false);
   if (s.fadeOut) { chain.push(`[${last}]fade=t=out:st=${s.dur - s.fadeOut}:d=${s.fadeOut}[vf]`); last = 'vf'; }

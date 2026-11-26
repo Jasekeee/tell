@@ -1,34 +1,42 @@
 {
-  "_readme": "Edit list for the Tell demo video. Run: node video/assemble.mjs. Every segment lasts exactly `dur` seconds, so captions stay in sync whatever footage is dropped in. A clip or placeholder auto-uses videos/inbox/<file>.(mov|mp4|m4v|webm) if it exists; otherwise a marked placeholder card is shown. Fill `vars` only with numbers read off a real take. Unfilled vars render as [from real take] and the whole video gets a DRAFT stamp.",
-  "output": "draft-v0",
+  "_readme": "Edit list for the Tell demo video. Run: node video/assemble.mjs. Every segment lasts exactly `dur` seconds, so captions stay in sync whatever footage is dropped in. A clip or placeholder auto-uses videos/inbox/<file>.(mov|mp4|m4v|webm) if it exists (from second `in`); otherwise a marked placeholder card is shown. Fill `vars` only with what a real take's .take.json says was on screen. Unfilled vars render as [from real take] and the whole video gets a DRAFT stamp.",
+  "output": "draft-v1",
   "maxSeconds": 179,
-  "flags": { "ios": true },
+  "flags": { "ios": true, "iphone_shot": false },
+  "takes": {
+    "take01-dev": "Nov 26, 16:23 UTC. record-web.mjs --shot take on http://localhost:5173/?live=1 (real cloud calls), app sample (Zlín). Online part complete; its offline part failed (the dev server serves the sample no-cache, so it can't load offline) and is not used.",
+    "take02-hosted-offline": "Nov 26, ~16:50 UTC. record-web.mjs --shot hybrid --offline-only on https://tell-hybrid.web.app/ (one unrecorded online warm-up check, then this tab offline via CDP). App sample (Zlín)."
+  },
   "vars": {
-    "hook_distance": { "value": null, "note": "the distance the result screen showed in the shot01 take, exactly as displayed (number + unit)" },
-    "proof_requests": { "value": null, "note": "the big number on the Proof page in the shot05 take (network requests while reading)" },
-    "after_distance": { "value": null, "note": "the distance the After screen showed in the shot08 take, exactly as displayed" }
+    "hook_distance": { "value": "318 m", "note": "take01-dev.take.json, snap 'result', distance (the cloud stranger, measured on the device)" },
+    "proof_requests": { "value": "0", "note": "take01-dev.take.json, snap 'proof', zero (network requests while reading)" },
+    "cloud_lines": { "value": "3 lines", "note": "take01-dev.take.json, snap 'result', strip: 'Sent to the stranger: 3 lines of text'" },
+    "after_remaining": { "value": "1 clue", "note": "take01-dev.take.json, snap 'after', verdict: 'But 1 clue can still be read.' (the after screen said 'No guess', not 'Safe to post')" },
+    "offline_distance": { "value": "84 km", "note": "take02-hosted-offline.take.json, snap 'offline result', distance (the on-device stranger; ledger: 'Stranger test on_device Gemini Nano (in Chrome)')" }
   },
   "segments": [
     {
-      "id": "s01", "kind": "clip", "source": "web", "dur": 14, "file": "shot01-web-hook", "in": 0,
-      "what": "Welcome screen. Choose your public-place photo. Tags pop onto the sign and house number, the magenta ring shrinks, the big distance number lands.",
-      "mustShow": "tags popping, the ring, the big number",
+      "id": "s01a", "kind": "clip", "source": "web", "dur": 3, "file": "take01-dev", "in": 7.5,
+      "what": "Welcome screen; the pointer goes to 'Try a sample photo' and clicks.",
+      "captions": [{ "t": 0.2, "d": 2.7, "text": "This is a real street photo from Zlín, in Czechia." }]
+    },
+    {
+      "id": "s01b", "kind": "clip", "source": "web", "dur": 8, "file": "take01-dev", "in": 22.2,
+      "what": "End of the reading, chips filled in, then the result: tags, the big distance number, the ring shrinking.",
       "captions": [
-        { "t": 0.3, "d": 2.4, "text": "This is a photo I almost posted." },
-        { "t": 2.7, "d": 2.5, "text": "My laptop just read it, offline," },
-        { "t": 5.2, "d": 3.4, "text": "and a stranger with nothing but the words in it" },
-        { "t": 8.6, "d": 4.6, "text": "got within {{hook_distance}} of where I was standing." }
+        { "t": 0.2, "d": 3.2, "text": "My laptop is reading it right now, on the device." },
+        { "t": 3.4, "d": 2.5, "text": "Then a stranger with only the words in it" },
+        { "t": 5.9, "d": 2.0, "text": "got within {{hook_distance}} of where it was taken." }
       ]
     },
     {
-      "id": "s01b", "kind": "card", "dur": 5,
-      "card": { "template": "number", "pre": "A stranger got within", "value": "{{hook_distance}}", "post": "of where I was standing. Measured on this device.", "pill": "Photo: never uploaded." },
+      "id": "s01c", "kind": "card", "dur": 5,
+      "card": { "template": "number", "pre": "A stranger got within", "value": "{{hook_distance}}", "post": "of where this photo was taken. Measured on this device.", "pill": "Photo: never uploaded." },
       "captions": [{ "t": 0.4, "d": 4.2, "text": "The photo never left this device." }]
     },
     {
-      "id": "s02", "kind": "clip", "source": "web", "dur": 6, "file": "shot02-web-ring", "in": 0,
-      "what": "Welcome screen, hands off. Let the ring animation play from Country down to Door.",
-      "mustShow": "the ring shrinking, Country to Door",
+      "id": "s02", "kind": "clip", "source": "web", "dur": 6, "file": "take01-dev", "in": 0.75,
+      "what": "Welcome screen loading: the ring shrinks from Country to Door.",
       "captions": [
         { "t": 0.2, "d": 2.6, "text": "You don't need GPS to find someone." },
         { "t": 2.8, "d": 3.1, "text": "A house number, a school crest, a street sign is enough." }
@@ -47,85 +55,98 @@
       ]
     },
     {
-      "id": "s03", "kind": "clip", "source": "web", "dur": 14, "file": "shot03-web-reading", "in": 0,
-      "what": "Pick the photo again. Reading screen: steps light up (whole photo, then 4 parts), clue chips appear live.",
-      "mustShow": "live chips, 'on this device'",
+      "id": "s03", "kind": "clip", "source": "web", "dur": 12.6, "file": "take01-dev", "in": 9.6,
+      "what": "The reading screen from the start: steps light up, clue chips appear live.",
       "captions": [
         { "t": 0.2, "d": 3.4, "text": "It reads the whole photo, then looks closer at four parts," },
         { "t": 3.6, "d": 1.4, "text": "all on the device." },
         { "t": 5.0, "d": 3.6, "text": "The moment it has clues, a stranger, Gemini in the cloud," },
-        { "t": 8.6, "d": 4.2, "text": "gets only this text and tries to find the place." }
+        { "t": 8.6, "d": 3.8, "text": "gets only this text and tries to find the place." }
       ]
     },
     {
-      "id": "s04", "kind": "clip", "source": "web", "dur": 16, "file": "shot04-web-result", "in": 0,
-      "what": "Result screen: clue list left, verdict and ring right. Slowly hover the clues. If Google Maps sources are shown, keep them fully in frame.",
-      "mustShow": "verdict, 'measured on this device', Google Maps sources if present (never cut)",
+      "id": "s04", "kind": "clip", "source": "web", "dur": 9.6, "file": "take01-dev", "in": 30.2,
+      "what": "The result; the pointer moves over each clue.",
       "captions": [
-        { "t": 0.2, "d": 3.8, "text": "And here's the important part: my device checks the stranger." },
-        { "t": 4.0, "d": 4.0, "text": "It compares the guess with the photo's real location, locally." },
-        { "t": 8.0, "d": 3.4, "text": "Whatever the stranger claims, Tell doesn't take its word." },
-        { "t": 11.4, "d": 3.0, "text": "It measures." }
+        { "t": 0.2, "d": 3.2, "text": "Here's the important part: my device checks the stranger." },
+        { "t": 3.4, "d": 3.2, "text": "It compares the guess with the photo's real location, right here." },
+        { "t": 6.6, "d": 2.9, "text": "Whatever the stranger claims, Tell measures." }
       ]
     },
     {
-      "id": "s05", "kind": "clip", "source": "web", "dur": 16, "file": "shot05-web-proof", "in": 0,
-      "what": "Click 'See what was sent'. Hold on the big number, then scroll to 'Sent to the cloud' and the step table (on_device / in_cloud).",
-      "mustShow": "the big request count, the sent lines, the on_device / in_cloud table",
+      "id": "s05", "kind": "clip", "source": "web", "dur": 14.6, "file": "take01-dev", "in": 39.6,
+      "what": "Proof page: the big 0, 'Sent to the cloud' lines, then the step table (on_device / in_cloud).",
       "captions": [
-        { "t": 0.2, "d": 1.8, "text": "Don't trust me, check." },
-        { "t": 2.0, "d": 3.0, "text": "{{proof_requests}} network requests while my photo was read." },
-        { "t": 5.0, "d": 3.6, "text": "These are the exact lines that went to the cloud." },
-        { "t": 8.6, "d": 3.6, "text": "Every step is labelled by the SDK itself:" },
-        { "t": 12.2, "d": 3.4, "text": "on device, or in the cloud." }
+        { "t": 0.4, "d": 1.8, "text": "Don't trust me, check." },
+        { "t": 2.2, "d": 3.0, "text": "{{proof_requests}} network requests while the photo was read." },
+        { "t": 5.2, "d": 3.6, "text": "These are the exact lines that went to the cloud." },
+        { "t": 8.8, "d": 3.0, "text": "Every step is labelled by the SDK itself:" },
+        { "t": 11.8, "d": 2.7, "text": "on device, or in the cloud." }
       ]
     },
     {
-      "id": "s06", "kind": "placeholder", "source": "iphone", "onlyIf": "ios", "dur": 20, "file": "shot06-iphone-airplane",
-      "what": "Swipe down, turn Airplane mode ON so the icon shows. Photos, pick the photo, Share, Tell. Clues appear. The stranger step shows the calm 'You're offline' state.",
-      "mustShow": "the airplane icon, clues appearing, the offline state",
+      "id": "s06a", "kind": "clip", "source": "web", "dur": 9, "file": "take02-hosted-offline", "in": 0.5,
+      "what": "OFFLINE (this tab). Welcome, 'Try a sample photo', the reading starts on the device.",
+      "badge": { "icon": "offline", "text": "Offline · no network in this browser tab" },
       "captions": [
-        { "t": 0.3, "d": 1.9, "text": "Airplane mode." },
-        { "t": 2.2, "d": 2.4, "text": "It still reads everything," },
-        { "t": 4.6, "d": 3.4, "text": "because the reading never needed the internet." },
-        { "t": 8.0, "d": 3.4, "text": "Only the stranger test needs a connection," },
-        { "t": 11.4, "d": 3.4, "text": "and it would get words, not pixels." }
+        { "t": 0.3, "d": 2.1, "text": "Now, no internet at all." },
+        { "t": 2.4, "d": 3.2, "text": "It still reads everything, right here on the device." },
+        { "t": 5.6, "d": 3.2, "text": "The reading never needed the internet." }
       ]
     },
     {
-      "id": "s06w", "kind": "placeholder", "source": "mac", "unless": "ios", "dur": 20, "file": "shot06-web-offline",
-      "what": "Record the whole Mac screen (QuickTime, Cmd+Shift+5). Turn Wi-Fi OFF from the menu bar so it is visible. Pick the photo. Clues still appear, the stranger step says you're offline.",
-      "mustShow": "the Wi-Fi-off icon in the menu bar, clues appearing, the offline state",
+      "id": "s06b", "kind": "clip", "source": "web", "dur": 10.5, "file": "take02-hosted-offline", "in": 17.5,
+      "what": "OFFLINE. End of the reading, then the result with the green note: the stranger ran on this device; 'nothing was sent'.",
+      "badge": { "icon": "offline", "text": "Offline · no network in this browser tab" },
       "captions": [
-        { "t": 0.3, "d": 1.9, "text": "No internet." },
-        { "t": 2.2, "d": 2.4, "text": "It still reads everything," },
-        { "t": 4.6, "d": 3.4, "text": "because the reading never needed the internet." },
-        { "t": 8.0, "d": 3.4, "text": "Only the stranger test needs a connection," },
-        { "t": 11.4, "d": 3.4, "text": "and it would get words, not pixels." }
+        { "t": 0.2, "d": 3.2, "text": "And the stranger? The cloud can't be reached," },
+        { "t": 3.4, "d": 4.0, "text": "so Firebase AI Logic's hybrid mode runs it on Gemini Nano, on the device." },
+        { "t": 7.4, "d": 2.9, "text": "Text only, and nothing is sent." }
       ]
     },
     {
-      "id": "s07", "kind": "placeholder", "source": "iphone", "onlyIf": "ios", "dur": 8, "file": "shot07-iphone-online",
-      "what": "Airplane mode OFF. The stranger test runs and the result appears.",
-      "mustShow": "the airplane icon going away, the stranger test running",
-      "captions": []
-    },
-    {
-      "id": "s07w", "kind": "placeholder", "source": "mac", "unless": "ios", "dur": 8, "file": "shot07-web-online",
-      "what": "Wi-Fi back ON from the menu bar. The stranger test runs and the result appears.",
-      "mustShow": "the Wi-Fi icon coming back, the stranger test running",
-      "captions": []
-    },
-    {
-      "id": "s08", "kind": "clip", "source": "web", "dur": 28, "file": "shot08-web-fix", "in": 0,
-      "what": "Click 'Hide N clues'. Grey boxes cover the sign and number. Click 'Hide N parts and check again'. Reading again, stranger again, the dashed ring shows the old guess. Then 'Save cleaned photo' (only if the take says Safe to post).",
-      "mustShow": "grey boxes, the dashed 'before' ring, the new distance",
+      "id": "s06c", "kind": "clip", "source": "web", "dur": 7, "file": "take02-hosted-offline", "in": 32.0,
+      "what": "OFFLINE. Proof page step table: 'Stranger test · on_device · Gemini Nano (in Chrome)'.",
+      "badge": { "icon": "offline", "text": "Offline", "pos": "top-left" },
       "captions": [
-        { "t": 0.3, "d": 2.2, "text": "Hide what gives it away." },
-        { "t": 2.5, "d": 4.2, "text": "Not a blur: a blurred blue sign still says “blue street sign”." },
-        { "t": 8.0, "d": 4.0, "text": "Tell reads it again, the stranger tries again…" },
-        { "t": 12.0, "d": 4.6, "text": "and now its best guess lands {{after_distance}} away." },
-        { "t": 20.0, "d": 5.0, "text": "Save it: the grey stays, and all the location data goes." }
+        { "t": 0.2, "d": 3.4, "text": "The SDK itself reports where it ran: on device." },
+        { "t": 3.6, "d": 3.3, "text": "It's a weaker stranger: it lands {{offline_distance}} away." }
+      ]
+    },
+    {
+      "id": "s06i", "kind": "placeholder", "source": "iphone", "onlyIf": "iphone_shot", "dur": 10, "file": "shot06-iphone-airplane",
+      "what": "Optional, off by default (flags.iphone_shot). Airplane mode ON so the icon shows; Photos → Share → Tell; clues appear on the iPhone.",
+      "mustShow": "the airplane icon, clues appearing",
+      "captions": [{ "t": 0.3, "d": 4.0, "text": "Same on iPhone, in Airplane mode, with Apple's on-device model." }]
+    },
+    {
+      "id": "s07", "kind": "card", "dur": 10,
+      "card": {
+        "template": "compare", "title": "Same photo, two strangers",
+        "devWho": "On this device, offline", "devHow": "Gemini Nano, through Firebase AI Logic's hybrid mode. Nothing was sent.", "devValue": "{{offline_distance}}",
+        "cloudWho": "In the cloud, online", "cloudHow": "Gemini, given only {{cloud_lines}} of text. Never the photo.", "cloudValue": "{{hook_distance}}",
+        "foot": "Both distances were measured on this device, against the photo's own location data."
+      },
+      "captions": [
+        { "t": 0.2, "d": 3.8, "text": "Online, the cloud stranger knows far more of the world." },
+        { "t": 4.0, "d": 5.7, "text": "Same photo: {{offline_distance}} on the device, {{hook_distance}} from the cloud." }
+      ]
+    },
+    {
+      "id": "s08a", "kind": "clip", "source": "web", "dur": 8, "file": "take01-dev", "in": 54.3,
+      "what": "Result → 'Hide 4 clues' → grey areas → 'Hide the grey areas and check again'.",
+      "captions": [
+        { "t": 0.3, "d": 2.1, "text": "Hide what gives it away." },
+        { "t": 2.4, "d": 4.4, "text": "Not a blur: a blurred blue sign still says “blue street sign”." }
+      ]
+    },
+    {
+      "id": "s08b", "kind": "clip", "source": "web", "dur": 13.5, "file": "take01-dev", "in": 126.0,
+      "what": "End of the re-check, then the After screen: 'No guess', the dashed ring of the earlier guess, 'Clues still readable'.",
+      "captions": [
+        { "t": 0.2, "d": 4.0, "text": "Tell reads it again, the stranger tries again…" },
+        { "t": 7.8, "d": 2.4, "text": "and now it can't place it at all." },
+        { "t": 10.2, "d": 3.2, "text": "But {{after_remaining}} can still be read, so Tell says: hide a little more." }
       ]
     },
     {
@@ -135,18 +156,17 @@
         { "t": 0.2, "d": 1.8, "text": "One trap we designed around:" },
         { "t": 2.0, "d": 4.4, "text": "the “prefer on-device” mode silently uses the cloud when the local model is missing." },
         { "t": 6.4, "d": 2.2, "text": "For a privacy tool, that's a leak." },
-        { "t": 8.6, "d": 4.2, "text": "Tell uses on-device-only, discards any answer that didn't come from the device," },
-        { "t": 12.8, "d": 2.2, "text": "and refuses rather than uploading." },
+        { "t": 8.6, "d": 4.2, "text": "Pixels only ever go to on-device-only. Only the text-only stranger may fall back." },
+        { "t": 12.8, "d": 2.2, "text": "No local model? Tell refuses rather than uploading." },
         { "t": 15.0, "d": 2.8, "text": "Same rules on iPhone, with Apple's on-device model.", "onlyIf": "ios" }
       ]
     },
     {
-      "id": "s10", "kind": "clip", "source": "web", "dur": 6, "file": "shot10-web-welcome", "in": 0,
-      "what": "Welcome screen, still. Mouse out of the way.",
-      "mustShow": "the headline and the ring",
+      "id": "s10", "kind": "clip", "source": "web", "dur": 5.5, "file": "take01-dev", "in": 3.0,
+      "what": "Welcome screen, still.",
       "captions": [
-        { "t": 0.6, "d": 1.4, "text": "Tell." },
-        { "t": 2.0, "d": 3.8, "text": "See how close a stranger could get, before you post." }
+        { "t": 0.5, "d": 1.2, "text": "Tell." },
+        { "t": 1.7, "d": 3.7, "text": "See how close a stranger could get, before you post." }
       ]
     },
     {

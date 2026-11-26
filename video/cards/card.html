@@ -62,10 +62,10 @@ body.transparent { background: transparent; }
 .split .mid .no { color: var(--overprint); }
 
 /* modes */
-.modes h1 { font: 600 84px/1 var(--sign); margin: 0 0 40px; }
+.modes h1 { font: 600 80px/1 var(--sign); margin: 0 0 30px; }
 .modes h1 code { font: 600 0.82em/1 var(--code); color: var(--overprint); }
 .modes table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 32px; }
-.modes td { padding: 22px 28px; border-bottom: 2px solid var(--rule); vertical-align: top; line-height: 1.35; }
+.modes td { padding: 18px 28px; border-bottom: 2px solid var(--rule); vertical-align: top; line-height: 1.35; }
 .modes td:first-child { width: 520px; white-space: nowrap; }
 .modes td code { font: 600 30px/1.3 var(--code); }
 .modes tr.trap td { background: var(--overprint-wash); border-bottom: 0; }
@@ -98,6 +98,29 @@ body.transparent { background: transparent; }
 .ph .how code, .ph .drop code { white-space: nowrap; }
 .ph .how code, .ph .drop code { font: 600 30px/1.3 var(--code); color: var(--ink); background: var(--sunken); padding: 4px 12px; border-radius: 8px; }
 
+/* compare: the two strangers, both distances measured on the device */
+.compare h1 { font: 600 76px/1 var(--sign); margin: 0 0 44px; }
+.compare .rows { display: grid; gap: 26px; }
+.compare .row { display: grid; grid-template-columns: 88px 1fr auto; align-items: center; gap: 30px; background: var(--raised); border-radius: 24px; padding: 30px 44px;
+  box-shadow: 0 1px 0 rgb(23 33 29 / 0.06), 0 22px 50px -26px rgb(23 33 29 / 0.35); border-left: 10px solid; }
+.compare .row.dev { border-color: var(--safe); } .compare .row.cloud { border-color: var(--water); }
+.compare .row svg { width: 64px; height: 64px; }
+.compare .row.dev svg { color: var(--safe); } .compare .row.cloud svg { color: var(--water); }
+.compare .who { font: 600 46px/1.05 var(--sign); margin: 0 0 6px; }
+.compare .how { font: 400 29px/1.35 var(--text); color: var(--ink-2); margin: 0; }
+.compare .d { font: 600 112px/0.9 var(--sign); font-variant-numeric: tabular-nums lining-nums; letter-spacing: -0.02em; white-space: nowrap; }
+.compare .row.dev .d { color: var(--ink); } .compare .row.cloud .d { color: var(--overprint); }
+.compare .d .todo { font-size: 54px; }
+.compare .foot { margin: 34px 0 0; font: 400 30px/1.4 var(--text); color: var(--ink-2); }
+
+/* badge: part of the picture (e.g. OFFLINE), top centre, over footage */
+/* sits in the empty centre of the app's 66 px top bar, so it never covers app content */
+.badge { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 12px; padding: 10px 24px; border-radius: 999px;
+  background: rgb(23 33 29 / 0.94); color: #fff; font: 700 27px/1 var(--text); box-shadow: 0 6px 20px -8px rgb(0 0 0 / 0.5); white-space: nowrap; }
+.badge svg { width: 28px; height: 28px; }
+/* top-left, compact: for scrolled pages, where there's no app bar; stays in the page's empty left gutter */
+.badge.top-left { top: 24px; left: 24px; transform: none; }
+
 /* caption overlay (transparent PNG) */
 .cap { position: absolute; left: 0; right: 0; bottom: 58px; display: flex; justify-content: center; }
 .cap span { max-width: 1560px; text-align: center; background: rgb(23 33 29 / 0.88); color: #fff; font: 700 44px/1.28 var(--text);
@@ -121,6 +144,7 @@ const ICON = {
   device: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>',
   cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18Z"/></svg>',
   shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>',
+  offline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 8.5a15 15 0 0 1 4.2-2.6M9.5 4.8A15 15 0 0 1 22 8.5M5 12a10 10 0 0 1 3.5-2.2M14 9.6a10 10 0 0 1 5 2.4M8.5 15.5a5 5 0 0 1 7 0M12 19.5h.01M3 3l18 18"/></svg>',
   arrow: '<svg viewBox="0 0 120 50" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 25h100M88 9l18 16-18 16"/></svg>',
 };
 
@@ -162,12 +186,19 @@ const T = {
       <tr class="trap"><td><code>PREFER_ON_DEVICE</code></td><td>Falls back to the cloud, photo included, when the local model is missing. <span class="verdict">Not used anywhere in Tell.</span></td></tr>
       <tr><td><code>ONLY_ON_DEVICE</code></td><td>Every call that touches pixels. No local model: Tell refuses.<br><span class="ok">“We won't upload your photo.”</span></td></tr>
       <tr><td><code>ONLY_IN_CLOUD</code></td><td>The stranger test. It gets clue text only: no image, no region, no GPS.</td></tr>
+      <tr><td><code>PREFER_IN_CLOUD</code></td><td>The stranger's last try, text only. Cloud unreachable? The SDK runs it on Gemini Nano instead.</td></tr>
     </table>
     <p class="foot">And any reading whose <code>inferenceSource</code> isn't <code>on_device</code> is thrown away.</p></div></div>`,
   end: (c, v) => `<div class="frame end">${bg({ x: 1720, y: 200, step: 80, n: 5, op: 0.3 })}
     <div class="content"><svg class="mark" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" fill="var(--paper)" stroke="var(--overprint)" stroke-width="2.4"/><path d="M14 8.5 19 17.5H9Z" fill="var(--ink)"/></svg>
     <p class="word">Tell</p><p class="tag">See how close a stranger could get, before you post.</p></div>
     <div class="stack">Firebase AI Logic<span>·</span>Gemini Nano${v.__flags?.ios ? '<span>·</span>Apple Foundation Models' : ''}<span>·</span>#BuildHybridAI</div></div>`,
+  compare: (c, v) => `<div class="frame compare">${bg({ op: 0.28, x: 1780, y: 160 })}${brand()}
+    <div class="content"><h1>${fill(c.title, v)}</h1><div class="rows">
+      <div class="row dev">${ICON.device}<div><p class="who">${fill(c.devWho, v)}</p><p class="how">${fill(c.devHow, v)}</p></div><div class="d">${fill(c.devValue, v)}</div></div>
+      <div class="row cloud">${ICON.cloud}<div><p class="who">${fill(c.cloudWho, v)}</p><p class="how">${fill(c.cloudHow, v)}</p></div><div class="d">${fill(c.cloudValue, v)}</div></div>
+    </div>${c.foot ? `<p class="foot">${fill(c.foot, v)}</p>` : ''}</div></div>`,
+  badge: (c, v) => `<div class="frame"><div class="badge ${esc(c.pos ?? '')}">${ICON[c.icon] ?? ''}${fill(c.text, v)}</div></div>`,
   placeholder: (c) => `<div class="frame ph"><div class="box">
     <p class="who">${esc(c.who)}</p>
     <p class="meta">${esc(c.meta)}</p>
@@ -180,8 +211,11 @@ const T = {
   stamp: (c) => `<div class="frame"><div class="stamp">${esc(c.text)}</div></div>`,
 };
 
-window.renderCard = (card, vars) => {
-  document.body.className = card.template === 'caption' || card.template === 'stamp' ? 'transparent' : '';
+const FACES = ['500 40px "Barlow Semi Condensed"', '600 40px "Barlow Semi Condensed"', '700 40px "Barlow Semi Condensed"', '400 40px "Atkinson Hyperlegible"', '700 40px "Atkinson Hyperlegible"'];
+const fontsLoaded = Promise.all(FACES.map((f) => document.fonts.load(f)));
+window.renderCard = async (card, vars) => {
+  await fontsLoaded;
+  document.body.className = ['caption', 'stamp', 'badge'].includes(card.template) ? 'transparent' : '';
   document.getElementById('root').innerHTML = T[card.template](card, vars || {});
   return document.fonts.ready.then(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight}`));
 };
