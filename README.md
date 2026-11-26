@@ -134,7 +134,7 @@ Measured live on Nov 26, 2026, on the Zlín sample at https://tell-hybrid.web.ap
 | Stranger | Measured on the device |
 |---|---|
 | Cloud (online) | 246 m |
-| SDK fallback to Gemini Nano (offline) | 103 km and 11 km in two runs |
+| SDK fallback to Gemini Nano (offline) | 103 km, 11 km and 132 km in three runs |
 | SDK fallback to Gemini Nano (App Check refused the automated browser) | 74–80 km in two runs |
 
 Every fallback run was correctly labelled `on_device`. The on-device stranger knows far less about the world than the
