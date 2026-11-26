@@ -30,7 +30,9 @@ const INBOX = path.join(VIDEOS, 'inbox');
 const BUILD = path.join(VIDEOS, 'build');
 const FPS = 30;
 const PAPER = '0xf4f7f5';
-const X264 = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-r', String(FPS), '-g', String(FPS * 2), '-video_track_timescale', '15360'];
+// every segment is encoded as limited-range BT.709 yuv420p WITH tags: concat -c copy takes the first segment's tags,
+// and a full-range (JPEG-born) web segment first would make every card look grey
+const X264 = ['-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-r', String(FPS), '-g', String(FPS * 2), '-video_track_timescale', '15360'];
 
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
@@ -127,10 +129,10 @@ function buildSegment(s, withCaps) {
   if (s.kind !== 'card' && s.footage) {
     if (s.in) inputs.push('-ss', String(s.in));
     inputs.push('-t', String(s.dur), '-i', s.footage);
-    base = `[0:v]scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=${PAPER},setsar=1,fps=${FPS},format=yuv420p,tpad=stop_mode=clone:stop_duration=${s.dur},trim=duration=${s.dur},setpts=PTS-STARTPTS${cropFilter(s.crop)}`;
+    base = `[0:v]scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos:out_range=tv:out_color_matrix=bt709,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=${PAPER},setsar=1,fps=${FPS},format=yuv420p,tpad=stop_mode=clone:stop_duration=${s.dur},trim=duration=${s.dur},setpts=PTS-STARTPTS${cropFilter(s.crop)}`;
   } else {
     inputs.push('-loop', '1', '-framerate', String(FPS), '-t', String(s.dur), '-i', png(s.id));
-    base = `[0:v]setsar=1,format=yuv420p`;
+    base = `[0:v]setsar=1,scale=out_range=tv:out_color_matrix=bt709,format=yuv420p`;
   }
   const chain = [base + '[v0]'];
   let last = 'v0', n = 1;
