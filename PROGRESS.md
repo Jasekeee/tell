@@ -199,6 +199,12 @@ the billing account **and** **Owner** (or Project Billing Manager) on the projec
 - Maps grounding in the product: waiting on the terms question ("only use … to display"). See the morning summary.
 
 ## Decisions
+- Nov 26: Maps in the product waits for the hackathon Discord answer on the "only use … to display" term, or for the owner's
+  decision. The 16-call test runs on Friday regardless.
+- Nov 26: iOS on the owner's iPhone 16 Pro Max (iOS 27), with a **free Apple ID**. App Check uses the debug provider, there is no
+  App Attest, and the 7-day profile means rebuilding before filming.
+- Nov 26: film the video at a public place, never at home.
+- Nov 26 plan: the owner reviews the web app, then the Hosting deploy (ask first), then iOS.
 - Nov 25: **the device verifies the cloud.** Levels and distances shown come only from the device's GPS-vs-guess
   check; the attacker's claim is shown only on the proof page ("The stranger thought…"). No GPS: show the clues
   found and say Tell can't measure, never a level or place.
