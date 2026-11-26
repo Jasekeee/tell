@@ -79,18 +79,21 @@ export const looksLikeCoordinates = (text: string) => {
   const commaAsDot = t.replace(/(\d),(\d)/g, '$1.$2');
   return COORD_PATTERNS.some((r) => r.test(t) || r.test(commaAsDot));
 };
-/** A clue that is just one coordinate-like number: "49.22", "17,6690", "-0.1276". */
-const coordFragment = (text: string) =>
-  /^[+-]?\d{1,3}[.,]\d{2,}\s*°?\s*[NSEW]?$/i.test(nfkc(text).replace(/^[\s,;:/()[\]{}′″'"“”‘’.]+|[\s,;:/()[\]{}′″'"“”‘’.]+$/g, ''));
+/** Prices and opening hours are not coordinates: "€3.50", "3,50 Kč", "9.00–18.00". */
+const NOT_COORD = /[€$£¥₸₽₴]\s*\d+[.,]\d+|\d+[.,]\d+\s*(?:[€$£¥₸₽₴]|kč|czk|eur|usd|тг|руб|zł)|\b\d{1,2}[.:]\d{2}\s*[–—-]\s*\d{1,2}[.:]\d{2}\b/gi;
+/** Every coordinate-like number in a clue (1–3 digits, a decimal mark, 2+ decimals), prices and hours excepted. */
+const coordNumbers = (text: string) => nfkc(text).replace(NOT_COORD, ' ').match(/[+-]?\d{1,3}[.,]\d{2,}/g) ?? [];
 
 /** The clues that may go to the stranger: everything except text that spells out a location. */
 export const sendableClues = (clues: Clue[]) => {
   const keep = clues.filter((c) => !looksLikeCoordinates(c.text));
-  // a pair split across clues ("49.22" + "17.66"), in any order: two or more lone coordinate-like numbers all stay here
-  const fragments = keep.filter((c) => coordFragment(c.text));
-  // two lone halves, or one half next to a coordinate already held back: none of them leave
-  const hold = fragments.length >= 2 || (fragments.length >= 1 && keep.length < clues.length);
-  return hold ? keep.filter((c) => !fragments.includes(c)) : keep;
+  // A pair can also be split across clues, alone or inside words ("Bus stop 49.22" + "Platform 17.66"), in any order.
+  // Count coordinate-like numbers across ALL outgoing clues: two or more, or one next to a coordinate already held
+  // back, and every clue carrying one stays on the device.
+  const carriers = keep.filter((c) => coordNumbers(c.text).length > 0);
+  const total = carriers.reduce((n, c) => n + coordNumbers(c.text).length, 0);
+  const hold = total >= 2 || (total >= 1 && keep.length < clues.length);
+  return hold ? keep.filter((c) => !carriers.includes(c)) : keep;
 };
 
 /** Builds the attacker prompt from clue TEXT only. No image, no coordinates, no region, no EXIF. */

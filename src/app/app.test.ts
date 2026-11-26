@@ -182,6 +182,10 @@ describe('coordinates fail closed', () => {
     // fragments wrapped in punctuation
     expect(sendableClues([clue('49.22,', 'other'), clue('(17.66)', 'other'), clue('Baker St')]).map((c) => c.text)).toEqual(['Baker St']);
     expect(sendableClues([clue('“49.2254”;', 'other'), clue('17,66′', 'other')]).length).toBe(0);
+    // numbers inside ordinary words, split across clues
+    expect(sendableClues([clue('Bus stop 49.22', 'other'), clue('Platform 17.66', 'other'), clue('Baker St')]).map((c) => c.text)).toEqual(['Baker St']);
+    // prices and opening hours are not coordinates
+    expect(sendableClues([clue('Coffee €3.50', 'shop_sign'), clue('Tea 2,80 Kč', 'shop_sign'), clue('Open 9.00–18.00', 'shop_sign')]).length).toBe(3);
     // one lone short number is not a coordinate pair: a house number stays
     expect(sendableClues([clue('32', 'house_number'), clue('Baker St')]).length).toBe(2);
   });
