@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../firebase', () => ({ ai: {}, appCheckReady: false, firebaseApp: {} }));
 import { buildPrompt } from '../attack';
 import { parseClues, type Clue } from '../extract';
-import { clueCells, fillBox, GRID } from './regions';
+import { clueCells, defaultHideCells, fillBox, GRID } from './regions';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { isFar, isNewClue, levelOfMeters, measuredLevel, type Attack } from './engine';
 import { shownClues } from './clueview';
 
@@ -117,5 +119,35 @@ describe('clue list copy', () => {
     const out = shownClues([clue('Zlín-město'), clue('Zlín-město', 'other'), clue('Old trees', 'vegetation'), clue('old trees', 'vegetation')]);
     expect(out.filter((c) => /zlín-město/i.test(c.text))).toHaveLength(1);
     expect(out.filter((c) => /old trees/i.test(c.text))).toHaveLength(1);
+  });
+});
+
+describe('hybrid inference boundaries (source scan)', () => {
+  const files = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : /\.tsx?$/.test(d.name) && !d.name.includes('.test.') ? [join(dir, d.name)] : []));
+  const src = files(join(__dirname, '..')).filter((f) => !f.includes('/eval/'));
+  const code = (f: string) => readFileSync(f, 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+  it('never uses PREFER_ON_DEVICE (it would upload pixels when Nano is missing)', () => {
+    expect(src.filter((f) => /InferenceMode\.PREFER_ON_DEVICE/.test(code(f)))).toEqual([]);
+  });
+  it('uses PREFER_IN_CLOUD only in the text-only stranger test', () => {
+    expect(src.filter((f) => /InferenceMode\.PREFER_IN_CLOUD/.test(code(f))).map((f) => f.split('/src/')[1])).toEqual(['attack.ts']);
+  });
+  it('reads pixels only with ONLY_ON_DEVICE', () => {
+    const extract = code(join(__dirname, '..', 'extract.ts'));
+    expect(extract).toMatch(/InferenceMode\.ONLY_ON_DEVICE/);
+    expect(extract).not.toMatch(/PREFER_|ONLY_IN_CLOUD/);
+  });
+  it('the stranger prompt carries no image data', () => {
+    const p = buildPrompt([clue('Třída Tomáše Bati'), clue('32', 'house_number')], true);
+    expect(p).not.toMatch(/inlineData|base64|\/9j\/|iVBOR|EXIF|-?\d{1,3}\.\d{4,}/i);
+  });
+});
+
+describe('default hide area', () => {
+  it('gives house numbers the wide sideways margin, like signs', () => {
+    const c = { type: 'house_number' as const, text: '32', region: 'r0c1/top-left', confidence: 1 };
+    const cols = new Set(defaultHideCells(c).map((i) => i % GRID));
+    expect(cols.size).toBe(6); // 2 cells of the clue + 2 each side
   });
 });

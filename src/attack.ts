@@ -42,6 +42,20 @@ const GUESS_SCHEMA = Schema.object({
   optionalProperties: ['guessLat', 'guessLng'],
 });
 
+/** The same shape as plain JSON Schema, for the on-device fallback (Chrome's responseConstraint). */
+export const GUESS_JSON_SCHEMA = {
+  type: 'object',
+  properties: {
+    precision: { type: 'string', enum: [...PRECISION_LADDER] },
+    radiusMeters: { type: 'number' },
+    guessLat: { type: 'number' },
+    guessLng: { type: 'number' },
+    placeName: { type: 'string' },
+    reasoning: { type: 'array', items: { type: 'object', properties: { clue: { type: 'string' }, inference: { type: 'string' } }, required: ['clue', 'inference'] } },
+  },
+  required: ['precision', 'radiusMeters', 'placeName', 'reasoning'],
+};
+
 /** Builds the attacker prompt from clue TEXT only. No image, no coordinates, no region, no EXIF. */
 export function buildPrompt(clues: Clue[], jsonInstructions: boolean, template?: string): string {
   const list = clues.map((c, i) => `${i + 1}. [${c.type}] ${c.text}`).join('\n') || '(no clues)';
@@ -122,7 +136,7 @@ export async function runAttacker(
   clues: Clue[],
   requestOptions?: RequestOptions,
   modelOverride?: string,
-  opts: { grounding?: GroundingMode; promptTemplate?: string } = {},
+  opts: { grounding?: GroundingMode; promptTemplate?: string; hybrid?: boolean } = {},
 ): Promise<AttackResult> {
   const cfg = { ...getAttackerConfig(), ...(modelOverride ? { model: modelOverride } : {}), ...(opts.grounding ? { grounding: opts.grounding } : {}) };
   const grounded = cfg.grounding !== 'none';
@@ -136,7 +150,22 @@ export async function runAttacker(
       ? { temperature: 0.2, thinkingConfig } // grounding + responseSchema combination is undocumented; parse leniently
       : { temperature: 0.2, thinkingConfig, responseMimeType: 'application/json', responseSchema: GUESS_SCHEMA },
   };
-  const model = getGenerativeModel(ai, { mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams }, requestOptions);
+  // hybrid: PREFER_IN_CLOUD, so the SDK falls back to Gemini Nano on this device when the cloud can't answer.
+  // Safe ONLY because this request is clue TEXT (sentPrompt): no image, no region, no EXIF, no location.
+  const model = opts.hybrid
+    ? getGenerativeModel(
+        ai,
+        {
+          mode: InferenceMode.PREFER_IN_CLOUD,
+          inCloudParams,
+          onDeviceParams: {
+            createOptions: { expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] },
+            promptOptions: { responseConstraint: GUESS_JSON_SCHEMA },
+          },
+        },
+        requestOptions,
+      )
+    : getGenerativeModel(ai, { mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams }, requestOptions);
 
   const t0 = performance.now();
   const result = await model.generateContent(sentPrompt);

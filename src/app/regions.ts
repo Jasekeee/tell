@@ -48,9 +48,13 @@ function dilate(cells: Iterable<number>, dr: number, dc: number): number[] {
  */
 export function defaultHideCells(c: Clue): number[] {
   const base = clueCells(c.region);
-  const wide = ['street_sign', 'shop_sign', 'license_plate'].includes(c.type);
+  // house numbers too: they're small, and Nano's cell inside a close-up is often one or two cells off sideways
+  const wide = ['street_sign', 'shop_sign', 'license_plate', 'house_number'].includes(c.type);
   return dilate(base, 1, wide ? 2 : 1);
 }
+
+/** "Hide more": grow an area that didn't cover its clue, by one more cell up/down and two sideways. */
+export const widerHideCells = (cells: number[]) => fillBox(dilate(cells, 1, 2));
 
 /** Connected groups of cells (4-neighbour), for one "Hidden" label per group. */
 export function components(cells: Set<number>): number[][] {

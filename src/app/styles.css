@@ -315,3 +315,7 @@ pre.code { margin: 8px 0 0; padding: var(--s-4); background: var(--sunken); bord
   text-transform: none; font-size: 14px; white-space: nowrap; color: #5e5e5e; }
 [data-theme='dark'] .gmaps { color: #fff; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .gmaps { color: #fff; } }
+
+/* hybrid fallback: the stranger ran on this device (cloud unreachable) */
+.localbar { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; background: var(--safe-wash); border: 1px solid var(--safe); color: var(--ink); font-size: 15px; line-height: 1.45; }
+.localbar svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--safe); }

@@ -4,12 +4,13 @@ import './styles.css';
 import type { Clue } from '../extract';
 import { readGps, type Gps } from '../exif';
 import {
-  analyze, dailyLimitReached, FIXTURE_ATTACKER, fmtDistance, isFar, LEVEL_NAME, LimitError, measuredLevel, MOCK_DEVICE, NoModelError, OfflineError, ringMeters,
+  analyze, dailyLimitReached, FIXTURE_ATTACKER, fmtDistance, isFar, isStrong, LEVEL_NAME, LimitError, measuredLevel, MOCK_DEVICE, NoModelError, OfflineError, ringMeters,
   type Analysis, type Attack, type PhotoInput, type Step,
 } from './engine';
 import { checkReader, prepareReader, type ReaderState } from './reader';
 import { shownClues, stillReadable, tagGroups, typeName, type ShownClue } from './clueview';
 import { PhotoView } from './PhotoView';
+import { defaultHideCells, widerHideCells } from './regions';
 import { RingMap, ringLabel } from './RingMap';
 import { MapsSources } from './MapsSources';
 import { download, hiddenFile, renderHidden } from './redact';
@@ -201,7 +202,14 @@ export default function TellApp() {
     case 'after':
       body = photo && before && after && (
         <After photo={photo} src={hiddenUrl ?? photo.url} before={before} after={after} shownBefore={shownBefore} hidden={hidden}
-          onMore={() => go({ k: 'fix' })} onProof={() => go({ k: 'proof', back: screen })} onSave={() => saveCleaned(photo, hidden)} onNew={home} />
+          onMore={() => {
+            // pre-fill "Hide more": widen the area around every clue still readable, plus where the re-read found it
+            const still = stillReadable(shownBefore, after.clues);
+            const grow = shownBefore.filter((c) => still.has(c.key)).flatMap((c) => widerHideCells(c.hideCells));
+            const seenAgain = after.clues.filter(isStrong).flatMap(defaultHideCells);
+            setHidden(new Set([...hidden, ...grow, ...seenAgain]));
+            go({ k: 'fix' });
+          }} onProof={() => go({ k: 'proof', back: screen })} onSave={() => saveCleaned(photo, hidden)} onNew={home} />
       );
       break;
     case 'proof':
@@ -279,6 +287,20 @@ function Bar({ onHome }: { onHome: () => void }) {
   );
 }
 
+/** The SDK's hybrid fallback ran the stranger test on this device (cloud unreachable). Weaker test: say so. */
+const localStranger = (a: Attack) => a.inferenceSource === 'on_device';
+function LocalStrangerNotice({ a }: { a: Attack }) {
+  if (!localStranger(a)) return null;
+  return (
+    <p className="localbar" role="note">
+      <I.Device />
+      <span>
+        <b>The cloud couldn’t be reached, so this stranger ran on your device.</b> Firebase AI Logic’s hybrid mode switched the text-only test to Gemini Nano. It knows far less about the world than the cloud stranger, so treat this as a weaker test and check again when you’re online.
+      </span>
+    </p>
+  );
+}
+
 function DevNotice({ a }: { a: Attack }) {
   if (a.origin === 'live') return null;
   return (
@@ -314,7 +336,7 @@ function Welcome({ onFile, onSample }: { onFile: (f: File) => void; onSample: (s
             <I.PhotoIcon />
             Choose a photo
           </button>
-          <button className="btn ghost" onClick={() => onSample(door)}>
+          <button className="btn ghost" onClick={() => onSample(zlin)}>
             Try a sample photo
           </button>
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
@@ -344,9 +366,7 @@ function Welcome({ onFile, onSample }: { onFile: (f: File) => void; onSample: (s
               <span>{door.blurb}</span>
             </span>
           </button>
-          <button className="btn quiet" onClick={() => onSample(zlin)}>
-            Or try a real street photo from Zlín, Czechia
-          </button>
+          <p className="caption" style={{ textAlign: 'center' }}>“Try a sample photo” uses a real public street photo from Zlín, Czechia, whose camera location is known, so you see a measured distance.</p>
         </div>
       </div>
     </main>
@@ -384,8 +404,12 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
                     {s.id === 'tiles' && s.status === 'running' && s.progress ? ` (${s.progress.done} of ${s.progress.total})` : ''}
                   </div>
                   <div className="where">
-                    {s.where === 'device' ? <I.Device /> : <I.Cloud />}
-                    {s.where === 'device' ? 'On this device' : `Cloud, text only${s.note && s.status !== 'error' ? `: ${s.note}` : ''}`}
+                    {s.where === 'device' || s.source === 'on_device' ? <I.Device /> : <I.Cloud />}
+                    {s.where === 'device'
+                      ? 'On this device'
+                      : s.source === 'on_device'
+                        ? 'On this device: the cloud was unreachable, so the SDK switched to Gemini Nano (text only)'
+                        : `Cloud, text only${s.note && s.status !== 'error' ? `: ${s.note}` : ''}`}
                     {s.status === 'skipped' && s.note ? `. ${s.note}` : ''}
                   </div>
                 </div>
@@ -427,7 +451,8 @@ function Verdict({ a, strong, prevM, after }: { a: Attack; strong: number; prevM
     );
   }
   if (a.distanceM != null) {
-    const far = isFar(a);
+    // the weaker on-device stranger (hybrid fallback) never earns the green "far away" look
+    const far = isFar(a) && !localStranger(a);
     const f = fmtDistance(a.distanceM);
     return (
       <div className="verdict">
@@ -484,9 +509,10 @@ function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis
       </div>
       <div className="col">
         <DevNotice a={a.attack} />
+        <LocalStrangerNotice a={a.attack} />
         <section className="sheet" style={{ display: 'grid', gap: 20 }}>
           <Verdict a={a.attack} strong={strong.length} />
-          {d != null && <RingMap reachM={d} tone={isFar(a.attack) ? 'safe' : 'risk'} label={ringLabel(d, true)} />}
+          {d != null && <RingMap reachM={d} tone={isFar(a.attack) && !localStranger(a.attack) ? 'safe' : 'risk'} label={ringLabel(d, true)} />}
           <MapsSources m={a.attack.maps} />
           <div className="actions">
             {strong.length > 0 && (
@@ -501,9 +527,17 @@ function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis
           </div>
         </section>
         <p className="strip">
-          <I.Cloud />
+          {localStranger(a.attack) ? <I.Device /> : <I.Cloud />}
           <span>
-            Sent to the stranger: <b>{plural(a.attack.cluesSent.length, 'line')} of text</b>. Photo and location: <b>not sent</b>.
+            {localStranger(a.attack) ? (
+              <>
+                The stranger ran on this device: <b>nothing was sent</b>.
+              </>
+            ) : (
+              <>
+                Sent to the stranger: <b>{plural(a.attack.cluesSent.length, 'line')} of text</b>. Photo and location: <b>not sent</b>.
+              </>
+            )}
           </span>
         </p>
       </div>
@@ -564,7 +598,7 @@ function Fix({ photo, shown, hidden, setHidden, onCheck, canCheck, onSave }: {
           {canCheck ? (
             <button className="btn primary" onClick={onCheck} disabled={!hidden.size}>
               <I.Hide />
-              Hide {plural(hidden.size, 'part')} and check again
+              Hide the grey areas and check again
             </button>
           ) : (
             <button className="btn primary" onClick={onSave} disabled={!hidden.size}>
@@ -594,7 +628,8 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
   const m0 = ringMeters(before.attack);
   const m1 = ringMeters(after.attack);
   // safe = the device re-check finds nothing strong left AND (with GPS) the measured guess is far away
-  const safe = remaining === 0 && isFar(after.attack) !== false;
+  // never "safe" on the strength of the weaker on-device stranger (hybrid fallback): ask for an online re-check
+  const safe = remaining === 0 && isFar(after.attack) !== false && !localStranger(after.attack);
   const [saved, setSaved] = useState(false);
   return (
     <main className="main">
@@ -618,19 +653,22 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
       </div>
       <div className="col">
         <DevNotice a={after.attack} />
+        <LocalStrangerNotice a={after.attack} />
         <section className="sheet" style={{ display: 'grid', gap: 20 }}>
           <Verdict a={after.attack} strong={remaining} prevM={before.attack.distanceM} after />
           {m1 != null && m0 != null && (
-            <RingMap reachM={m1} fromM={m0} ghostM={m0} tone={isFar(after.attack) ? 'safe' : 'risk'} label={after.attack.distanceM != null ? ringLabel(m1, true) : 'The stranger made no guess'} caption={`The dashed ring is where the stranger’s guess landed before: ${fmtDistance(m0).n} ${fmtDistance(m0).u}.${after.attack.distanceM != null ? '' : ' Now it has no guess, so the circle covers everything.'}`} />
+            <RingMap reachM={m1} fromM={m0} ghostM={m0} tone={isFar(after.attack) && !localStranger(after.attack) ? 'safe' : 'risk'} label={after.attack.distanceM != null ? ringLabel(m1, true) : 'The stranger made no guess'} caption={`The dashed ring is where the stranger’s guess landed before: ${fmtDistance(m0).n} ${fmtDistance(m0).u}.${after.attack.distanceM != null ? '' : ' Now it has no guess, so the circle covers everything.'}`} />
           )}
           <MapsSources m={after.attack.maps} />
           <div>
-            <h3 className="h3" style={{ color: safe ? 'var(--safe)' : 'var(--overprint)' }}>{safe ? 'Safe to post' : isFar(after.attack) ? 'Clues still readable' : 'Still close'}</h3>
+            <h3 className="h3" style={{ color: safe ? 'var(--safe)' : 'var(--overprint)' }}>{safe ? 'Safe to post' : remaining === 0 && localStranger(after.attack) ? 'Check again online' : isFar(after.attack) !== false ? 'Clues still readable' : 'Still close'}</h3>
             <p className="muted" style={{ marginTop: 4 }}>
               {safe
                 ? 'Judged from the words in the photo. Faces, a well-known view or your caption can still give a place away.'
                 : remaining
                   ? `${plural(remaining, 'clue')} can still be read. Hide a little more around ${remaining === 1 ? 'it' : 'them'}.`
+                  : localStranger(after.attack)
+                    ? 'Nothing strong is left on the device, but only the weaker on-device stranger tried. Check again online before you post.'
                   : 'The guess still lands close by. Try hiding a little more.'}
             </p>
           </div>
@@ -687,6 +725,9 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
           <p className="lede">
             Counted by Tell’s request monitor over {secs(readMs)} of reading on this device{deviceSource === 'mock' ? ' (dev stand-in reader)' : ''}. Requests that carried any image data: <b>{imageLeaked ? 'YES' : '0'}</b>.
           </p>
+          <p className="caption">
+            Counted: fetch, XHR, beacon and WebSocket calls from this page. The stranger test’s own text-only request can run at the same time; it is not part of reading and is listed in full below.
+          </p>
         </div>
       </section>
       {anyFixture && <p className="devbar">Dev mode: the stranger-test rows below come from recorded results, so no cloud request was made just now.</p>}
@@ -700,7 +741,7 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
             <li><I.Check /><span>The photo itself, {photo.width} × {photo.height} pixels</span></li>
             <li><I.Check /><span>{photo.gps ? 'Its location data (GPS), used only to measure the distance' : 'Its location data: this photo has none'}</span></li>
             {last.attack.distanceM != null && <li><I.Check /><span>The distance, {fmtDistance(last.attack.distanceM).n} {fmtDistance(last.attack.distanceM).u}, measured here</span></li>}
-            <li><I.Check /><span>Where the stranger guessed: used once to measure the distance, then dropped. Never shown, never stored.</span></li>
+            <li><I.Check /><span>{photo.gps ? 'Where the stranger guessed: used once to measure the distance, then dropped. Never shown, never stored.' : 'Where the stranger guessed: never shown, never stored. With no location data there was nothing to measure.'}</span></li>
           </ul>
         </section>
         <section className="sheet" aria-labelledby="sent-h">
@@ -708,7 +749,11 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
             <I.Cloud />
             Sent to the cloud
           </h2>
-          <p className="muted" style={{ marginTop: 10 }}>{plural(sent.length, 'line')} of text, exactly as sent{runs.length > 1 ? ' in the last check' : ''}:</p>
+          <p className="muted" style={{ marginTop: 10 }}>
+            {localStranger(last.attack)
+              ? `Nothing in the last check. The cloud couldn’t be reached, so Firebase AI Logic’s hybrid mode ran the stranger test on this device. These ${plural(sent.length, 'line')} of text stayed here:`
+              : `${plural(sent.length, 'line')} of text, exactly as sent${runs.length > 1 ? ' in the last check' : ''}:`}
+          </p>
           <ol className="sent-lines">
             {sent.map((c, i) => (
               <li key={i}>
@@ -727,7 +772,8 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
               <div key={r.phase}>
                 <dt>{runs.length > 1 ? (r.phase === 'after' ? 'After hiding' : 'Before hiding') : 'Stranger test'}</dt>
                 <dd>
-                  The stranger thought: <b>{LEVEL_NAME[r.attack.claimedPrecision]} level</b>
+                  {localStranger(r.attack) ? 'The on-device stranger thought: ' : 'The stranger thought: '}
+                  <b>{r.attack.claimedPrecision === 'none' ? 'it couldn’t tell where this is' : `${LEVEL_NAME[r.attack.claimedPrecision]} level`}</b>
                   {photo.gps && r.attack.claimedPrecision !== 'none' ? `, within about ${fmtDistance(r.attack.claimedRadiusM).n} ${fmtDistance(r.attack.claimedRadiusM).u}` : ''}. Its own claim, not trusted.
                   <br />
                   {r.attack.gpsKnown && r.attack.distanceM == null ? (

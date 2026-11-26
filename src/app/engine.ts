@@ -170,56 +170,84 @@ function modelChain() {
   return [first, ...FALLBACK_MODELS.filter((m) => m !== first)];
 }
 
+const isNetworkError = (msg: string) => !navigator.onLine || /Failed to fetch|NetworkError|ERR_INTERNET/i.test(msg);
+const isQuotaError = (msg: string) => /429|quota|RESOURCE_EXHAUSTED/i.test(msg);
+
+/**
+ * The stranger test, with Firebase AI Logic's hybrid routing.
+ * 1. Cloud models first (ONLY_IN_CLOUD), across the free-tier fallback chain.
+ * 2. The last attempt uses InferenceMode.PREFER_IN_CLOUD: if the cloud can't answer (offline, daily limit,
+ *    App Check refused), the SDK itself falls back to Gemini Nano on this device. That fallback is safe here
+ *    because this call carries clue TEXT only, never pixels. The photo path stays ONLY_ON_DEVICE.
+ * The SDK's inferenceSource says where it actually ran, and the UI labels the result from that.
+ */
 async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
-  if (!navigator.onLine) throw new OfflineError('offline');
   let lastErr: Error | null = null;
-  for (const model of modelChain()) {
-    if (exhausted().has(model)) continue;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        // Maps grounding only for photos with GPS: grounded answers must show their sources, and those
-        // point at the stranger's guess (anti-doxxing for other people's photos). Hard rule, see maps.ts.
-        const grounding = groundingFor(getAttackerConfig().grounding, gps != null);
-        const r = await runAttacker(clues, { timeout: 60_000 }, model, { grounding, promptTemplate: settings.attackerPrompt || undefined });
-        if (!r.guess) throw new Error(`The stranger test answered in an unexpected format (${r.parseError ?? 'no JSON'}).`);
-        const g = r.guess;
-        const distanceM =
-          gps && g.guessLat != null && g.guessLng != null ? Math.round(haversineMeters(gps, { lat: g.guessLat, lng: g.guessLng })) : null;
-        // From here on the guessed coordinates are gone: only the distance and the level remain.
-        return {
-          gpsKnown: gps != null,
-          // based only on whether coordinates came back, never on the model's own "none" claim
-          guessed: g.guessLat != null && g.guessLng != null,
-          claimedPrecision: g.precision,
-          claimedRadiusM: g.radiusMeters,
-          distanceM,
-          reasoning: gps ? g.reasoning : [],
-          model: r.model,
-          latencyMs: r.latencyMs,
-          inferenceSource: r.inferenceSource ?? 'unknown',
-          sentPrompt: r.sentPrompt,
-          cluesSent: clues,
-          origin: 'live',
-          grounding: r.grounding === 'googleMaps' ? 'googleMaps' : 'none',
-          maps: mapsAnswerFor(r, gps != null),
-        };
-      } catch (e) {
-        const msg = (e as Error).message ?? String(e);
-        lastErr = e as Error;
-        if (!navigator.onLine || /Failed to fetch|NetworkError|ERR_INTERNET/i.test(msg)) throw new OfflineError(msg);
-        if (/429|quota|RESOURCE_EXHAUSTED/i.test(msg)) {
-          if (/per ?day|PerDay|daily/i.test(msg)) markExhausted(model);
-          break; // next model
+  const chain = modelChain();
+  const hybridModel = chain[chain.length - 1];
+  // Maps grounding only for photos with GPS: grounded answers must show their sources, and those
+  // point at the stranger's guess (anti-doxxing for other people's photos). Hard rule, see maps.ts.
+  const grounding = groundingFor(getAttackerConfig().grounding, gps != null);
+  const once = async (model: string, hybrid: boolean): Promise<Attack> => {
+    // known offline: don't make the SDK wait 60 s for the cloud before its on-device fallback
+    const timeout = hybrid && !navigator.onLine ? 3_000 : 60_000;
+    const r = await runAttacker(clues, { timeout }, model, { grounding, promptTemplate: settings.attackerPrompt || undefined, hybrid });
+    if (!r.guess) throw new Error(`The stranger test answered in an unexpected format (${r.parseError ?? 'no JSON'}).`);
+    const g = r.guess;
+    const onDevice = r.inferenceSource === 'on_device';
+    const distanceM = gps && g.guessLat != null && g.guessLng != null ? Math.round(haversineMeters(gps, { lat: g.guessLat, lng: g.guessLng })) : null;
+    // From here on the guessed coordinates are gone: only the distance and the level remain.
+    return {
+      gpsKnown: gps != null,
+      // based only on whether coordinates came back, never on the model's own "none" claim
+      guessed: g.guessLat != null && g.guessLng != null,
+      claimedPrecision: g.precision,
+      claimedRadiusM: g.radiusMeters,
+      distanceM,
+      reasoning: gps ? g.reasoning : [],
+      model: onDevice ? 'Gemini Nano (in Chrome)' : r.model,
+      latencyMs: r.latencyMs,
+      inferenceSource: r.inferenceSource ?? 'unknown',
+      sentPrompt: r.sentPrompt,
+      cluesSent: clues,
+      origin: 'live',
+      grounding: !onDevice && r.grounding === 'googleMaps' ? 'googleMaps' : 'none',
+      maps: onDevice ? null : mapsAnswerFor(r, gps != null),
+    };
+  };
+
+  if (navigator.onLine) {
+    for (const model of chain.slice(0, -1)) {
+      if (exhausted().has(model)) continue;
+      let next = false;
+      for (let attempt = 0; attempt < 2 && !next; attempt++) {
+        try {
+          return await once(model, false);
+        } catch (e) {
+          const msg = (e as Error).message ?? String(e);
+          lastErr = e as Error;
+          if (isNetworkError(msg)) break; // straight to the hybrid attempt
+          if (isQuotaError(msg)) {
+            if (/per ?day|PerDay|daily/i.test(msg)) markExhausted(model);
+            next = true; // next model
+          } else if (/50\d|deadline|timeout|unavailable|high demand/i.test(msg) && attempt === 0) {
+            await sleep(3000); // one retry on the same model
+          } else next = true;
         }
-        if (/50\d|deadline|timeout|unavailable|high demand/i.test(msg) && attempt === 0) {
-          await sleep(3000);
-          continue; // one retry on the same model
-        }
-        break;
       }
+      if (lastErr && isNetworkError(lastErr.message)) break;
     }
   }
-  if (dailyLimitReached() || /429|quota/i.test(lastErr?.message ?? '')) throw new LimitError(lastErr?.message ?? 'limit');
+  // Last attempt: PREFER_IN_CLOUD. The SDK tries the cloud, then falls back to the on-device model by itself.
+  try {
+    return await once(hybridModel, true);
+  } catch (e) {
+    const msg = (e as Error).message ?? String(e);
+    lastErr = e as Error;
+    if (isNetworkError(msg)) throw new OfflineError(msg);
+    if (isQuotaError(msg) && /per ?day|PerDay|daily/i.test(msg)) markExhausted(hybridModel);
+  }
+  if (dailyLimitReached() || isQuotaError(lastErr?.message ?? '')) throw new LimitError(lastErr?.message ?? 'limit');
   throw lastErr ?? new Error('The stranger test failed.');
 }
 
