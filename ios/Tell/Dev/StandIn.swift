@@ -64,7 +64,7 @@ enum DevStandIn {
             let fx = DevFixtures.id(for: input).flatMap { DevFixtures.items[$0] }
             let ms = fx?.extractMs.full ?? 1500
             try await Task.sleep(for: .milliseconds(ms))
-            return (visible(fx?.clues.full ?? [], input), ms)
+            return (visible(fx?.clues.full ?? [], input), ms, nil)
         },
         readTilesImpl: { input, onPart in
             let fx = DevFixtures.id(for: input).flatMap { DevFixtures.items[$0] }
@@ -75,7 +75,7 @@ enum DevStandIn {
                 let prefix = "r\((i - 1) >> 1)c\((i - 1) & 1)/"
                 await onPart(clues.filter { $0.region.hasPrefix(prefix) }, i, 4)
             }
-            return (clues, total)
+            return (clues, total, nil)
         }
     )
 

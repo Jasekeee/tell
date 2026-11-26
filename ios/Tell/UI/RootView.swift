@@ -5,20 +5,25 @@ struct RootView: View {
     @State private var model = AppModel()
 
     var body: some View {
-        VStack(spacing: 0) {
-            Bar(onHome: model.home)
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
-                        content
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 20)
-                    .padding(.bottom, 40)
-                    .id("top")
+        ScrollViewReader { proxy in
+            ScrollView {
+                // the bar scrolls away with the page, like the web app's header
+                Bar(onHome: model.home).id("top")
+                VStack(alignment: .leading, spacing: 24) {
+                    content
                 }
-                .onChange(of: model.screen) { proxy.scrollTo("top", anchor: .top) }
+                .padding(.horizontal, 16)
+                .padding(.top, 20)
+                .padding(.bottom, 40)
             }
+            .onChange(of: model.screen) { proxy.scrollTo("top", anchor: .top) }
+        }
+        // paper behind the status bar, so scrolled content doesn't run under the clock
+        .overlay(alignment: .top) {
+            GeometryReader { g in
+                T.paper.frame(height: g.safeAreaInsets.top).ignoresSafeArea(edges: .top).offset(y: -g.safeAreaInsets.top)
+            }
+            .allowsHitTesting(false)
         }
         .background(T.paper.ignoresSafeArea())
         .foregroundStyle(T.ink)
@@ -60,8 +65,8 @@ struct Bar: View {
                 }
             }
             .accessibilityLabel("Tell, start again")
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+            FlowLayout(spacing: 8) {
+                Group {
                     #if DEBUG
                     if DevFlags.standInReader { Pill(text: "DEV: stand-in reader", symbol: nil, dev: true) }
                     if DevFlags.recordedStranger { Pill(text: "DEV: recorded results", symbol: nil, dev: true) }
@@ -92,20 +97,26 @@ func secs(_ ms: Int?) -> String { ms.map { String(format: "%.1f s", Double($0) /
 struct DevNotice: View {
     var a: Attack
     var body: some View {
+        #if DEBUG
         switch a.origin {
         case .live: EmptyView()
         case .recorded: DevBar(text: "Recorded result from a real earlier run (dev mode). No cloud call was made just now.")
         case .synthetic: DevBar(text: "Test data, not a real stranger test. Dev mode has no recorded result for this. Launch without -recorded for a real one.")
         }
+        #else
+        EmptyView()
+        #endif
     }
 }
 
 struct StandInNotice: View {
     var steps: [Step]
     var body: some View {
+        #if DEBUG
         if steps.contains(where: { $0.source == "stand-in" }) {
             DevBar(text: "DEV stand-in reader: these clues are recorded, not read from this photo just now. No model ran on the device.")
         }
+        #endif
     }
 }
 

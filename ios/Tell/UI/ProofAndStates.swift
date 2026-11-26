@@ -19,18 +19,30 @@ struct ProofScreen: View {
         let deviceSource = runs[0].steps.first { $0.id == .full }?.source
         VStack(alignment: .leading, spacing: 22) {
             Button(action: onBack) { Label("Back", systemImage: Sym.back) }.tellButton(.quiet)
-            HStack(alignment: .center, spacing: 18) {
-                Text("\(reading.count)").font(T.sign(120)).foregroundStyle(reading.isEmpty ? T.safe : T.overprint).monospacedDigit()
-                VStack(alignment: .leading, spacing: 6) {
+            // The monitor proves itself: it must have seen the stranger test's own request. If it saw none
+            // although a real call happened (e.g. the Simulator's private connection), Tell shows no count.
+            let liveCalls = runs.filter { $0.attack.origin == .live }.count
+            let monitorSees = !cloudReqs.isEmpty
+            if monitorSees || liveCalls == 0 {
+                HStack(alignment: .center, spacing: 18) {
+                    Text("\(reading.count)").font(T.sign(120)).foregroundStyle(reading.isEmpty ? T.safe : T.overprint).monospacedDigit()
                     Text("network requests while reading your photo").font(T.sign(30)).fixedSize(horizontal: false, vertical: true)
                 }
+                (Text("Counted by Tell’s request monitor over \(secs(readMs)) of reading on this device"
+                      + devSuffix(deviceSource)
+                      + (monitorSees ? ". The same monitor saw the stranger test’s \(plural(cloudReqs.count, "request")), so it can see this app’s traffic" : "")
+                      + ". Requests that carried any image data: ")
+                 + Text(imageLeaked ? "YES" : "0").bold() + Text("."))
+                    .font(T.text(17)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Your photo was read on this device").font(T.sign(40)).foregroundStyle(T.safe).fixedSize(horizontal: false, vertical: true)
+                Text("Tell’s request monitor couldn’t see this app’s connections here, so it shows no count rather than a 0 it can’t back up. What Tell can show: both reading steps ran in Apple’s on-device model (marked on_device below), and the only thing sent anywhere was the text listed under “Sent to the cloud”.")
+                    .font(T.text(17)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
             }
-            (Text("Counted by Tell’s request monitor over \(secs(readMs)) of reading on this device"
-                  + (deviceSource == "stand-in" ? " (DEV stand-in reader)" : "") + ". Requests that carried any image data: ")
-             + Text(imageLeaked ? "YES" : "0").bold() + Text("."))
-                .font(T.text(17)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
+            #if DEBUG
             if deviceSource == "stand-in" { DevBar(text: "DEV stand-in reader: no model read the photo in this run. On a real iPhone this row says on_device.") }
             if anyDev { DevBar(text: "Dev mode: the stranger-test rows below come from recorded results, so no cloud request was made just now.") }
+            #endif
 
             VStack(alignment: .leading, spacing: 14) {
                 Label { Text("Stayed on this device").font(T.sign(25)) } icon: { Image(systemName: Sym.device) }.foregroundStyle(T.safe)
@@ -95,9 +107,10 @@ struct ProofScreen: View {
                             }
                             HStack(spacing: 8) {
                                 if let src = s.source { SourceBadge(source: src) } else { Text(s.status == .skipped ? "not run" : "…").font(T.text(15)).foregroundStyle(T.ink2) }
-                                if let m = s.model { Text(m).font(T.text(14)).foregroundStyle(T.ink2).lineLimit(2) }
+                                if let m = s.model { Text(m).font(T.text(14)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true) }
                             }
                             if let n = s.note, s.status != .done { Caption(t: n) }
+                            if let d = s.detail { Caption(t: d + ".") }
                         }
                         .padding(.vertical, 8)
                         Rectangle().fill(T.rule).frame(height: 1)
@@ -118,6 +131,14 @@ struct ProofScreen: View {
             }
             .sheet()
         }
+    }
+
+    private func devSuffix(_ source: String?) -> String {
+        #if DEBUG
+        source == "stand-in" ? " (DEV stand-in reader)" : ""
+        #else
+        ""
+        #endif
     }
 
     private func kept(_ t: String) -> some View {

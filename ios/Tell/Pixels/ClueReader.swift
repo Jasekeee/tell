@@ -41,6 +41,7 @@ enum ReaderAvailability: Equatable {
 }
 
 struct ReadResult: Sendable {
+    /// Set when this part was read by Vision text recognition because Apple's model declined it.
     let label: String
     let clues: [Clue]
     let ms: Int
@@ -54,6 +55,8 @@ nonisolated enum ClueReader {
 
     /// What the proof page shows as the model.
     static var modelName: String { "Apple Foundation Models (on device, \(model.variant.displayName))" }
+
+    static let declinedNote = "Apple’s model declined part of this photo, so Vision text recognition read it (also on this device)"
 
     static func availability() -> ReaderAvailability {
         switch model.availability {
@@ -101,8 +104,17 @@ nonisolated enum ClueReader {
             do {
                 list = try await ask(prompt)
             } catch let e as LanguageModelError {
-                guard case .contextSizeExceeded = e else { throw e }
-                list = try await ask(shortPrompt) // one retry with a hard cap on the list length
+                if case .contextSizeExceeded = e {
+                    list = try await ask(shortPrompt) // one retry with a hard cap on the list length
+                } else if case .guardrailViolation = e {
+                    throw e
+                } else if case .refusal = e {
+                    throw e
+                } else {
+                    // seen once in the Simulator right after launch (error -1, model warming up): one retry, still on device
+                    try? await Task.sleep(for: .seconds(1))
+                    list = try await ask(prompt)
+                }
             }
             return ReadResult(label: part.label, clues: clean(list, part: part.label), ms: ms(), note: nil, size: part.size)
         } catch let e as LanguageModelError {
@@ -110,16 +122,21 @@ nonisolated enum ClueReader {
             case .contextSizeExceeded:
                 // Still on-device, nothing uploaded: this part has no readable clues instead of failing the photo.
                 return ReadResult(label: part.label, clues: [], ms: ms(), note: "on-device output too long", size: part.size)
+            case .guardrailViolation, .refusal:
+                // Apple's model declined this part (seen on a real street sign, Nov 26). Still on device:
+                // Vision reads the text in it instead. Nothing is uploaded either way.
+                let clues = await TextLocator.fallbackClues(part.image, part: part.label)
+                return ReadResult(label: part.label, clues: clues, ms: ms(), note: Self.declinedNote, size: part.size)
             case .unsupportedCapability, .unsupportedLanguageOrLocale:
                 throw NoModelError(detail: e.localizedDescription)
             default:
-                throw ReaderError(message: "On-device reading failed: \(e.localizedDescription). Nothing was uploaded.")
+                throw ReaderError(message: "The reader on this device couldn’t read this photo (\(String(reflecting: e))).")
             }
         } catch let e as NoModelError {
             throw e
         } catch {
             if case .unavailable(let why) = availability() { throw NoModelError(detail: why) }
-            throw ReaderError(message: "On-device reading failed: \(error.localizedDescription). Nothing was uploaded.")
+            throw ReaderError(message: "The reader on this device couldn’t read this photo (\(String(reflecting: error))).")
         }
     }
 

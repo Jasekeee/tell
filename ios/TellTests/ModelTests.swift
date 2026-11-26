@@ -126,3 +126,33 @@ struct HideTests {
         #expect(ImagePrep.fullImage(image(3000, 2000)).image.width == 1024)
     }
 }
+
+@Suite("Exact text boxes (Vision, on device)")
+struct TextLocatorTests {
+    let lines = [
+        TextLocator.Line(text: "27", box: CGRect(x: 0.44, y: 0.42, width: 0.06, height: 0.07)),
+        TextLocator.Line(text: "• LARKSPUR LANE •", box: CGRect(x: 0.67, y: 0.30, width: 0.24, height: 0.04)),
+        TextLocator.Line(text: "Třída Tomáše", box: CGRect(x: 0.10, y: 0.20, width: 0.30, height: 0.05)),
+        TextLocator.Line(text: "Bati", box: CGRect(x: 0.10, y: 0.26, width: 0.10, height: 0.05)),
+        TextLocator.Line(text: "Room 127b", box: CGRect(x: 0.0, y: 0.9, width: 0.2, height: 0.05)),
+    ]
+    func clue(_ t: String, _ type: ClueType = .street_sign) -> Clue { Clue(type: type, text: t, region: "center", confidence: 1) }
+
+    @Test func snaps() throws {
+        let placed = TextLocator.place([clue("27", .house_number), clue("Larkspur Lane"), clue("Trida Tomase Bati"), clue("red brick wall", .architecture)], lines)
+        #expect(placed[0].region == "box:0.4400,0.4200,0.0600,0.0700")
+        #expect(placed[1].region.hasPrefix("box:0.6700,0.3000"))
+        let b = try #require(Grid.exactBox(placed[2].region))   // two lines joined into one box
+        #expect(abs(b.minY - 0.20) < 1e-3 && abs(b.maxY - 0.31) < 1e-3)
+        #expect(placed[3].region == "center")                    // no text: keeps its coarse cell
+    }
+    @Test func shortNumbersNeedAWholeToken() {
+        #expect(TextLocator.box(for: clue("12", .house_number), in: lines) == nil) // "127b" must not match "12"
+    }
+    @Test func boxCells() {
+        let cells = Grid.clueCells("box:0.4400,0.4200,0.0600,0.0700")
+        #expect(cells == [Grid.index(5, 5)])
+        #expect(Grid.defaultHideCells(Clue(type: .house_number, text: "27", region: "box:0.4400,0.4200,0.0600,0.0700", confidence: 1)).contains(Grid.index(5, 5)))
+        #expect(Grid.clueCells("box:nonsense").isEmpty)
+    }
+}

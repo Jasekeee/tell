@@ -19,6 +19,8 @@ struct RingView: View {
     static let SIZE: CGFloat = 520
     static let C: CGFloat = SIZE / 2
     static let MAX_R: CGFloat = C - 6
+    /// Room above the disc for the outermost label ("Country").
+    static let TOP: CGFloat = 34
     static func ringR(_ m: Double) -> CGFloat {
         MAX_R * CGFloat(min(1, max(0.035, (log10(max(m, 1)) - 0.55) / (6.25 - 0.55))))
     }
@@ -27,16 +29,27 @@ struct RingView: View {
         VStack(spacing: 8) {
             GeometryReader { geo in
                 let s = geo.size.width / Self.SIZE
-                ZStack {
-                    Canvas { ctx, _ in drawBase(ctx, s) }
-                    ReachCircle(r: r * s)
-                        .fill(safe ? T.safeWash : T.overprintWash)
-                    ReachCircle(r: r * s)
-                        .stroke(safe ? T.safe : T.overprint, lineWidth: 4 * s)
-                    Canvas { ctx, _ in drawLabels(ctx, s) }
+                let top = Self.TOP * s
+                ZStack(alignment: .top) {
+                    Canvas { ctx, _ in
+                        var c = ctx
+                        c.translateBy(x: 0, y: top)
+                        drawBase(c, s)
+                    }
+                    ZStack {
+                        ReachCircle(r: r * s).fill(safe ? T.safeWash : T.overprintWash)
+                        ReachCircle(r: r * s).stroke(safe ? T.safe : T.overprint, lineWidth: 4 * s)
+                    }
+                    .frame(width: geo.size.width, height: geo.size.width)
+                    .offset(y: top)
+                    Canvas { ctx, _ in
+                        var c = ctx
+                        c.translateBy(x: 0, y: top)
+                        drawLabels(c, s)
+                    }
                 }
             }
-            .aspectRatio(1, contentMode: .fit)
+            .aspectRatio(Self.SIZE / (Self.SIZE + Self.TOP), contentMode: .fit)
             .accessibilityElement()
             .accessibilityLabel(label)
             if showCaption {

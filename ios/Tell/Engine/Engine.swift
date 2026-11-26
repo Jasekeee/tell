@@ -25,6 +25,8 @@ struct Step: Identifiable, Sendable {
     var model: String?
     var ms: Int?
     var note: String?
+    /// Extra fact for the proof page (e.g. a part read by Vision because Apple's model declined it).
+    var detail: String?
     var progress: (done: Int, total: Int)?
 
     enum Where: Sendable { case device, cloud }
@@ -115,16 +117,20 @@ enum Engine {
         let emit = { onUpdate(run.steps, run.found) }
         let reader = DeviceReader.current
 
-        // 1. whole photo, on device
+        // 1. whole photo, on device (plus Vision's exact text boxes, also on device, to place the clues)
         run.steps[0].status = .running
         emit()
         let d0 = Date()
-        let full = try await reader.read(.full, input)
+        async let textLines = TextLocator.lines(input.upright)
+        var full = try await reader.read(.full, input)
+        let lines = await textLines
+        full.clues = TextLocator.place(full.clues, lines)
         deviceWindows.append((d0, Date()))
         run.found = mergeClues([full.clues])
         run.steps[0].status = .done
         run.steps[0].source = reader.source
-        run.steps[0].model = reader.modelName
+        run.steps[0].model = reader.modelName + (lines.isEmpty ? "" : " + Vision text boxes")
+        run.steps[0].detail = full.note
         run.steps[0].ms = full.ms
         run.steps[0].note = plural(full.clues.count, "clue")
         emit()
@@ -144,15 +150,17 @@ enum Engine {
         var tilesError: Error?
         let t0 = Date()
         do {
-            let tiles = try await reader.readTiles(input) { part, done, total in
-                run.found = mergeClues([run.found, part])
+            var tiles = try await reader.readTiles(input) { part, done, total in
+                run.found = mergeClues([run.found, TextLocator.place(part, lines)])
                 run.steps[1].progress = (done, total)
                 onUpdate(run.steps, run.found)
             }
+            tiles.clues = TextLocator.place(tiles.clues, lines)
             tileClues = tiles.clues
             run.steps[1].status = .done
             run.steps[1].source = reader.source
             run.steps[1].model = reader.modelName
+            run.steps[1].detail = tiles.note
             run.steps[1].ms = tiles.ms
             run.steps[1].note = plural(tiles.clues.count, "clue")
         } catch {
@@ -277,12 +285,13 @@ func plural(_ n: Int, _ one: String, _ many: String? = nil) -> String { "\(n) \(
 struct DeviceReader: Sendable {
     let source: String
     let modelName: String
-    let readFull: @Sendable (PhotoInput) async throws -> (clues: [Clue], ms: Int)
-    let readTilesImpl: @Sendable (PhotoInput, @escaping @MainActor ([Clue], Int, Int) -> Void) async throws -> (clues: [Clue], ms: Int)
+    typealias Out = (clues: [Clue], ms: Int, note: String?)
+    let readFull: @Sendable (PhotoInput) async throws -> Out
+    let readTilesImpl: @Sendable (PhotoInput, @escaping @MainActor ([Clue], Int, Int) -> Void) async throws -> Out
 
     enum Pass { case full }
-    func read(_ pass: Pass, _ input: PhotoInput) async throws -> (clues: [Clue], ms: Int) { try await readFull(input) }
-    func readTiles(_ input: PhotoInput, onPart: @escaping @MainActor ([Clue], Int, Int) -> Void) async throws -> (clues: [Clue], ms: Int) {
+    func read(_ pass: Pass, _ input: PhotoInput) async throws -> Out { try await readFull(input) }
+    func readTiles(_ input: PhotoInput, onPart: @escaping @MainActor ([Clue], Int, Int) -> Void) async throws -> Out {
         try await readTilesImpl(input, onPart)
     }
 
@@ -300,18 +309,20 @@ struct DeviceReader: Sendable {
         readFull: { input in
             let part = ImagePrep.fullImage(input.upright)
             let r = try await ClueReader.read(part)
-            return (r.clues, r.ms)
+            return (r.clues, r.ms, r.note)
         },
         readTilesImpl: { input, onPart in
             let t0 = Date()
             let parts = ImagePrep.tiles2x2(input.upright)
             var all: [[Clue]] = []
+            var note: String?
             for (i, p) in parts.enumerated() {
                 let r = try await ClueReader.read(p) // sequential: one session at a time
                 all.append(r.clues)
+                if r.note != nil { note = r.note }
                 await onPart(r.clues, i + 1, parts.count)
             }
-            return (mergeClues(all), Int(Date().timeIntervalSince(t0) * 1000))
+            return (mergeClues(all), Int(Date().timeIntervalSince(t0) * 1000), note)
         }
     )
 

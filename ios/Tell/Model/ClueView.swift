@@ -91,8 +91,10 @@ func shownClues(_ clues: [Clue], reasoning: [Reasoning] = []) -> [ShownClue] {
     }
     var out: [ShownClue] = groups.enumerated().map { i, g in
         // closer-look (tile) reads have a 4x finer position than whole-photo reads: prefer them
+        // exact on-device text boxes beat closer-look cells, which beat whole-photo cells
+        let exact = g.filter { $0.region.hasPrefix("box:") }
         let precise = g.filter { $0.region.contains("/") }
-        let placed = precise.isEmpty ? g : precise
+        let placed = !exact.isEmpty ? exact : !precise.isEmpty ? precise : g
         let cells = Array(Set(placed.flatMap { Grid.clueCells($0.region) })).sorted()
         let reason = reasoning.first { !$0.clue.isEmpty && ($0.clue.contains(g[0].text) || g[0].text.contains($0.clue)) }
         let why = (reason?.inference).flatMap { $0.isEmpty ? nil : $0 } ?? whyText(g[0].type)

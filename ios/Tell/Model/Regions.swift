@@ -17,6 +17,7 @@ enum Grid {
 
     /// The 12x12 cells a clue's region covers. Unknown region → [] (listed, not drawn).
     static func clueCells(_ region: String) -> [Int] {
+        if let b = exactBox(region) { return cells(in: b) }
         if let m = region.wholeMatch(of: /r([01])c([01])\/(.+)/) {
             guard let k = REGIONS.firstIndex(of: String(m.3)) else { return [] }
             let tr = Int(m.1)!, tc = Int(m.2)!
@@ -39,8 +40,32 @@ enum Grid {
         return out.sorted()
     }
 
+    /// An exact on-device text box ("box:x,y,w,h", fractions, top-left origin; see TextLocator).
+    static func exactBox(_ region: String) -> CGRect? {
+        guard region.hasPrefix("box:") else { return nil }
+        let v = region.dropFirst(4).split(separator: ",").compactMap { Double($0) }
+        guard v.count == 4, v[2] > 0, v[3] > 0 else { return nil }
+        return CGRect(x: v[0], y: v[1], width: v[2], height: v[3])
+    }
+
+    /// Every cell the (normalized) rectangle touches.
+    static func cells(in b: CGRect) -> [Int] {
+        let s = CGFloat(size), eps: CGFloat = 0.0001
+        let c0 = max(0, Int(floor(b.minX * s))), c1 = min(size - 1, Int(floor((b.maxX - eps) * s)))
+        let r0 = max(0, Int(floor(b.minY * s))), r1 = min(size - 1, Int(floor((b.maxY - eps) * s)))
+        guard c0 <= c1, r0 <= r1 else { return [] }
+        var out: [Int] = []
+        for r in r0...r1 { for c in c0...c1 { out.append(index(r, c)) } }
+        return out
+    }
+
     /// Cells to hide by default: the clue's cells plus a margin; wide things get extra margin sideways.
+    /// An exact text box only gets a thin margin (the plate or sign around the letters).
     static func defaultHideCells(_ c: Clue) -> [Int] {
+        if let b = exactBox(c.region) {
+            let padX = max(0.015, b.width * 0.08), padY = max(0.015, b.height * 0.35)
+            return cells(in: b.insetBy(dx: -padX, dy: -padY))
+        }
         let wide: Set<ClueType> = [.street_sign, .shop_sign, .license_plate]
         return dilate(clueCells(c.region), 1, wide.contains(c.type) ? 2 : 1)
     }

@@ -36,6 +36,20 @@
                ReferencedContainer = "container:Tell.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F768D5DBBCE5222065FDCF90"
+               BuildableName = "TellUITests.xctest"
+               BlueprintName = "TellUITests"
+               ReferencedContainer = "container:Tell.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -62,6 +76,17 @@
                BlueprintIdentifier = "0054D58B9A0E05DF1E17A61C"
                BuildableName = "TellTests.xctest"
                BlueprintName = "TellTests"
+               ReferencedContainer = "container:Tell.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F768D5DBBCE5222065FDCF90"
+               BuildableName = "TellUITests.xctest"
+               BlueprintName = "TellUITests"
                ReferencedContainer = "container:Tell.xcodeproj">
             </BuildableReference>
          </TestableReference>

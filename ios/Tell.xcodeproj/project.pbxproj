@@ -29,8 +29,10 @@
 		678AAC1B1C2A667E8C4D52CE /* Regions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A56E783E5F2AF60C9EA3CD4F /* Regions.swift */; };
 		6B21837144BCBCF95E2A2EA8 /* front-door.jpg in Resources */ = {isa = PBXBuildFile; fileRef = B14179C6C6BAB09D5F5FB304 /* front-door.jpg */; };
 		6EA39FFEC75BC004DE0C2847 /* Geo.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1624E2805568E4860BCE302 /* Geo.swift */; };
+		74464D0C7B32478B0DCFF9FB /* TextLocator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F439A313E3A92F69BD80282C /* TextLocator.swift */; };
 		7C92EB5EBBE63E6AF5E655BC /* Samples.swift in Sources */ = {isa = PBXBuildFile; fileRef = 860DBEBAF25067C5E6AA771D /* Samples.swift */; };
 		84B7CC4CDE9A464A19586962 /* Hide.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6DC49F5D80A404BEF3B11FF /* Hide.swift */; };
+		90C263DCDCB272CBF8A12CF3 /* ScreensUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C193693D85B71E32A726EAA3 /* ScreensUITests.swift */; };
 		9B4D51012403F3A8733FDFEA /* ProofAndStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 914880CB8C717514FD59F6C4 /* ProofAndStates.swift */; };
 		A324F051E515E21CE24A124E /* DevFixtures.json in Resources */ = {isa = PBXBuildFile; fileRef = FD7756F064D886CA8EDD4388 /* DevFixtures.json */; };
 		A4547AFC6B84C2CB5429ED3E /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = 27DDE5937B807D03DBCB5FDC /* FirebaseAILogic */; };
@@ -50,6 +52,13 @@
 
 /* Begin PBXContainerItemProxy section */
 		74C3D1815FDD20BA7DE631A8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4126B5EB490B73C26B2BB5F3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A0CB16564741AC5BFB23C632;
+			remoteInfo = Tell;
+		};
+		D7A3379039245A8ACC088A9E /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 4126B5EB490B73C26B2BB5F3 /* Project object */;
 			proxyType = 1;
@@ -89,6 +98,7 @@
 		B14179C6C6BAB09D5F5FB304 /* front-door.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "front-door.jpg"; sourceTree = "<group>"; };
 		B902DD1F0CC876BCF76F58D8 /* StrangerPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrangerPrompt.swift; sourceTree = "<group>"; };
 		BA4068935901F4D2828DF579 /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
+		C193693D85B71E32A726EAA3 /* ScreensUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreensUITests.swift; sourceTree = "<group>"; };
 		C3D679241152F2817703C3A3 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		D6546D27D12663E83F54FF1B /* OFL-Barlow.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-Barlow.txt"; sourceTree = "<group>"; };
 		DB1D4AF118700307765B9C59 /* PhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoView.swift; sourceTree = "<group>"; };
@@ -97,6 +107,8 @@
 		E1624E2805568E4860BCE302 /* Geo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Geo.swift; sourceTree = "<group>"; };
 		E4F7E2940157B1E6BCF4F883 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		EB242726779D9B302B8204C3 /* BarlowSemiCondensed-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BarlowSemiCondensed-SemiBold.ttf"; sourceTree = "<group>"; };
+		EB74D8AE87EA6AB41E6AAA43 /* TellUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TellUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F439A313E3A92F69BD80282C /* TextLocator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextLocator.swift; sourceTree = "<group>"; };
 		F6DC49F5D80A404BEF3B11FF /* Hide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hide.swift; sourceTree = "<group>"; };
 		F6E819C9B39DCAF4854E4EDD /* NetWatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetWatch.swift; sourceTree = "<group>"; };
 		FAFA85A450DE91BF273F059C /* ResultScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultScreens.swift; sourceTree = "<group>"; };
@@ -125,6 +137,14 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		1A7C8743924DD94B91D92DAC /* TellUITests */ = {
+			isa = PBXGroup;
+			children = (
+				C193693D85B71E32A726EAA3 /* ScreensUITests.swift */,
+			);
+			path = TellUITests;
+			sourceTree = "<group>";
+		};
 		23D925ED12FED322433CA64F = {
 			isa = PBXGroup;
 			children = (
@@ -132,6 +152,7 @@
 				538B5F64A504A497B731E9A4 /* Config */,
 				3CEDBA094DF82EF9D95DE388 /* Tell */,
 				FD8E71BFD54C62D4C9E9BE76 /* TellTests */,
+				1A7C8743924DD94B91D92DAC /* TellUITests */,
 				BEA3A39AFE5F540A73ABE6A3 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -224,6 +245,7 @@
 				F6DC49F5D80A404BEF3B11FF /* Hide.swift */,
 				01BB25ACC0A0FD51EE614DCC /* ImagePrep.swift */,
 				9BC2D306919170232823CB49 /* SaveCopy.swift */,
+				F439A313E3A92F69BD80282C /* TextLocator.swift */,
 			);
 			path = Pixels;
 			sourceTree = "<group>";
@@ -233,6 +255,7 @@
 			children = (
 				446F4DBB4CC8136BBBB1C333 /* Tell.app */,
 				16C48FB1DF5699799C2DD508 /* TellTests.xctest */,
+				EB74D8AE87EA6AB41E6AAA43 /* TellUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -310,6 +333,24 @@
 			productReference = 446F4DBB4CC8136BBBB1C333 /* Tell.app */;
 			productType = "com.apple.product-type.application";
 		};
+		F768D5DBBCE5222065FDCF90 /* TellUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FBCC43EF285BD1D00A01AFBF /* Build configuration list for PBXNativeTarget "TellUITests" */;
+			buildPhases = (
+				6975B09AE013F2033F8B63D9 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				ED9ECC18A96683BD20E9EE05 /* PBXTargetDependency */,
+			);
+			name = TellUITests;
+			packageProductDependencies = (
+			);
+			productName = TellUITests;
+			productReference = EB74D8AE87EA6AB41E6AAA43 /* TellUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -326,6 +367,11 @@
 					A0CB16564741AC5BFB23C632 = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
+					};
+					F768D5DBBCE5222065FDCF90 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+						TestTargetID = A0CB16564741AC5BFB23C632;
 					};
 				};
 			};
@@ -348,6 +394,7 @@
 			targets = (
 				A0CB16564741AC5BFB23C632 /* Tell */,
 				0054D58B9A0E05DF1E17A61C /* TellTests */,
+				F768D5DBBCE5222065FDCF90 /* TellUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -374,6 +421,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		6975B09AE013F2033F8B63D9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				90C263DCDCB272CBF8A12CF3 /* ScreensUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7AC318E45932B7F397BB3DA9 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -410,6 +465,7 @@
 				1B44A13EBDAE35D7CD9D1197 /* Stranger.swift in Sources */,
 				37EFD642BE4B0DC66DAEB678 /* StrangerPrompt.swift in Sources */,
 				C63C80860E93AD844194B876 /* TellApp.swift in Sources */,
+				74464D0C7B32478B0DCFF9FB /* TextLocator.swift in Sources */,
 				0AA68727E92B82F59872102B /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -421,6 +477,11 @@
 			isa = PBXTargetDependency;
 			target = A0CB16564741AC5BFB23C632 /* Tell */;
 			targetProxy = 74C3D1815FDD20BA7DE631A8 /* PBXContainerItemProxy */;
+		};
+		ED9ECC18A96683BD20E9EE05 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A0CB16564741AC5BFB23C632 /* Tell */;
+			targetProxy = D7A3379039245A8ACC088A9E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -489,6 +550,23 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		249FA7DDC7C4C72473870541 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.jasekeee.tell.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Tell;
 			};
 			name = Debug;
 		};
@@ -571,6 +649,23 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		B762123F73797D7E38600C44 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.jasekeee.tell.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Tell;
 			};
 			name = Release;
 		};
@@ -657,6 +752,15 @@
 			buildConfigurations = (
 				6F30673DE6A67DF8620413CC /* Debug */,
 				C4D62E64C9838666FE8100E7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FBCC43EF285BD1D00A01AFBF /* Build configuration list for PBXNativeTarget "TellUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				249FA7DDC7C4C72473870541 /* Debug */,
+				B762123F73797D7E38600C44 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

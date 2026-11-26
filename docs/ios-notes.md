@@ -79,3 +79,22 @@ let r = try await model.generateContent(prompt)
 - `GoogleService-Info.plist`: Firebase calls it non-secret, but advises against committing it to open-source repos. We gitignore it.
 - Still undocumented: Foundation Models in the iOS 27 Simulator (forum: needs a Mac with Apple Intelligence on, not a VM),
   image size and per-image token cost, and memory limits in extensions.
+
+## Verified while building the app (Nov 26, evening; Xcode 27.2, iOS 27.2 Simulator, macOS 27.2.1, M4 Pro)
+- **Foundation Models runs in the iOS Simulator on this Mac.** `SystemLanguageModel.default.availability == .available`,
+  `contextSize` 8192, `variant.displayName` "AFM 3 Core Advanced". Image `Attachment(cgImage)` + `@Generable` works.
+  The very first request after launch once failed with `LanguageModelError -1`; one retry fixed it (now built in).
+- **Apple's guardrail declines some real photos.** On the Zlín street-sign photo (e02), every request whose image contains
+  the "Třída Tomáše Bati" sign fails with `guardrailViolation` ("Response may contain sensitive or unsafe content"), with the
+  web prompt, a privacy-framed rewording, and `Guardrails.permissiveContentTransformations` alike. The other quarters read fine
+  ("32", "Zlín-město"). Tell handles it on the device: that part's text is read with Vision `RecognizeTextRequest`.
+- **Vision `RecognizeTextRequest`** (on device) gives exact text boxes. Tell snaps text clues to them (`region = "box:x,y,w,h"`),
+  so the default grey boxes cover the real house number instead of a coarse 3x3 cell. The positions never leave the phone.
+- **Firebase 13.2.0 has a `Firestore` package trait** (on by default). Turning it off (`traits: []` in `ios/project.yml`;
+  XcodeGen 2.49 writes `traits = ()` into the pbxproj) stops SPM from fetching gRPC/Abseil (~250 MB). It still downloads the
+  `FirebaseFirestoreInternal` binary (33 MB) because that binary target lives in the Firebase package itself.
+- **App Check debug token without the console:** `POST https://firebaseappcheck.googleapis.com/v1/projects/tell-hybrid/apps/{APP_ID}/debugTokens`
+  with `{displayName, token}` and the Firebase CLI's OAuth access token returned 200. iOS app id: `1:360674585239:ios:5e9d74a752c96896b617d2`.
+  The token is passed to the app as Info.plist key `TellAppCheckDebugToken` (from gitignored `ios/Secrets.xcconfig`), and the app
+  sets the `FIRAAppCheckDebugToken` environment variable before `FirebaseApp.configure()`. The same token works on a real iPhone.
+- `firebase apps:create IOS` timed out while polling but still created the app. Run `apps:list` before retrying.

@@ -82,17 +82,32 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         BUNDLE_LOADER: $(TEST_HOST)
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Tell.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Tell
+  TellUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: TellUITests
+    dependencies:
+      - target: Tell
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jasekeee.tell.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Tell
 schemes:
   Tell:
     build:
       targets:
         Tell: all
         TellTests: [test]
+        TellUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
         - TellTests
+        - name: TellUITests
+          skipped: false
     archive:
       config: Release
