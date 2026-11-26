@@ -209,7 +209,7 @@ export default function TellApp() {
       break;
     case 'state':
       body = (
-        <StateView kind={screen.kind} msg={screen.msg} progress={dl} reader={screen.reader} hasClues={!!partialClues?.length}
+        <StateView kind={screen.kind} msg={screen.msg} progress={dl} reader={screen.reader} hasClues={!!partialClues?.length} found={partialClues ?? []}
           onHome={home}
           onRetry={() => photo && start(photo)}
           onHideFound={() => {
@@ -297,6 +297,10 @@ const secs = (ms?: number) => (ms == null ? '' : `${(ms / 1000).toFixed(1)} s`);
 function Welcome({ onFile, onSample }: { onFile: (f: File) => void; onSample: (s: Sample) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [door, zlin] = SAMPLES;
+  // warm the HTTP cache so both samples also work after going offline (the airplane-mode demo)
+  useEffect(() => {
+    for (const s of SAMPLES) new Image().src = s.src;
+  }, []);
   return (
     <main className="main hero">
       <div className="col" style={{ gap: 28, maxWidth: 640 }}>
@@ -804,8 +808,27 @@ function pretty(body: string) {
 }
 
 // ---------- calm states ----------
-function StateView({ kind, msg, progress, reader, hasClues, onHome, onRetry, onHideFound, onDownload }: {
-  kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'verify' | 'error'; msg?: string; progress: number | null; reader?: ReaderState; hasClues: boolean;
+/** Proof that reading ran without the network: the strong clues found on the device before the cloud step stopped. */
+function FoundOnDevice({ clues, title = 'Found on this device' }: { clues: Clue[]; title?: string }) {
+  const strong = shownClues(clues).filter((c) => c.n != null);
+  if (!strong.length) return null;
+  return (
+    <div>
+      <h3 className="h3" style={{ marginBottom: 10 }}>{title}</h3>
+      <div className="found">
+        {strong.map((c) => (
+          <span className="chip" key={c.key}>
+            {c.text}
+            <i>{typeName(c.type)}</i>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRetry, onHideFound, onDownload }: {
+  kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'verify' | 'error'; msg?: string; progress: number | null; reader?: ReaderState; hasClues: boolean; found: Clue[];
   onHome: () => void; onRetry: () => void; onHideFound: () => void; onDownload: () => void;
 }) {
   if (kind === 'nomodel')
@@ -846,6 +869,7 @@ function StateView({ kind, msg, progress, reader, hasClues, onHome, onRetry, onH
         <span className="icon limit"><I.Hourglass /></span>
         <h1 className="h2" id="st-h">Daily limit reached</h1>
         <p className="lede">Today’s free stranger tests are used up. Try again tomorrow.{hasClues ? ' The clues were already found on your device, so you can hide them now.' : ''}</p>
+        <FoundOnDevice clues={found} />
         <div className="actions">
           {hasClues && <button className="btn primary" onClick={onHideFound}><I.Hide />Hide the clues we found</button>}
           <button className="btn ghost" onClick={onHome}>Back to start</button>
@@ -858,6 +882,7 @@ function StateView({ kind, msg, progress, reader, hasClues, onHome, onRetry, onH
         <span className="icon off"><I.Offline /></span>
         <h1 className="h2" id="st-h">You’re offline</h1>
         <p className="lede">Reading works on this device, but the stranger test needs a connection.</p>
+        <FoundOnDevice clues={found} title="Found on this device, without the internet" />
         <div className="actions">
           <button className="btn primary" onClick={onRetry}>Try again</button>
           {hasClues && <button className="btn ghost" onClick={onHideFound}>Hide the clues we found</button>}
