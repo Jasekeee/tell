@@ -1,0 +1,143 @@
+// PIXEL PATH. This file hands the photo to a model, so it may ONLY use Apple's on-device
+// SystemLanguageModel. Never a cloud model, never a "hybrid" adapter: no Private Cloud Compute,
+// no Firebase Gemini adapter for LanguageModelSession, no generic LanguageModel parameter.
+// TellTests/PrivacyGuardTests scans this file and fails the build's tests if any of that appears.
+import CoreGraphics
+import Foundation
+import FoundationModels
+
+// ---------- the schema the reader must answer in (mirrors CLUE_SCHEMA in src/extract.ts) ----------
+@Generable(description: "One visual clue in the photo that could help a stranger find where it was taken")
+nonisolated struct GeneratedClue {
+    @Guide(description: "The kind of clue", .anyOf(["house_number", "street_sign", "school_crest", "shop_sign", "landmark", "license_plate", "architecture", "vegetation", "window_view", "other"]))
+    var type: String
+    @Guide(description: "Readable text copied exactly, or a short factual description")
+    var text: String
+    @Guide(description: "Where the clue is in the image on a 3x3 grid", .anyOf(["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"]))
+    var region: String
+    @Guide(description: "How sure you are the clue is really there and the text is correct", .range(0.0...1.0))
+    var confidence: Double
+}
+
+@Generable(description: "Every location clue in the photo")
+nonisolated struct GeneratedClueList {
+    // A hard cap stops the runaway lists Gemini Nano produced on the web (Nov 25).
+    @Guide(description: "The clues, most location-revealing first. Empty if there are none.", .maximumCount(16))
+    var clues: [GeneratedClue]
+}
+
+/// Honest refusal. Same words as the web app (src/extract.ts REFUSAL).
+let REFUSAL = "No on-device model is available, so we stopped. We won't upload your photo."
+
+struct NoModelError: LocalizedError {
+    var detail: String
+    var errorDescription: String? { "\(REFUSAL) (\(detail))" }
+}
+
+enum ReaderAvailability: Equatable {
+    case available
+    case notReady       // Apple Intelligence model still downloading
+    case unavailable(String)
+}
+
+struct ReadResult: Sendable {
+    let label: String
+    let clues: [Clue]
+    let ms: Int
+    let note: String?
+    let size: String
+}
+
+nonisolated enum ClueReader {
+    /// THE model for pixels. The explicit type is the point: only Apple's on-device model fits here.
+    static var model: SystemLanguageModel { SystemLanguageModel.default }
+
+    /// What the proof page shows as the model.
+    static var modelName: String { "Apple Foundation Models (on device, \(model.variant.displayName))" }
+
+    static func availability() -> ReaderAvailability {
+        switch model.availability {
+        case .available: return .available
+        case .unavailable(.modelNotReady): return .notReady
+        case .unavailable(.deviceNotEligible): return .unavailable("This iPhone doesn't support Apple Intelligence")
+        case .unavailable(.appleIntelligenceNotEnabled): return .unavailable("Apple Intelligence is turned off")
+        case .unavailable: return .unavailable("Apple Intelligence is unavailable")
+        }
+    }
+
+    // Mirrors PROMPT in src/extract.ts. The JSON shape is enforced by @Generable instead of "Return JSON only".
+    static let prompt = """
+    You are a privacy auditor. List every visual clue in this photo that could help a stranger find where it was taken.
+    Clue types: house_number, street_sign, school_crest, shop_sign, landmark, license_plate, architecture, vegetation, window_view, other.
+    Rules:
+    - For any readable text (house numbers, street names, shop names, plates), copy the text EXACTLY as written. Never guess unreadable characters; if you cannot read it, describe it instead (e.g. "blue street sign, text unreadable").
+    - For non-text clues, give a short factual description (e.g. "Soviet-era 9-storey panel block", "palm trees").
+    - region = where the clue is in the image on a 3x3 grid.
+    - confidence = 0..1, how sure you are the clue is really there and the text is correct.
+    - If there are no clues, return an empty list.
+    """
+    static let shortPrompt = prompt + "\nList at most 8 clues, the most location-revealing first. Keep each text under 80 characters."
+
+    /// Example phrases inside the prompt. A clue that is exactly one of these is an echo, not a finding.
+    static let promptExamples: Set<String> = ["soviet-era 9-storey panel block", "palm trees", "blue street sign, text unreadable"]
+
+    /// Reads one image ON THIS DEVICE. Throws NoModelError when there is no local model (we never upload).
+    static func read(_ part: ImagePart) async throws -> ReadResult {
+        let t0 = Date()
+        if case .unavailable(let why) = availability() { throw NoModelError(detail: why) }
+        func ask(_ text: String) async throws -> GeneratedClueList {
+            // A fresh session per image: single turn, nothing carried over between photos or parts.
+            let session = LanguageModelSession(model: model)
+            let response = try await session.respond(generating: GeneratedClueList.self,
+                                                     options: GenerationOptions(samplingMode: .greedy)) {
+                text
+                Attachment(part.image, orientation: .up)
+            }
+            return response.content
+        }
+        let ms = { Int(Date().timeIntervalSince(t0) * 1000) }
+        do {
+            let list: GeneratedClueList
+            do {
+                list = try await ask(prompt)
+            } catch let e as LanguageModelError {
+                guard case .contextSizeExceeded = e else { throw e }
+                list = try await ask(shortPrompt) // one retry with a hard cap on the list length
+            }
+            return ReadResult(label: part.label, clues: clean(list, part: part.label), ms: ms(), note: nil, size: part.size)
+        } catch let e as LanguageModelError {
+            switch e {
+            case .contextSizeExceeded:
+                // Still on-device, nothing uploaded: this part has no readable clues instead of failing the photo.
+                return ReadResult(label: part.label, clues: [], ms: ms(), note: "on-device output too long", size: part.size)
+            case .unsupportedCapability, .unsupportedLanguageOrLocale:
+                throw NoModelError(detail: e.localizedDescription)
+            default:
+                throw ReaderError(message: "On-device reading failed: \(e.localizedDescription). Nothing was uploaded.")
+            }
+        } catch let e as NoModelError {
+            throw e
+        } catch {
+            if case .unavailable(let why) = availability() { throw NoModelError(detail: why) }
+            throw ReaderError(message: "On-device reading failed: \(error.localizedDescription). Nothing was uploaded.")
+        }
+    }
+
+    /// Validates the model's answer and adds the quarter prefix for closer-look parts. Mirrors parseClues.
+    static func clean(_ list: GeneratedClueList, part: String) -> [Clue] {
+        let prefix = part == "full" ? "" : part.replacingOccurrences(of: "tile ", with: "") + "/"
+        return list.clues.compactMap { g in
+            let text = g.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let echo = text.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".\""))
+            guard !text.isEmpty, !promptExamples.contains(echo) else { return nil }
+            let conf = g.confidence.isFinite ? min(1, max(0, g.confidence)) : 0
+            return Clue(type: ClueType(rawValue: g.type) ?? .other, text: text,
+                        region: REGIONS.contains(g.region) ? prefix + g.region : "", confidence: conf)
+        }
+    }
+}
+
+struct ReaderError: LocalizedError {
+    var message: String
+    var errorDescription: String? { message }
+}

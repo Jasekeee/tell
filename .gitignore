@@ -53,3 +53,7 @@ videos/
 
 # Firebase CLI hosting cache
 .firebase/
+# iOS: local shallow clones of Swift packages + the SPM mirrors file that points at them (slow-network workaround)
+ios/.spm-mirrors/
+ios/**/swiftpm/configuration/mirrors.json
+ios/build/

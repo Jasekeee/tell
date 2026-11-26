@@ -1,0 +1,148 @@
+{
+ "_note": "DEBUG ONLY, excluded from Release. Copied from src/app/dev/fixtures.json (real Nov 25 Gemini Nano reads and real stranger results for e02; guessed coordinates were never stored) and src/app/dev/sample-door.json (hand-written stand-in clues for the illustrated door sample, no recorded stranger result). The iOS app shows a loud banner whenever these are used.",
+ "items": {
+  "e02": {
+   "clues": {
+    "full": [
+     {
+      "type": "shop_sign",
+      "text": "Třída Tomáše Bati Zlín-město",
+      "region": "center",
+      "confidence": 1
+     },
+     {
+      "type": "other",
+      "text": "Small yellow sign above the blue sign with text '32' and 'ŘEVOĽUŠEN'",
+      "region": "top-right",
+      "confidence": 0.9
+     }
+    ],
+    "tiles": [
+     {
+      "type": "street_sign",
+      "text": "Trída Tomáše Bati",
+      "region": "r0c0/bottom-left",
+      "confidence": 1
+     },
+     {
+      "type": "house_number",
+      "text": "32",
+      "region": "r0c1/bottom-left",
+      "confidence": 1
+     },
+     {
+      "type": "architecture",
+      "text": "light-colored facade with a darker grey/brown horizontal band below it",
+      "region": "r0c0/top",
+      "confidence": 0.9
+     },
+     {
+      "type": "street_sign",
+      "text": "Zlín-město",
+      "region": "r1c0/top",
+      "confidence": 0.9
+     },
+     {
+      "type": "architecture",
+      "text": "Gray, textured, stone or concrete wall surface",
+      "region": "r1c0/center",
+      "confidence": 0.9
+     },
+     {
+      "type": "architecture",
+      "text": "Grey textured stone facade, stacked rectangular blocks",
+      "region": "r1c1/center",
+      "confidence": 0.9
+     },
+     {
+      "type": "architecture",
+      "text": "Rectangular joints between stone blocks",
+      "region": "r1c1/bottom",
+      "confidence": 0.9
+     }
+    ]
+   },
+   "extractMs": {
+    "full": 2200,
+    "tiles": 7629
+   },
+   "attackFull": {
+    "precision": "street",
+    "radiusMeters": 1000,
+    "distanceM": 468,
+    "latencyMs": 14006,
+    "cluesSent": 2
+   },
+   "attackMerged": {
+    "precision": "street",
+    "radiusMeters": 500,
+    "distanceM": 313,
+    "latencyMs": 7041,
+    "cluesSent": 9
+   },
+   "afterHiding": {
+    "precision": "none",
+    "radiusMeters": 5000000,
+    "distanceM": null,
+    "guessed": false,
+    "latencyMs": 5636,
+    "cluesSent": 1,
+    "model": "gemini-3.5-flash-lite"
+   }
+  },
+  "door": {
+   "clues": {
+    "full": [
+     {
+      "type": "house_number",
+      "text": "27",
+      "region": "center",
+      "confidence": 0.95
+     },
+     {
+      "type": "school_crest",
+      "text": "St Aldwyn's Primary",
+      "region": "center",
+      "confidence": 0.9
+     },
+     {
+      "type": "architecture",
+      "text": "Red brick terraced house, teal panelled door",
+      "region": "center",
+      "confidence": 0.9
+     }
+    ],
+    "tiles": [
+     {
+      "type": "house_number",
+      "text": "27",
+      "region": "r0c0/bottom-right",
+      "confidence": 1
+     },
+     {
+      "type": "street_sign",
+      "text": "LARKSPUR LANE",
+      "region": "r0c1/right",
+      "confidence": 1
+     },
+     {
+      "type": "school_crest",
+      "text": "St Aldwyn's Primary",
+      "region": "r1c0/top-right",
+      "confidence": 0.9
+     },
+     {
+      "type": "vegetation",
+      "text": "Potted round box shrub",
+      "region": "r1c0/bottom-left",
+      "confidence": 0.8
+     }
+    ]
+   },
+   "extractMs": {
+    "full": 2900,
+    "tiles": 8800
+   }
+  }
+ }
+}

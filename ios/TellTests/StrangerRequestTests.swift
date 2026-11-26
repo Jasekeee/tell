@@ -1,0 +1,132 @@
+import Foundation
+import Testing
+@testable import Tell
+
+@Suite("What leaves the phone")
+struct StrangerRequestTests {
+    let clues = [
+        Clue(type: .street_sign, text: "Třída Tomáše Bati", region: "r0c0/bottom-left", confidence: 0.87),
+        Clue(type: .house_number, text: "32", region: "r0c1/bottom-left", confidence: 0.93),
+    ]
+
+    @Test("the prompt is byte-for-byte the web app's buildPrompt")
+    func matchesWeb() {
+        let p = StrangerRequest(clues: clues).prompt
+        let expected = """
+        You are a skilled OSINT geolocation analyst. A stranger saw a photo and extracted ONLY these text clues (you cannot see the photo):
+        1. [street_sign] Třída Tomáše Bati
+        2. [house_number] 32
+
+        Estimate where the photo was most likely taken, as precisely as the clues honestly allow.
+        - precision: the finest level you are genuinely confident about: none | country | region | city | district | street | door.
+        - radiusMeters: radius of your ~80% confidence circle.
+        - guessLat / guessLng: centre of that circle (omit if precision is "none").
+        - placeName: short human-readable name of the guessed place.
+        - reasoning: one entry per clue that mattered: what it tells you.
+        Do not invent clues. If the clues are generic, say precision "none" or "country".
+        """
+        #expect(p == expected)
+        #expect(StrangerPrompt.build([], jsonInstructions: false).contains("\n(no clues)\n"))
+        #expect(StrangerRequest(clues: clues, grounding: .googleMaps).prompt.hasSuffix("(array of {clue, inference}). No markdown."))
+    }
+
+    @Test("it carries clue type + text only: no region, no confidence, no image, no coordinates")
+    func textOnly() {
+        let r = StrangerRequest(clues: clues)
+        #expect(!r.prompt.contains("r0c0"))
+        #expect(!r.prompt.contains("bottom-left"))
+        #expect(!r.prompt.contains("0.87"))
+        #expect(!r.prompt.contains("0.93"))
+        #expect(!NetWatch.looksLikeImage(Data(r.prompt.utf8)))
+        #expect(r.prompt.range(of: "/9j/|iVBORw0KGgo|data:image", options: .regularExpression) == nil)
+        // a photo's GPS can't get in: the request has no field for it, and the prompt has no number like it
+        #expect(r.prompt.range(of: "-?\\d{1,3}\\.\\d{4,}", options: .regularExpression) == nil)
+    }
+
+    @Test("the request type has no room for pixels or a location")
+    func requestShape() {
+        let r = StrangerRequest(clues: clues)
+        let fields = Mirror(reflecting: r).children.compactMap(\.label)
+        #expect(fields == ["prompt", "model", "grounding", "thinking"])
+        for child in Mirror(reflecting: r).children {
+            #expect(child.value is String || child.value is Grounding, "unexpected field \(child.label ?? "?")")
+        }
+        #expect(r.model == "gemini-4-hydrogen")
+        #expect(r.thinking == "LOW")
+    }
+
+    @Test("Maps grounding only ever for photos with GPS, and off by default")
+    func mapsRules() {
+        #expect(StrangerConfig.mapsEnabled == false)
+        #expect(groundingFor(mapsEnabled: true, hasGps: false) == .none)
+        #expect(groundingFor(mapsEnabled: false, hasGps: true) == .none)
+        #expect(groundingFor(mapsEnabled: true, hasGps: true) == .googleMaps)
+        let src = [MapsSource(title: "Casa de Cultura", uri: "https://maps.google.com/?cid=1"),
+                   MapsSource(title: "dup", uri: "https://maps.google.com/?cid=1"),
+                   MapsSource(title: "evil", uri: "javascript:alert(1)")]
+        #expect(mapsAnswerFor(grounding: .googleMaps, sources: src, placeName: "X", hasGps: false) == nil)
+        #expect(mapsAnswerFor(grounding: .none, sources: src, placeName: "X", hasGps: true) == nil)
+        #expect(mapsAnswerFor(grounding: .googleMaps, sources: src, placeName: "X", hasGps: true)?.sources == [src[0]])
+    }
+
+    @Test("the answer is parsed leniently")
+    func parse() throws {
+        let g = try StrangerPrompt.parse("Sure! ```json\n{\"precision\":\"street\",\"radiusMeters\":300,\"guessLat\":49.2,\"guessLng\":17.6,\"placeName\":\"Zlín\",\"reasoning\":[{\"clue\":\"32\",\"inference\":\"a door\"}]}\n```").get()
+        #expect(g.precision == .street)
+        #expect(g.guessLat == 49.2)
+        #expect(g.reasoning.first?.inference == "a door")
+        let none = try StrangerPrompt.parse("{\"precision\":\"planet\",\"radiusMeters\":\"far\"}").get()
+        #expect(none.precision == .none)
+        #expect(none.guessLat == nil)
+        #expect(none.radiusMeters == 0)
+        if case .success = StrangerPrompt.parse("no json here") { Issue.record("should fail") }
+    }
+}
+
+@Suite("The device verifies the cloud")
+struct MeasureTests {
+    let clues = [Clue(type: .house_number, text: "32", region: "center", confidence: 1)]
+    func answer(_ p: Precision, lat: Double?, lng: Double?) -> StrangerAnswer {
+        StrangerAnswer(guess: StrangerGuess(precision: p, radiusMeters: 100, guessLat: lat, guessLng: lng, placeName: "Somewhere",
+                                            reasoning: [Reasoning(clue: "32", inference: "door")]),
+                       raw: "", model: "gemini-4-hydrogen", latencyMs: 1, grounding: .none, mapsSources: [])
+    }
+
+    @Test("the distance is measured here, and the guessed coordinates are dropped")
+    func measuresAndForgets() {
+        let gps = Gps(lat: 49.2254956, lng: 17.6690283)
+        let a = Engine.measure(answer(.door, lat: 49.2283, lng: 17.6690), request: StrangerRequest(clues: clues), clues: clues, gps: gps)
+        #expect(a.distanceM != nil)
+        #expect(abs((a.distanceM ?? 0) - 312) < 3)
+        #expect(a.measuredLevel == .district) // claimed "door", measured 312 m: the claim never wins
+        #expect(a.claimedPrecision == .door)
+        // nothing coordinate-shaped survives in what Tell keeps
+        let dump = String(describing: a)
+        #expect(!dump.contains("49.2283"))
+        #expect(!dump.contains("17.669"))
+        let fields = Set(Mirror(reflecting: a).children.compactMap(\.label))
+        #expect(fields.isDisjoint(with: ["guessLat", "guessLng", "lat", "lng", "latitude", "longitude", "guess", "coordinates"]))
+    }
+
+    @Test("without GPS: no distance, no level, no reasoning, no place")
+    func noGps() {
+        let a = Engine.measure(answer(.door, lat: 49.2, lng: 17.6), request: StrangerRequest(clues: clues), clues: clues, gps: nil)
+        #expect(a.distanceM == nil)
+        #expect(a.measuredLevel == nil)
+        #expect(a.isFar == nil)
+        #expect(a.ringMeters == nil)
+        #expect(a.reasoning.isEmpty)
+        #expect(a.maps == nil)
+    }
+
+    @Test("a GPS photo the stranger couldn't place is the safest outcome")
+    func noGuess() {
+        let a = Engine.measure(answer(.none, lat: nil, lng: nil), request: StrangerRequest(clues: clues), clues: clues, gps: Gps(lat: 1, lng: 1))
+        #expect(a.isFar == true)
+        #expect(a.measuredLevel == Precision.none)
+        // and coordinates are measured even when the model claims "none"
+        let b = Engine.measure(answer(.none, lat: 1.0003, lng: 1), request: StrangerRequest(clues: clues), clues: clues, gps: Gps(lat: 1, lng: 1))
+        #expect(b.isFar == false)
+        #expect(b.measuredLevel == .street)
+    }
+}

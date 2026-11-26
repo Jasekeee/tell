@@ -1,0 +1,2 @@
+// Release builds: never carry a debug token. App Check uses App Attest (needs a paid Apple account).
+APPCHECK_DEBUG_TOKEN =

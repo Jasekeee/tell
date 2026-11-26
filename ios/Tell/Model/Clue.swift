@@ -1,0 +1,64 @@
+import Foundation
+
+/// The clue types the on-device reader may report. Mirrors CLUE_TYPES in src/extract.ts.
+enum ClueType: String, CaseIterable, Codable, Sendable {
+    case house_number, street_sign, school_crest, shop_sign, landmark, license_plate
+    case architecture, vegetation, window_view, other
+}
+
+/// A 3x3 cell of the photo (or of one quarter in the closer look). Mirrors REGIONS in src/extract.ts.
+let REGIONS = ["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"]
+
+/// One clue found ON THIS DEVICE. Only `type` and `text` ever leave the phone (StrangerPrompt.build).
+struct Clue: Codable, Hashable, Sendable {
+    var type: ClueType
+    var text: String
+    /// 3x3 cell; in the closer look prefixed with the quarter, e.g. "r0c1/top-left". Never sent.
+    var region: String
+    /// 0...1. Never sent.
+    var confidence: Double
+}
+
+/// The precision ladder. Mirrors PRECISION_LADDER in src/attack.ts.
+enum Precision: String, CaseIterable, Codable, Sendable {
+    case none, country, region, city, district, street, door
+
+    var name: String {
+        switch self {
+        case .none: "No idea"
+        case .country: "Country"
+        case .region: "Region"
+        case .city: "City"
+        case .district: "District"
+        case .street: "Street"
+        case .door: "Door"
+        }
+    }
+}
+
+struct Gps: Codable, Hashable, Sendable {
+    var lat: Double
+    var lng: Double
+}
+
+/// Merges clue lists: same type + same text (case/space-insensitive) keeps the most confident one.
+/// Mirrors mergeClues in src/extract.ts.
+func mergeClues(_ lists: [[Clue]]) -> [Clue] {
+    var byKey: [String: Clue] = [:]
+    var order: [String] = []
+    for c in lists.joined() {
+        let key = "\(c.type.rawValue)|" + c.text.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        if let prev = byKey[key] {
+            // equal confidence: prefer the closer-look (tile) read, its position is 4x finer
+            let finer = c.confidence == prev.confidence && c.region.contains("/") && !prev.region.contains("/")
+            if c.confidence > prev.confidence || finer { byKey[key] = c }
+        } else {
+            byKey[key] = c
+            order.append(key)
+        }
+    }
+    // stable sort by confidence, strongest first
+    return order.compactMap { byKey[$0] }.enumerated()
+        .sorted { $0.element.confidence != $1.element.confidence ? $0.element.confidence > $1.element.confidence : $0.offset < $1.offset }
+        .map(\.element)
+}

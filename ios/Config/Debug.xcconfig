@@ -1,0 +1,5 @@
+// Debug builds (Simulator and the owner's iPhone with a free Apple ID).
+// The App Check debug token comes from ios/Secrets.xcconfig, which is gitignored and never committed.
+// If that file is missing, the token is empty and the SDK prints a fresh one in the Xcode console.
+APPCHECK_DEBUG_TOKEN =
+#include? "../Secrets.xcconfig"
