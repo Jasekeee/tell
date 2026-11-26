@@ -25,6 +25,10 @@ you fix it. The photo never leaves the device.
   that touches pixels, because it silently falls back to the cloud. If no local model is available,
   refuse honestly: "We won't upload your photo."
 - Defence in depth: discard any extraction result whose `inferenceSource !== "on_device"`.
+- The stranger test (clue TEXT only) is the one hybrid call: cloud chain `ONLY_IN_CLOUD`, last attempt
+  `PREFER_IN_CLOUD` so the SDK falls back to Nano when the cloud can't answer (offline, limit, App Check).
+  The UI labels an on-device stranger from `inferenceSource` and never says "Safe to post" on it.
+  A source-scan test enforces: no `PREFER_ON_DEVICE` anywhere, `PREFER_IN_CLOUD` only in `src/attack.ts`.
 - Anti-doxxing: never display the attacker's guessed coordinates. Show meters/map/place names/reasoning
   ONLY when the photo has EXIF GPS (likely the user's own photo). Otherwise show only the precision
   ladder.
@@ -48,7 +52,7 @@ you fix it. The photo never leaves the device.
   `onDeviceParams.promptOptions.responseConstraint`), full image vs 2x2 tiles, latency, source guard
 - `src/image.ts`: local decode → JPEG (Nano accepts only JPEG/PNG inline data), ≤1024px, 2x2 tiles
   cut from the original resolution
-- `src/attack.ts`: cloud attacker (ONLY_IN_CLOUD), grounding switch, lenient JSON parse,
+- `src/attack.ts`: cloud attacker (ONLY_IN_CLOUD; `hybrid` = PREFER_IN_CLOUD + on-device fallback), grounding switch, lenient JSON parse,
   `redactForDisplay`
 - `src/config.ts`: `getAttackerConfig()` holds the model and grounding mode
   (`none | googleSearch | googleMaps`). It is the single place to move these to Remote Config later.
@@ -67,6 +71,9 @@ you fix it. The photo never leaves the device.
 - Dev only: recorded attacker results by default (`?live=1` = real calls), `?device=mock` stand-in reader,
   `?state=limit|offline|nomodel|download`, `?theme=dark`. `/lab` = spike panel (dev only).
 - Screenshots: `node <scratch>/flow.mjs` pattern (headless Chrome via playwright-core, `?device=mock`).
+- App Check on the hosted site: limited-use tokens mean one reCAPTCHA assessment per AI call; the CDP-driven eval
+  Chrome intermittently gets 403 (low score), and the SDK then locks App Check for that page. Record the video on
+  `localhost:5173/?live=1` (debug token; looks identical to production, no dev pills).
 
 ## Automated evaluation (Phase 0)
 - `npm run eval:chrome` starts a SEPARATE Chrome 158 with its own profile (`~/.tell-eval-chrome`), the
