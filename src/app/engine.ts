@@ -68,6 +68,8 @@ export interface Attack {
   grounding: 'none' | 'googleMaps';
   /** Maps place name + sources, only for photos with GPS and a Maps-grounded call (src/app/maps.ts). */
   maps: MapsAnswer | null;
+  /** True only when every attempt was made while offline, so the clue text provably never left. */
+  sentNothing?: boolean;
 }
 
 export interface Analysis {
@@ -183,6 +185,7 @@ const isQuotaError = (msg: string) => /429|quota|RESOURCE_EXHAUSTED/i.test(msg);
  */
 async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
   let lastErr: Error | null = null;
+  let triedOnline = false; // any attempt while online may have delivered the clue text, even if it then failed
   const chain = modelChain();
   const hybridModel = chain[chain.length - 1];
   // Maps grounding only for photos with GPS: grounded answers must show their sources, and those
@@ -191,6 +194,7 @@ async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
   const once = async (model: string, hybrid: boolean): Promise<Attack> => {
     // known offline: don't make the SDK wait 60 s for the cloud before its on-device fallback
     const timeout = hybrid && !navigator.onLine ? 3_000 : 60_000;
+    if (navigator.onLine) triedOnline = true;
     const r = await runAttacker(clues, { timeout }, model, { grounding, promptTemplate: settings.attackerPrompt || undefined, hybrid });
     if (!r.guess) throw new Error(`The stranger test answered in an unexpected format (${r.parseError ?? 'no JSON'}).`);
     const g = r.guess;
@@ -213,6 +217,7 @@ async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
       origin: 'live',
       grounding: !onDevice && r.grounding === 'googleMaps' ? 'googleMaps' : 'none',
       maps: onDevice ? null : mapsAnswerFor(r, gps != null),
+      sentNothing: onDevice && !triedOnline,
     };
   };
 

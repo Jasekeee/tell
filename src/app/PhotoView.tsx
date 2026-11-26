@@ -1,3 +1,4 @@
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { GRID, cellRC, cellsBox, components } from './regions';
 import type { TagGroup } from './clueview';
 
@@ -17,6 +18,23 @@ const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
 
 export function PhotoView({ src, alt, tags = [], hidden, onToggle, scan = null }: PhotoViewProps) {
   const hiddenSet = hidden ?? new Set<number>();
+  // one Tab stop for the whole grid; arrow keys move between cells (roving tabindex)
+  const [focusCell, setFocusCell] = useState(0);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const onGridKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const { row, col } = cellRC(focusCell);
+    const move: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    let next: number | null = null;
+    if (move[e.key]) {
+      const [dr, dc] = move[e.key];
+      next = Math.min(GRID - 1, Math.max(0, row + dr)) * GRID + Math.min(GRID - 1, Math.max(0, col + dc));
+    } else if (e.key === 'Home') next = row * GRID;
+    else if (e.key === 'End') next = row * GRID + GRID - 1;
+    if (next == null) return;
+    e.preventDefault();
+    setFocusCell(next);
+    (gridRef.current?.children[next] as HTMLElement | undefined)?.focus();
+  };
   const groups = components(hiddenSet).map(cellsBox).filter((b) => b != null);
   return (
     <div className="photo">
@@ -34,11 +52,14 @@ export function PhotoView({ src, alt, tags = [], hidden, onToggle, scan = null }
           return <div key={i} className="cell hidden" style={{ left: pct(col / GRID), top: pct(row / GRID), width: pct(1 / GRID + 0.002), height: pct(1 / GRID + 0.002) }} />;
         })}
       {onToggle && (
-        <div className="grid-pick" role="group" aria-label="Photo grid: choose the parts to hide">
+        <div ref={gridRef} className="grid-pick" role="group" aria-label="Photo grid: choose the parts to hide. Arrow keys move, Space hides or shows a square." onKeyDown={onGridKey}>
           {Array.from({ length: GRID * GRID }, (_, i) => {
             const { row, col } = cellRC(i);
             const on = hiddenSet.has(i);
-            return <button key={i} type="button" aria-pressed={on} aria-label={`Row ${row + 1}, column ${col + 1}: ${on ? 'hidden' : 'visible'}`} onClick={() => onToggle(i)} />;
+            return (
+              <button key={i} type="button" tabIndex={i === focusCell ? 0 : -1} aria-pressed={on} aria-label={`Row ${row + 1}, column ${col + 1}: ${on ? 'hidden' : 'visible'}`}
+                onFocus={() => setFocusCell(i)} onClick={() => onToggle(i)} />
+            );
           })}
         </div>
       )}

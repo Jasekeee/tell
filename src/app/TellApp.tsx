@@ -295,7 +295,7 @@ function LocalStrangerNotice({ a }: { a: Attack }) {
     <p className="localbar" role="note">
       <I.Device />
       <span>
-        <b>The cloud couldn’t be reached, so this stranger ran on your device.</b> Firebase AI Logic’s hybrid mode switched the text-only test to Gemini Nano. It knows far less about the world than the cloud stranger, so treat this as a weaker test and check again when you’re online.
+        <b>{a.sentNothing ? 'The cloud couldn’t be reached, so this stranger ran on your device.' : 'The cloud didn’t answer, so this stranger ran on your device.'}</b> Firebase AI Logic’s hybrid mode switched the text-only test to Gemini Nano. It knows far less about the world than the cloud stranger, so treat this as a weaker test and check again when you’re online.
       </span>
     </p>
   );
@@ -408,7 +408,9 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
                     {s.where === 'device'
                       ? 'On this device'
                       : s.source === 'on_device'
-                        ? 'On this device: the cloud was unreachable, so the SDK switched to Gemini Nano (text only)'
+                        ? 'On this device: the cloud didn’t answer, so the SDK switched to Gemini Nano (text only)'
+                        : s.status === 'running' && !navigator.onLine
+                          ? 'No connection: the SDK will run it on this device instead (text only)'
                         : `Cloud, text only${s.note && s.status !== 'error' ? `: ${s.note}` : ''}`}
                     {s.status === 'skipped' && s.note ? `. ${s.note}` : ''}
                   </div>
@@ -531,7 +533,11 @@ function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis
           <span>
             {localStranger(a.attack) ? (
               <>
-                The stranger ran on this device: <b>nothing was sent</b>.
+                {a.attack.sentNothing ? (
+                  <>The stranger ran on this device: <b>nothing was sent</b>.</>
+                ) : (
+                  <>The stranger answered on this device. At most <b>{plural(a.attack.cluesSent.length, 'line')} of text</b> reached the cloud first. Photo and location: <b>not sent</b>.</>
+                )}
               </>
             ) : (
               <>
@@ -751,7 +757,9 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
           </h2>
           <p className="muted" style={{ marginTop: 10 }}>
             {localStranger(last.attack)
-              ? `Nothing in the last check. The cloud couldn’t be reached, so Firebase AI Logic’s hybrid mode ran the stranger test on this device. These ${plural(sent.length, 'line')} of text stayed here:`
+              ? last.attack.sentNothing
+                ? `Nothing in the last check. The cloud couldn’t be reached, so Firebase AI Logic’s hybrid mode ran the stranger test on this device. These ${plural(sent.length, 'line')} of text stayed here:`
+                : `The cloud didn’t answer (for example a daily limit or a refused security check), so Firebase AI Logic’s hybrid mode ran the stranger test on this device. These ${plural(sent.length, 'line')} of text may have reached the cloud first, and nothing else:`
               : `${plural(sent.length, 'line')} of text, exactly as sent${runs.length > 1 ? ' in the last check' : ''}:`}
           </p>
           <ol className="sent-lines">
