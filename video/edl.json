@@ -404,7 +404,7 @@
       },
       "capPos": "right",
       "side": {
-        "kicker": "On iPhone",
+        "kicker": "On iOS",
         "icon": "device",
         "title": "Pick a photo",
         "text": "The system photo picker."
@@ -413,7 +413,7 @@
         {
           "t": 0.1,
           "d": 2.0,
-          "text": "On iPhone, the same rules."
+          "text": "On iOS, the same rules."
         }
       ]
     },
@@ -431,7 +431,7 @@
       },
       "capPos": "right",
       "side": {
-        "kicker": "On iPhone",
+        "kicker": "On iOS",
         "icon": "device",
         "title": "Pick a photo",
         "text": "The system photo picker, with the location included."
@@ -458,7 +458,7 @@
       },
       "capPos": "right",
       "side": {
-        "kicker": "On iPhone",
+        "kicker": "On iOS",
         "icon": "device",
         "title": "Read on the phone",
         "text": "Apple Foundation Models, on the device."
@@ -485,7 +485,7 @@
       },
       "capPos": "right",
       "side": {
-        "kicker": "On iPhone",
+        "kicker": "On iOS",
         "icon": "device",
         "title": "The stranger, on the phone too",
         "text": "No cloud: the text-only test runs on Apple’s on-device model. Nothing is sent."
@@ -512,7 +512,7 @@
       },
       "capPos": "right",
       "side": {
-        "kicker": "On iPhone",
+        "kicker": "On iOS",
         "icon": "device",
         "title": "Every step: on_device",
         "text": "The proof page lists where each step ran."
@@ -539,7 +539,7 @@
       },
       "capPos": "right",
       "side": {
-        "kicker": "On iPhone",
+        "kicker": "On iOS",
         "icon": "device",
         "title": "Hide what gives it away",
         "text": "Grey boxes over the text Apple’s Vision found on the device."

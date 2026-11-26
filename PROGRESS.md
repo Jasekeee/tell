@@ -11,8 +11,8 @@ Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`
 | Web app (live) | 92% | Keyboard path in Fix mode, design polish at 1080p |
 | Hosting | ✅ https://tell-hybrid.web.app | Redeploy after each fix (pre-approved) |
 | Hybrid inference | ✅ new | Stranger test falls back to Gemini Nano via the SDK (`PREFER_IN_CLOUD`) |
-| README, Devpost text, rules checklist | 85% | Updating for the hybrid change, screenshots |
-| Demo video draft | 60% | `videos/draft-v1.mp4` (2:46, real takes: 318 m cloud, 84 km on-device offline, 0 requests). Needs iOS shots + your voice |
+| README, Devpost text, rules checklist | 90% | Hybrid, iOS (Simulator-verified), privacy rules done. Left: video URL, iPhone status, Maps numbers |
+| Demo video draft | 80% | `videos/draft-v2.mp4` (2:50): real web takes (318 m cloud, 84 km on-device offline, 0 requests) + iOS Simulator block (labelled). Needs your iPhone airplane shot (optional slot) + voice-over |
 | iOS app | 85% | Simulator-verified: Apple on-device reading, cloud stranger + on-device fallback, exact hide boxes, 49 tests. Judge #2 fixes done. Needs your iPhone |
 | Maps switch (Friday) | ✅ ready | Billing first (you), then the 16-call test (me) |
 
@@ -51,7 +51,7 @@ plus the on-device stranger. App Check works on the hosted domain, but sometimes
 6. **3–5 photos at public places (~30 min walk).** Shop fronts with Latin-script names, street signs, building numbers on public buildings.
    **No brand logos in the photo you'll film** (the rules forbid third-party trademarks in the video). Camera setting: Formats → **Most Compatible** (JPEG),
    Location on. AirDrop them to the Mac and drop them in `~/tell/photos/`. I'll test them.
-7. **Watch `~/tell/videos/draft-v1.mp4` (3 min) and decide:** (a) keep the public Zlín sample as the hero photo, or re-film with your own
+7. **Watch `~/tell/videos/draft-v2.mp4` (3 min) and decide:** (a) keep the public Zlín sample as the hero photo, or re-film with your own
    public-place photo; (b) add the optional iPhone airplane-mode shot; (c) re-take the hide shot until it reaches "Safe to post"
    (costs ~2 cloud checks; today's take honestly said "Clues still readable" because a corner of the sign stayed visible).
 8. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
