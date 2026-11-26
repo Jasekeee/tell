@@ -189,6 +189,10 @@ describe('coordinates fail closed', () => {
     // look-alike "hours" and "prices" that aren't: still held back
     expect(sendableClues([clue('Stop 12.34-56.78', 'other'), clue('Baker St')]).map((c) => c.text)).toEqual(['Baker St']);
     expect(sendableClues([clue('€49.2254', 'other'), clue('Baker St')]).map((c) => c.text)).toEqual(['Baker St']);
+    expect(looksLikeCoordinates('€49.22 17.66')).toBe(true);
+    expect(looksLikeCoordinates('Open 9.00–18.00 49.2254')).toBe(true);
+    expect(looksLikeCoordinates('Coffee €3.50 Tea €2.80')).toBe(false);
+    expect(looksLikeCoordinates('Open 9.00–18.00')).toBe(false);
     // one lone short number is not a coordinate pair: a house number stays
     expect(sendableClues([clue('32', 'house_number'), clue('Baker St')]).length).toBe(2);
   });

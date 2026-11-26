@@ -77,14 +77,17 @@ const nfkc = (t: string) => t.normalize('NFKC');
  */
 const PRICE = /[€$£¥₸₽₴]\s*\d+[.,]\d{2}(?!\d)|\d+[.,]\d{2}(?!\d)\s*(?:[€$£¥₸₽₴]|kč|czk|eur|usd|тг|руб|zł)(?![\p{L}])/giu;
 const HOURS = /\b(\d{1,2})[.:](\d{2})\s*[–—-]\s*(\d{1,2})[.:](\d{2})(?!\d)/g;
-const stripSafe = (t: string) =>
-  t.replace(PRICE, ' ').replace(HOURS, (m, h1, m1, h2, m2) => (+h1 <= 24 && +m1 <= 59 && +h2 <= 24 && +m2 <= 59 ? ' ' : m));
+const stripHours = (t: string) => t.replace(HOURS, (m, h1, m1, h2, m2) => (+h1 <= 24 && +m1 <= 59 && +h2 <= 24 && +m2 <= 59 ? ' ' : m));
+/** For counting loose numbers only. Never used to decide that text is NOT a coordinate (see looksLikeCoordinates). */
+const stripSafe = (t: string) => stripHours(t.replace(PRICE, ' '));
 /**
  * Flagged if the text matches as written OR with decimal commas read as dots. Both readings, because a comma can be
  * the decimal mark ("49,2254 17,6690") or the separator between the two numbers ("49.225,17.669").
  */
 export const looksLikeCoordinates = (text: string) => {
-  const t = stripSafe(nfkc(text));
+  // Checked on the text as written: prices are NOT removed here ("€49.22 17.66" must still read as a pair; a real
+  // price list can't match, the currency sign breaks the pair pattern). Only valid clock ranges are skipped.
+  const t = stripHours(nfkc(text));
   const commaAsDot = t.replace(/(\d),(\d)/g, '$1.$2');
   return COORD_PATTERNS.some((r) => r.test(t) || r.test(commaAsDot));
 };
