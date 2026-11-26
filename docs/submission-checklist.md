@@ -16,7 +16,7 @@ Status key: **done** = verified in the repo today · **pending (who)** = still t
 | # | Requirement (rules wording, shortened) | Status | Evidence / what's left |
 |---|---|---|---|
 | A1 | A Gen AI app built with **Firebase AI Logic** | done | `src/extract.ts` (on device), `src/attack.ts` (cloud), both through `firebase/ai` |
-| A2 | At least one platform. **Web (Chrome): Gemini Nano via Firebase AI Logic**. (iOS: Apple Foundation Models via Firebase AI Logic.) Multi-platform preferred | done (Web) · pending (iOS agent) | Web: `InferenceMode.ONLY_ON_DEVICE` with Gemini Nano in Chrome. iOS app in `ios/` is being built, so claim it only once it runs on the iPhone |
+| A2 | At least one platform. **Web (Chrome): Gemini Nano via Firebase AI Logic**. (iOS: Apple Foundation Models via Firebase AI Logic.) Multi-platform preferred | done (Web) · pending (owner: iOS on a physical iPhone) | Web: `InferenceMode.ONLY_ON_DEVICE` with Gemini Nano in Chrome. iOS (`ios/`): SwiftUI, Apple Foundation Models on device, Firebase AI Logic iOS SDK 13.2 stranger with an explicit on-device fallback. 49 unit tests + 9 UI walkthroughs pass; verified in the iPhone 17 Simulator (iOS 27.2) with the real Apple model and one real cloud call. **Not yet run on a physical iPhone.** Claim iOS on Devpost only after that and once it is in the video |
 | A3 | **App Check** with Firebase AI Logic (debug tokens accepted) | done | `src/firebase.ts`: reCAPTCHA Enterprise, limited-use tokens; debug token in dev builds only |
 | A4 | Encouraged: other Firebase products (Remote Config, Firestore, Authentication) | done | `src/app/backend.ts`: Remote Config, Anonymous Auth, Firestore Lite; `firestore.rules`; `remoteconfig.template.json` |
 | A5 | All AI inference through Firebase AI Logic, real runtime calls | done | No other model SDK in `package.json`. The eval grader (`src/eval/cloudGrade.ts`) also uses Firebase AI Logic |
@@ -82,9 +82,13 @@ consideration" for the Grand Prize.
    (see CLAUDE.md) so a refusal can't spoil a take.
 4. **Repo visibility.** Private today. Make it public on Nov 30, then open it while logged out and check the README,
    the license in About, and the line links.
-5. **iOS claims.** Mention iOS (platform choice, video, Built with) only if it actually runs.
+5. **iOS claims.** The iOS app is Simulator-verified only. Mention iOS (platform choice, video, Built with) only after
+   it has run on the physical iPhone and is in the video. The README already says "Simulator only" in its iOS section.
 6. **Personal info in public files.** After the repo goes public, everything in it is public. `PROGRESS.md` line 3 names
    the owner's home city. The owner may want to remove that before making the repo public.
 7. **Anti-doxxing wording.** The docs now say Tell "doesn't help you locate" other people's photos, not that it "can't be
    used" for that. Forged EXIF GPS unlocks the distance and the place reasoning, and that is stated under Limitations.
    Keep the video voice-over to the same wording.
+8. **Printed coordinates and partial reads (added Nov 26).** Coordinates printed on a photo never go to the cloud and
+   always block "Safe to post"; a partial read is never "safe". This is in the README privacy section and the Devpost
+   Challenges. The web test count is 43 (`npm test`).

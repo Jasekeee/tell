@@ -1,7 +1,7 @@
 # Devpost write-up
 
 > Nov 26. Ready to paste into the Devpost form. Lines marked **[update]** are still open: the video URL,
-> the iOS status, and the with/without Maps numbers (Friday). Every number here comes from our own measurements
+> the iOS status (Simulator-verified only; physical iPhone test pending), and the with/without Maps numbers (Friday). Every number here comes from our own measurements
 > (`results/REPORT.md`, plus the Nov 26 live runs on the Zlín sample) or from the code. Don't add any others. Make the GitHub repo **public** before submitting.
 
 ## Form fields
@@ -75,9 +75,10 @@ That split is exactly what hybrid inference is for.
    measured number: *"The stranger's best guess landed … from where this photo was taken."* On the public Zlín street
    photo, the live site measured 246 m on Nov 26. The cloud never learns how right it was.
 4. **Fix it.** Tap the clues to hide them (a flat grey fill, not a blur). Tell reads the photo again, runs the stranger
-   again, and shows the real difference. "Safe to post" needs all three: no strong clue left on the device's re-check,
-   (with GPS) a guess at least 5 km away, and a cloud stranger, not the weaker on-device fallback. Save a clean copy with
-   all location data stripped.
+   again, and shows the real difference. "Safe to post" needs all of these: no strong clue left on the device's re-check,
+   (with GPS) a guess at least 5 km away, a cloud stranger rather than the weaker on-device fallback, a complete read
+   (a failed close-up pass is never "safe"), and no printed coordinates still readable. Save a clean copy with all
+   location data stripped.
 5. **Check it yourself.** The "See what was sent" page shows:
    - how many requests left the page while your photo was being read, and what was counted (fetch, XHR, beacon and
      WebSocket calls from the page; the stranger test's own text request is listed separately);
@@ -117,12 +118,26 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 - **Anonymous Auth + Firestore Lite** for one anonymous count per finished check: the measured level, clue counts,
   timings and the model name. Create-only rules accept exactly those fields, and nobody can read them back.
 - **Firebase Hosting** with security headers (no referrer; geolocation, camera and microphone switched off).
-- **40 unit tests** for the privacy rules: the prompt carries clue text only, the device verifies the cloud, no
-  coordinates are displayed, and the Maps display rules hold. A source scan fails the build if `PREFER_ON_DEVICE`
+- **43 unit tests** for the privacy rules: the prompt carries clue text only, printed coordinates never leave the
+  device, the device verifies the cloud, no coordinates are displayed, and the Maps display rules hold. A source scan fails the build if `PREFER_ON_DEVICE`
   appears anywhere, if `PREFER_IN_CLOUD` appears outside the text-only stranger, or if pixel reading uses any mode but
   `ONLY_ON_DEVICE`.
-- **iOS [update]:** a SwiftUI app with **Apple Foundation Models** (`SystemLanguageModel.default`) reading the photo on
-  the device and Firebase AI Logic playing the stranger, under the same rules.
+- **iOS app [update: Simulator-verified only; confirm after the physical iPhone test and the video]:** SwiftUI for
+  iOS 27, with the same loop and rules.
+  - **Reading:** Apple Foundation Models (`SystemLanguageModel.default`) reads the photo with image input, after checking
+    `capabilities.contains(.vision)`. Without that capability, Vision text recognition plus a text-only pass on the same
+    model reads it instead.
+  - **When Apple's guardrail declines a part:** Vision reads that part's text on the device. Only house numbers and street
+    names may then be sent, under a strict filter. Everything else is shown as "not sent". Vision's text boxes also snap
+    each clue's box to the exact text.
+  - **The stranger:** Firebase AI Logic iOS SDK 13.2 (`gemini-4-hydrogen`, App Check debug provider in DEBUG builds).
+    Firebase AI Logic on iOS has no `InferenceMode`, so the fallback is explicit: when the cloud can't answer, the same
+    text-only request runs on Apple's on-device model, labelled `on_device` and never "safe".
+  - **Guards:** source-scan tests ban `GeminiLanguageModel` and `PrivateCloudComputeLanguageModel`. The phone measures
+    the distance, and incomplete reads are never "safe".
+  - **Tested so far:** 49 unit tests and 9 UI walkthroughs. In the iPhone 17 Simulator (iOS 27.2), with the real Apple
+    model and one real cloud call, the stranger claimed street level within 50 m on the Zlín sample, and the phone
+    measured 478 m. Not yet run on a physical iPhone.
 - **An evaluation harness, built before any UI.** The dataset is 29 public Wikimedia Commons photos from 23 countries
   with known camera positions. The reported run covered 22 photos from 20 countries. A dedicated Chrome with Nano is
   driven over the DevTools protocol, and each run saves after every step and resumes.
@@ -154,6 +169,13 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
   you hide what the device found.
 - **When there's nothing left, small models invent.** After hiding everything, Nano once "found" example clues
   from our own instructions. We filter those out now.
+- **Coordinates printed on the photo.** A GPS stamp in the corner of a photo would hand the cloud the exact location,
+  which is the one thing the stranger must never get. Printed coordinates (GPS stamps, DMS, plus codes, decimal-comma
+  forms, and pairs split across two clues) now never leave the device. They always count as a strong clue and block
+  "Safe to post" ("Coordinates still readable"). An automated security review found edge cases in our first filter:
+  "49,2254 17,6690" versus "49.225,17.669", full-width digits, pairs split across clues in either order, and numbers
+  hidden in punctuation. Each one is fixed fail-closed: when in doubt, the text stays on the device. We also made sure a
+  partial read (a failed close-up pass) is never called safe.
 - **Maps attribution vs anti-doxxing.** Maps-grounded answers must show their sources, and those sources are places
   near the guess. For someone else's photo that would turn Tell into a locator. So Maps grounding is used only for photos
   with GPS, which are likely your own, and this is hard-coded.
@@ -190,7 +212,8 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 ## What's next for Tell
 
 - **Maps grounding by default** for photos with GPS **[update: with/without Maps numbers from Friday]**.
-- **iOS everywhere:** on the device with Apple Foundation Models **[update: iOS status]**.
+- **iOS on real phones:** the app is built and verified in the Simulator; next is the physical iPhone test
+  **[update: iOS status]**.
 - **More than text:** faces of children, famous views, reflections in windows, visible screens.
 - **Check before posting, everywhere:** a share-sheet step on mobile, and an optional browser extension that checks a
   photo before you upload it to a social site.
