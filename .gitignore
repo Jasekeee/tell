@@ -40,3 +40,10 @@ results/eval-raw*.json
 # design screenshots are regenerated with: node design/shoot.mjs
 design/shots/
 results/maps-test*.json
+
+# iOS: Firebase config, App Check debug token, per-user Xcode state
+GoogleService-Info.plist
+*.xcconfig.local
+Secrets.xcconfig
+xcuserdata/
+DerivedData/

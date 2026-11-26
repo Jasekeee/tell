@@ -57,3 +57,25 @@ let r = try await model.generateContent(prompt)
 ## Share Extension
 - Foundation Models inside app extensions, and their memory limits: **not documented** (one forum anecdote reports >500 MB).
 - Plan: the extension saves the image to an App Group and opens the main app. **No inference runs in the extension.**
+
+## Re-verified Nov 26, 2026 (changes since Nov 24)
+- Still current: firebase-ios-sdk **13.2.0** (Nov 16); products `FirebaseAILogic` + `FirebaseAppCheck`; Xcode 26.2+, Swift 6.2.3, iOS 15+.
+  13.0.0 also renamed `Tool` → `GenerativeModel.Tool` (`[.googleMaps()]` still compiles). Maps chunk fields on iOS:
+  `.maps.title`, `.maps.url` (decoded from `uri`), `.maps.placeID`.
+- **New and important, `GeminiLanguageModel` (preview):** `ai.geminiLanguageModel(name:)` plugs Gemini into Apple's
+  `LanguageModelSession` (supports `@Generable`, streaming, image `Attachment`s from 13.2.0). Swapping `.default`
+  for it would **upload the photo with no other code change**. Treat it like `PrivateCloudComputeLanguageModel`:
+  never on the pixel path, and enforce that with a test.
+  https://firebase.google.com/docs/ai-logic/apple-foundation-models-framework/get-started
+- The old "hybrid/ios" pages (`HybridModel`) are still online with no removal notice. Still ignore them.
+- More `LanguageModelError` cases on iOS 27: `refusal`, `timeout`, `unsupportedTranscriptContent`, `unsupportedGenerationGuide`,
+  `unsupportedLanguageOrLocale`; plus `SystemLanguageModel.Error.assetsUnavailable`. Keep a `@unknown default`.
+- iOS 27: Apple Intelligence is on by default and can't be turned off, so `.appleIntelligenceNotEnabled` is mostly pre-27.
+- Devices: Core model on iPhone 15 Pro, all iPhone 16 and 17. Core Advanced on iPhone Air, 17 Pro, 18 Pro and iPhone Duo. Macs: M1 or later.
+- **App Attest needs a paid Apple Developer Program membership.** With a free account, only the debug provider works.
+  The capability adds `com.apple.developer.devicecheck.appattest-environment = development`, which must be changed to `production`.
+  App Attest does not work in app extensions or in iOS apps running on a Mac.
+- Limited-use App Check tokens live for 5 minutes. App Check is re-enforced permanently on **Jan 21, 2027**.
+- `GoogleService-Info.plist`: Firebase calls it non-secret, but advises against committing it to open-source repos. We gitignore it.
+- Still undocumented: Foundation Models in the iOS 27 Simulator (forum: needs a Mac with Apple Intelligence on, not a VM),
+  image size and per-image token cost, and memory limits in extensions.
