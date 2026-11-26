@@ -1,6 +1,6 @@
 # Devpost write-up
 
-> Nov 26. Ready to paste into the Devpost form. Lines marked **[update]** are still open: the live URL, the video URL,
+> Nov 26. Ready to paste into the Devpost form. Lines marked **[update]** are still open: the video URL,
 > the iOS status, and the with/without Maps numbers (Friday). Every number here comes from our own measurements
 > (`results/REPORT.md`) or from the code. Don't add any others. Make the GitHub repo **public** before submitting.
 
@@ -13,7 +13,7 @@
 | Platform | **Web/Chrome**. Add **iOS** only if the iOS app works and is in the video **[update]** |
 | New or existing project | New. Built during the submission period (first commit Nov 23, 2026), with an AI coding assistant. No pre-existing code |
 | Code | https://github.com/Jasekeee/tell (Apache-2.0) |
-| Try it out | **[update: live URL after the Hosting deploy]** |
+| Try it out | https://tell-hybrid.web.app (and the GitHub repo) |
 | Video | **[update: public YouTube link, ≤ 3:00]** |
 
 **One-liner:** On-device AI reads your photo for location clues. Only the words go to a cloud "stranger".
@@ -180,5 +180,5 @@ Add only if true on submission day:
 ## Links
 
 - Code: https://github.com/Jasekeee/tell
-- Live demo: **[update: live URL after the Hosting deploy]**
+- Live demo: https://tell-hybrid.web.app
 - Video: **[update: public YouTube link]**

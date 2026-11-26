@@ -109,9 +109,9 @@ you fix it. The photo never leaves the device.
 - Firebase project `tell-hybrid` (Spark). Web app "Tell Web" is registered. AI Logic uses the Gemini
   Developer API.
 - Backend live (Nov 25): anonymous Auth, Firestore `(default)` in nam5 (create-only rules), Remote Config v1.
-  Deploy with `npm run deploy:backend` (Firebase CLI is logged in). Hosting is NOT deployed yet: ask first.
+  Deploy with `npm run deploy:backend` (Firebase CLI is logged in). Hosting is deployed.
 - GitHub: private repo `Jasekeee/tell`, push `main` after each milestone. Commits use the GitHub noreply email
   (repo-local git config). Make the repo PUBLIC on Nov 30 before submitting.
-- Plan: enable billing around Nov 27, then set `VITE_ATTACKER_GROUNDING=googleMaps`.
-- Open question: the Maps display rules require showing sources, which may conflict with anti-doxxing
-  for non-GPS photos. Decide before enabling Maps.
+- Hosting live (Nov 26): https://tell-hybrid.web.app (`npm run deploy:hosting`, pre-approved by the owner for redeploys). index.html is no-cache.
+- Plan: billing on Nov 27 (quota account, option A), 16-call Maps test, then Remote Config `attacker_grounding = googleMaps` if it helps.
+- Maps decided (Nov 26): sources shown only for GPS photos (hard-coded in src/app/maps.ts); the owner accepted the terms.

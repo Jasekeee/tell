@@ -18,7 +18,7 @@ everything that touches pixels, and a cloud model for everything that needs worl
 
 ## Try it
 
-**Live app: `LIVE_URL`**
+**Live app: https://tell-hybrid.web.app** (desktop Chrome with Gemini Nano; see below)
 
 No account and no install. It needs a browser that can run Gemini Nano on the device:
 

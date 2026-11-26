@@ -4,40 +4,45 @@ Deadline: **Nov 30, 2026, 2:00 PM PT** (Dec 1, 03:00 UTC+5). Internal: code-comp
 Nov 29 video and polish, Nov 30 buffer.
 Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`.
 
-## Morning summary (night of Nov 26, for the owner)
+## STATUS (updated Nov 26, evening, autonomous mode)
 
-**Done overnight. Everything is committed and pushed to GitHub (private).**
-1. **P1, Maps sources display.** When Maps grounding is used, the result, after-hiding and proof screens show
-   "The stranger looked places up with Google Maps", its guess in its own words, and the source titles as links, each
-   labelled "Google Maps" exactly as Google requires. This happens only for photos with GPS, and that rule is now
-   hard-coded. The guessed coordinates are still never shown. 4 new tests; 33 pass. Checked in light and dark mode.
-2. **P2, the 16-call test.** `node scripts/maps-test.mjs`, which writes `results/maps-test.md` with a suggested decision.
-   The dry run works. A real call returned "quota exceeded" (yesterday's free quota), so the real run waits for billing on Friday.
-3. **README.md for judges:** how it works (with a diagram), the inference-mode table, the PREFER_ON_DEVICE trap,
-   "the device verifies the cloud", anti-doxxing, eval results, links to every place Firebase is called, setup, and limitations.
-4. **docs/devpost.md:** a draft of the full write-up plus "Built with" tags. Lines marked **[update]** wait for iOS and the Maps numbers.
-5. **docs/video.md:** a 3-minute script and shot list, covering the hook, the airplane-mode moment and the Proof page.
-   ⚠️ Film with a photo taken at a **public place**, not your home: the video itself is a post.
-6. **docs/ios-setup.md:** exact Xcode and Firebase steps for today. Nothing that needs your Apple ID was created.
+| Area | Done | Next |
+|---|---|---|
+| Web app (live) | 90% | Judge-review fixes, design polish at 1080p |
+| Hosting | ✅ https://tell-hybrid.web.app | Redeploy after each fix (pre-approved) |
+| README, Devpost text, rules checklist | 85% | Video link, iOS status, Maps numbers (Friday) |
+| Demo video draft | 15% | Title cards and assembly pipeline, then screen recordings |
+| iOS app | 10% | Being built (SwiftUI + Apple Foundation Models), tested in the Simulator |
+| Maps switch (Friday) | ✅ ready | Billing first (you), then the 16-call test (me) |
 
-**Needs you this morning:**
-- **A decision before turning Maps on (new, important).** Google's Maps grounding terms say grounded results may be used
-  "only … to display the Google Maps Grounded Results with the associated Google Maps Links to the end user". Tell uses the
-  grounded answer to *measure a distance*. With P1 it now also shows the guess's place name and the sources next to it, for
-  GPS photos only. Whether "a distance, plus the place name and sources" counts as displaying the result is a reading of the
-  terms, not a certainty. My recommendation:
-  - ask in the hackathon's official forum or Discord on Friday morning;
-  - run the 16-call test anyway (it is evaluation);
-  - switch Maps on in the app only if the answer is fine, or if you accept the risk;
-  - if not, Tell stays ungrounded, and the write-up says Maps made the stranger X times stronger in our test.
-- **iOS questions:** which iPhone model and iOS version, and do you have a paid Apple Developer account? (A free one is fine for the demo.)
-- **iOS step 1** needs your password: `! sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`
-  (then follow `docs/ios-setup.md`).
-- Still open: the 5-photo check by eye (`results/manual-check.md`).
+**Live check (Nov 26, in the Gemini Nano Chrome, on the real site):**
+- Zlín sample: read on the device (3.3 s + 6.4 s), stranger test in the cloud, then **246 m measured on the device**. The Proof page shows 0 network requests while reading.
+- No-model browser: honest refusal, 0 AI requests.
+- Offline: clues are still found and shown on the device.
+- App Check (reCAPTCHA Enterprise) works on the hosted domain.
 
-**Small notes:**
-- I started and then closed the separate test Chrome.
-- The Remote Config template's descriptions changed (only the help text). It will go up with the next settings publish; nothing urgent.
+## NEEDS JAKE (numbered, simple steps)
+
+1. **Decision (2 min): a "recorded run" for judges without Gemini Nano.** Most judges' Chrome has no Nano, so on the
+   live site they only see "This browser can't read photos on the device". The rules allow judging from the video alone, but a
+   judge who opens the link sees nothing working. Option: on that screen, add a button "See a recorded real check". It would replay
+   one real run from Nov 26 (Zlín), clearly labelled "Recorded run, not your photo, nothing is being computed now".
+   That changes our rule "dev test modes never ship", so it's your call. **My recommendation: yes.** Reply "yes recorded run" or "no".
+2. **Friday Nov 27: billing via the quota account (~15 min).** Follow "Option A" in the Friday section below, steps 1–4. Then tell me
+   "billing on"; I run the 16-call Maps test and switch Maps on if it helps.
+3. **iOS on your iPhone (~20 min, after the iOS app is ready; I'll write exact steps in docs/ios-setup.md).** Open the project in Xcode,
+   pick your Apple ID as the Team, plug in the iPhone, press Run, and trust the developer on the iPhone.
+4. **3–5 photos at public places (~30 min walk).** Shop fronts with Latin-script names, street signs, building numbers on public buildings.
+   **No brand logos in the photo you'll film** (the rules forbid third-party trademarks in the video). Camera setting: Formats → **Most Compatible** (JPEG),
+   Location on. AirDrop them to the Mac and drop them in `~/tell/photos/`. I'll test them.
+5. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
+6. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
+7. **Nov 30, before submitting (5 min):** GitHub → Jasekeee/tell → Settings → Change visibility → **Public**. Then check that "Apache-2.0 license" shows in the About box.
+8. **Nov 30: submit on Devpost (~20 min).** Copy-paste fields from `docs/devpost.md`; upload the video to YouTube as Public (≤ 3:00).
+9. **Still open, optional:** the 5-photo false-clue check by eye (`results/manual-check.md`).
+
+## History
+- Nov 26 night: P1 Maps sources display, P2 16-call test script, README, Devpost draft, video script, iOS plan (see Done below).
 
 ## Current phase
 **Phase 2 in progress (Nov 25).** Phase 0 done: verdict GO WITH CHANGES (results/REPORT.md); the false-clue check is
