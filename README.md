@@ -9,10 +9,20 @@ the photo was really taken. Then it helps you hide what gives it away, and check
 **The photo never leaves the device.** Not for reading, not for checking, not for fixing.
 
 Built for **#BuildHybridAI** with **Firebase AI Logic hybrid inference**: an on-device model for
-everything that touches pixels, and a cloud model for everything that needs world knowledge.
+everything that touches pixels, a cloud model for everything that needs world knowledge, and the SDK's own
+hybrid fallback (`PREFER_IN_CLOUD`) for the one call that carries only text.
 
 > For parents, sellers, and anyone who posts from home: a house number, a school crest or a street sign
 > in the background can be enough for a stranger to find a front door.
+
+| | | | |
+|---|---|---|---|
+| ![Welcome screen](docs/img/1-welcome.jpg) | ![Result, cloud stranger: 246 m](docs/img/2-result-cloud.jpg) | ![Result, on-device stranger after the hybrid fallback](docs/img/3-result-on-device.jpg) | ![Proof page](docs/img/4-proof.jpg) |
+| **Welcome.** Pick a photo or try the sample. | **Online.** On the Zlín sample, the cloud stranger's guess landed 246 m away, measured on the device. | **Offline.** The cloud couldn't be reached, so the SDK's hybrid mode ran the text-only stranger on Gemini Nano. Tell labels it and treats it as the weaker test. | **Proof.** Requests counted while reading, the exact lines sent, and what came back. |
+
+*Real runs on the live site (https://tell-hybrid.web.app), desktop Chrome with Gemini Nano, Nov 26, 2026, on the public
+Zlín sample photo. The online result and the Proof page were captured before two small copy fixes (a "Czechia.." double period, and
+the Proof page's new line stating what the request counter covers).*
 
 ---
 
@@ -30,10 +40,10 @@ No account and no install. It needs a browser that can run Gemini Nano on the de
    this, and the download can take a while.
 
 Then:
-- **"Try a sample photo"** opens *First day of school*, an illustration made for Tell (fictional door, street and school).
-  It has no GPS, so you see Tell's **anti-doxxing mode**: the clues it found and the hide tool, but no distance and no place.
-- **"Or try a real street photo from Zlín, Czechia"** is a public Wikimedia Commons photo with a known camera position. Here
-  Tell **measures** how far the stranger's guess landed, on your device.
+- **"Try a sample photo"** opens a public Wikimedia Commons street photo from Zlín, Czechia, whose camera position is
+  known. Tell **measures** how far the stranger's guess landed, on your device.
+- **The *First day of school* card** is an illustration made for Tell (fictional door, street and school). It has no GPS,
+  so you see Tell's **no-GPS mode**: the clues it found and the hide tool, but no distance and no place.
 - **"Choose a photo"** checks one of your own. A phone photo with location data gets a measured distance.
 - After each check, **"See what was sent"** opens the Proof page: requests counted while the photo was being read, the exact
   text sent to the cloud, and where each step ran (`on_device` / `in_cloud`, straight from the SDK).
@@ -42,8 +52,13 @@ Then:
 we stopped. We won't upload your photo."*, with the steps above. That refusal is the product working as designed. The demo
 video shows the full loop on a machine with Gemini Nano.
 
-The cloud side runs on the Gemini free tier (5 requests per minute per model, plus a daily cap). If it runs out, Tell tries
-the next model and then shows **"Daily limit reached"**. The clues it already found on your device can still be hidden.
+The cloud side runs on the Gemini free tier (5 requests per minute per model, plus a daily cap). If one model is busy or used
+up, Tell tries the next one. The last attempt lets the SDK fall back to Gemini Nano on your device (text only).
+
+**If a result says "The cloud couldn't be reached, so this stranger ran on your device":** that is the hybrid fallback
+working. The hosted site uses App Check with reCAPTCHA Enterprise, and the cloud is sometimes refused, for example in an
+automated or freshly opened browser. The test then runs on the device, which knows far less about the world. **Reload the
+page and try again**: that usually gets the cloud stranger.
 
 ## How it works
 
@@ -57,10 +72,12 @@ flowchart LR
     H["Hide clues (flat grey)<br/>save without location data"]
   end
   subgraph Cloud["Cloud (Firebase AI Logic)"]
-    S["The stranger<br/>Gemini · ONLY_IN_CLOUD<br/>(optional Google Maps grounding)"]
+    S["The stranger<br/>Gemini · ONLY_IN_CLOUD, then PREFER_IN_CLOUD<br/>(optional Google Maps grounding)"]
   end
   C -- "clue TEXT only<br/>no image · no region · no EXIF · no location" --> S
+  S -. "cloud unreachable:<br/>SDK falls back (text only)" .-> L["Stranger on device<br/>Gemini Nano · weaker, labelled"]
   S -- "guess (level, radius, point)" --> M
+  L -- "guess" --> M
   M --> V["Result: distance measured on device<br/>the cloud never learns how close it got"]
   V --> H --> R1
 ```
@@ -69,10 +86,11 @@ flowchart LR
    close-ups cut from the full-resolution original. It returns structured clues (house number, street
    sign, school crest, shop sign, landmark, plate, architecture, vegetation, window view), each with a
    region that Tell maps to cells on a 12×12 grid over the photo.
-2. **The stranger test** (cloud). Gemini gets **only the clue text** ("[street_sign] Trída Tomáše Bati",
-   "[house_number] 32"… as Nano read them on the Zlín photo) and plays an OSINT analyst trying to locate the photo. The first test starts as
-   soon as the whole-photo pass is done, while the close-ups are still being read. It is re-run only if
-   the close-ups found strong clues the first pass missed.
+2. **The stranger test** (cloud, with an on-device fallback). Gemini gets **only the clue text**
+   ("[street_sign] Trída Tomáše Bati", "[house_number] 32"… as Nano read them on the Zlín photo) and plays an
+   OSINT analyst trying to locate the photo. The first test starts as soon as the whole-photo pass is done, while
+   the close-ups are still being read. It is re-run only if the close-ups found strong clues the first pass
+   missed. If the cloud can't answer, the SDK runs the same text-only test on Gemini Nano (next section).
 3. **Measure** (on device). The device compares the stranger's guess with the photo's own GPS and
    shows the real distance. The cloud never sees the GPS and never learns how right it was.
 4. **Fix** (on device). Hide the risky parts with a flat grey fill (not blur: a blurred blue blob still says
@@ -85,22 +103,45 @@ flowchart LR
 |---|---|---|---|
 | Read the whole photo | `InferenceMode.ONLY_ON_DEVICE` | Gemini Nano in Chrome | The photo (JPEG, ≤1024 px) |
 | Look closer at 4 parts | `InferenceMode.ONLY_ON_DEVICE` | Gemini Nano in Chrome | 4 tiles cut from the original |
-| Stranger test | `InferenceMode.ONLY_IN_CLOUD` | `gemini-4-hydrogen`, thinking LOW (free-tier fallback: `gemini-3.5-flash-lite`, `gemini-3.8-flash`) | Clue type + text. Nothing else. |
+| Stranger test, cloud chain | `InferenceMode.ONLY_IN_CLOUD` | `gemini-4-hydrogen`, thinking LOW, then `gemini-3.5-flash-lite` (free-tier fallback) | Clue type + text. Nothing else. |
+| Stranger test, last attempt | `InferenceMode.PREFER_IN_CLOUD` + `onDeviceParams` (JSON `responseConstraint`) | Cloud (the last model in the chain, `gemini-3.8-flash` by default); if the cloud can't answer (offline, daily limit, App Check refused), **the SDK falls back to Gemini Nano** on the device | Clue type + text. Nothing else. |
 | Measure distance | (no model) | Device, plain math | Guess point + the photo's GPS |
-| Hide + re-check | `ONLY_ON_DEVICE`, then `ONLY_IN_CLOUD` | As above | As above |
+| Hide + re-check | `ONLY_ON_DEVICE`, then the stranger test as above | As above | As above |
 
-There is no `PREFER_*` mode anywhere in the product. That is deliberate (next section). Tell is hybrid by
-**privacy**, not by availability: every check uses both sides, and what decides where a call runs is what it
-is allowed to see.
+Every check uses both sides. Where a call may run is decided by what it is allowed to see (next section).
 
-## The `PREFER_ON_DEVICE` privacy trap
+## Privacy decides the direction of the fallback
 
-`PREFER_ON_DEVICE` sounds like the privacy-friendly choice, but it means "on device **if available**,
-otherwise the cloud". If Gemini Nano is missing, still downloading, or switched off, the same call
-**silently sends the request, image included, to the cloud**. For a privacy tool that is the worst
-possible failure, because it happens exactly when the user can't tell.
+Firebase AI Logic has two hybrid modes, and Tell uses each one only where its fallback is safe:
 
-Tell uses three layers instead:
+- **Pixels never fall back to the cloud.** `PREFER_ON_DEVICE` sounds like the privacy-friendly choice, but it means "on
+  device **if available**, otherwise the cloud". If Gemini Nano is missing, still downloading, or switched off, the same
+  call **silently sends the request, image included, to the cloud**. For a privacy tool that is the worst possible
+  failure, because it happens exactly when the user can't tell. So nothing in Tell uses `PREFER_ON_DEVICE`.
+- **Text may fall back to the device.** The stranger test carries only clue text, so falling back the other way is safe.
+  Its last attempt uses `PREFER_IN_CLOUD` with `onDeviceParams` and a JSON `responseConstraint`
+  ([src/attack.ts#L153-L168](src/attack.ts#L153-L168), [src/app/engine.ts#L241-L243](src/app/engine.ts#L241-L243)).
+  When the cloud can't answer, the SDK itself runs the test on Gemini Nano. Tell labels the result from the SDK's
+  `inferenceSource`: a notice on the result, the reading step, and `on_device` in the Proof table. It never shows this
+  result in the green "far away" colour and never says "Safe to post" on this weaker test
+  ([src/app/TellApp.tsx#L290-L302](src/app/TellApp.tsx#L290-L302), [#L630-L632](src/app/TellApp.tsx#L630-L632)).
+- **A test enforces both directions.** A source scan fails the build if `PREFER_ON_DEVICE` appears anywhere, if
+  `PREFER_IN_CLOUD` appears outside `src/attack.ts`, or if `src/extract.ts` uses anything but `ONLY_ON_DEVICE`
+  ([src/app/app.test.ts](src/app/app.test.ts), "hybrid inference boundaries").
+
+Measured live on Nov 26, 2026, on the Zlín sample at https://tell-hybrid.web.app:
+
+| Stranger | Measured on the device |
+|---|---|
+| Cloud (online) | 246 m |
+| SDK fallback to Gemini Nano (offline) | 103 km and 11 km in two runs |
+| SDK fallback to Gemini Nano (App Check refused the automated browser) | 74–80 km in two runs |
+
+Every fallback run was correctly labelled `on_device`. The on-device stranger knows far less about the world than the
+cloud one, which is why Tell treats it as the weaker test and asks you to check again online.
+
+### Three layers that keep the photo on the device
+
 1. **`ONLY_ON_DEVICE` for anything with pixels.** No model, no reading: Tell stops and says
    *"We won't upload your photo."* ([src/extract.ts#L65-L80](src/extract.ts#L65-L80))
 2. **Check the answer's origin.** Every extraction result whose `inferenceSource` isn't
@@ -108,9 +149,10 @@ Tell uses three layers instead:
    ([src/extract.ts#L172-L176](src/extract.ts#L172-L176), [src/app/engine.ts#L145-L146](src/app/engine.ts#L145-L146)).
 3. **Count the requests.** A request monitor is installed *before* Firebase loads
    ([src/main.tsx#L5-L6](src/main.tsx#L5-L6), [src/netwatch.ts#L77](src/netwatch.ts#L77)). The Proof page
-   ([src/app/TellApp.tsx#L659](src/app/TellApp.tsx#L659)) shows how many requests left the page while the photo
-   was being read, apart from the stranger test itself (it runs alongside the close-ups and carries only text).
-   It also shows whether any request carried image data, and the exact request body that went to the stranger.
+   ([src/app/TellApp.tsx#L703](src/app/TellApp.tsx#L703)) shows how many requests left the page while the photo
+   was being read, and states what was counted: fetch, XHR, beacon and WebSocket calls from the page. The stranger
+   test's own text-only request can run at the same time, so it is listed separately, in full. The page also shows
+   whether any request carried image data, and the exact request body that went to the stranger.
    The SDK's own `fetch("data:image/jpeg;base64,…")`, which turns the photo into a bitmap inside the browser, is
    listed as "in-browser only". With the network forced off, that read still works and https requests fail.
 
@@ -123,25 +165,26 @@ none landed within 100 m. One "street"-level claim was **2,132 km** off (e13: "M
 stranger placed it about 2,100 km away).
 
 So every level and distance on screen is **measured by the device** (the photo's GPS against the
-stranger's guess, [src/app/engine.ts#L186-L188](src/app/engine.ts#L186-L188)). The claim appears only on the Proof
+stranger's guess, [src/app/engine.ts#L198-L199](src/app/engine.ts#L198-L199)). The claim appears only on the Proof
 page, labelled "The stranger thought… Its own claim, not trusted." "Safe to post" means: the device's own re-check
-finds no strong clue left, **and** (with GPS) the guess lands at least 5 km away
-([src/app/TellApp.tsx#L590-L591](src/app/TellApp.tsx#L590-L591)).
+finds no strong clue left, **and** (with GPS) the guess lands at least 5 km away, **and** the cloud stranger (not the
+on-device fallback) made that guess ([src/app/TellApp.tsx#L630-L632](src/app/TellApp.tsx#L630-L632)).
 
 ## Privacy and anti-doxxing
 
-Tell could be misused to locate *other people's* photos. It is designed so that it can't be:
+Tell could be misused to try to locate *other people's* photos. It is designed so that it doesn't help you do that
+(see Limitations for what it can't prevent):
 
 - **No GPS, no location.** For a photo without location data (likely someone else's), Tell shows the
   clues it found and lets you hide them, but **never** a distance, a measured level, a place name or the
   stranger's reasoning. It says plainly that it can't measure this photo. The stranger's own level claim
   appears only on the Proof page, marked as an untrusted claim.
 - **Guessed coordinates are never displayed**, for any photo. They are used once, on the device, to
-  compute the distance, then dropped ([src/app/engine.ts#L173](src/app/engine.ts#L173), `liveAttack`).
+  compute the distance, then dropped ([src/app/engine.ts#L184](src/app/engine.ts#L184), `liveAttack`).
 - **The stranger gets clue text only.** No image, no grid region, no EXIF, and no
-  `toolConfig.retrievalConfig.latLng` ([src/attack.ts#L45-L58](src/attack.ts#L45-L58),
-  [src/attack.ts#L115-L119](src/attack.ts#L115-L119)).
-- **Google Maps grounding is used only for photos with GPS**, because its required source list points
+  `toolConfig.retrievalConfig.latLng` ([src/attack.ts#L59-L74](src/attack.ts#L59-L74),
+  [src/attack.ts#L129-L133](src/attack.ts#L129-L133)).
+- **Google Maps grounding is used only for photos with GPS** and only for the cloud stranger, because its required source list points
   at places near the guess. This is hard-coded: the Remote Config switch can't turn it off
   ([src/app/maps.ts#L32-L35](src/app/maps.ts#L32-L35)). Search grounding is never used.
 - **The ring is a drawn distance scale, not a map.** Real map tiles would tell a map server where you live.
@@ -181,8 +224,9 @@ scripted ([scripts/maps-test.mjs](scripts/maps-test.mjs)) and needs billing on t
 | App init, App Check (reCAPTCHA Enterprise; debug token in dev only), `getAI(GoogleAIBackend, { useLimitedUseAppCheckTokens: true })` | [src/firebase.ts#L33](src/firebase.ts#L33), [#L43](src/firebase.ts#L43) |
 | On-device clue extraction, `ONLY_ON_DEVICE`, JSON Schema via `onDeviceParams.promptOptions.responseConstraint` | [src/extract.ts#L65-L77](src/extract.ts#L65-L77) |
 | On-device model download (`initializeDeviceModel`, needs a click) | [src/extract.ts#L82-L89](src/extract.ts#L82-L89) |
-| Cloud stranger, `ONLY_IN_CLOUD`, thinking LOW, optional `googleMaps` tool | [src/attack.ts#L139](src/attack.ts#L139) |
-| Free-tier fallback chain and "daily limit" detection | [src/app/engine.ts#L151-L224](src/app/engine.ts#L151-L224) |
+| Cloud stranger, `ONLY_IN_CLOUD`, thinking LOW, optional `googleMaps` tool | [src/attack.ts#L168](src/attack.ts#L168) |
+| Hybrid stranger: `PREFER_IN_CLOUD` + `onDeviceParams`, the SDK falls back to Gemini Nano (text only) | [src/attack.ts#L153-L167](src/attack.ts#L153-L167) |
+| Free-tier fallback chain, then the hybrid last attempt and "daily limit" detection | [src/app/engine.ts#L151-L252](src/app/engine.ts#L151-L252) |
 | Google Maps sources display (title, link, "Google Maps" attribution) | [src/app/MapsSources.tsx](src/app/MapsSources.tsx) |
 | Remote Config (model, grounding, thinking, thresholds, prompt wording) | [src/app/backend.ts#L28](src/app/backend.ts#L28), [remoteconfig.template.json](remoteconfig.template.json) |
 | Anonymous Auth + Firestore Lite usage count | [src/app/backend.ts#L55](src/app/backend.ts#L55), [#L77](src/app/backend.ts#L77), [firestore.rules](firestore.rules) |
@@ -210,7 +254,7 @@ Requirements:
 cp .env.example .env.local   # Firebase web config + reCAPTCHA Enterprise key; never commit .env.local
 npm install
 npm run dev                  # http://localhost:5173
-npm test                     # 33 tests: privacy rules, the device-verifies-the-cloud verdicts, Maps display rules
+npm test                     # 40 tests: privacy rules, hybrid boundaries (source scan), device-verifies-the-cloud verdicts, Maps display rules
 npm run build
 ```
 
@@ -237,6 +281,12 @@ Evaluation:
   clear name. Grounding is built and switchable, but needs billing.
 - **Measurement needs GPS.** Photos without location data get the clue list and the hide tool, but no distance.
   That is the anti-doxxing trade-off.
+- **Anti-doxxing is a speed bump, not a wall.** EXIF GPS can be forged (for example with `exiftool`). Forged location
+  data on someone else's photo unlocks the distance and the stranger's place reasoning. Even without it, the clue text
+  Tell finds is no more than anyone could type into a chatbot. Tell's rules make it unhelpful for locating other people's
+  photos; they can't make that impossible.
+- **The on-device stranger is weak.** When the hybrid fallback runs the stranger on Gemini Nano, its guesses are far
+  rougher than the cloud's (see the table above). Tell labels it and never says "Safe to post" on it.
 - **Close-ups find more but invent more** (9 of the 12 false clues the grader flagged came from close-ups), so the
   user sees the clues before hiding them.
 - **Desktop Chrome only on the web** today: Gemini Nano isn't on mobile browsers. The iOS app is in progress (above).

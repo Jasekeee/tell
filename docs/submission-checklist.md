@@ -20,7 +20,7 @@ Status key: **done** = verified in the repo today · **pending (who)** = still t
 | A3 | **App Check** with Firebase AI Logic (debug tokens accepted) | done | `src/firebase.ts`: reCAPTCHA Enterprise, limited-use tokens; debug token in dev builds only |
 | A4 | Encouraged: other Firebase products (Remote Config, Firestore, Authentication) | done | `src/app/backend.ts`: Remote Config, Anonymous Auth, Firestore Lite; `firestore.rules`; `remoteconfig.template.json` |
 | A5 | All AI inference through Firebase AI Logic, real runtime calls | done | No other model SDK in `package.json`. The eval grader (`src/eval/cloudGrade.ts`) also uses Firebase AI Logic |
-| A6 | Show hybrid on-device + cloud behaviour and explain the choices | done | README "Inference modes" + "The PREFER_ON_DEVICE trap". **risk (low):** the overview describes hybrid as "on-device when available, falls back to the cloud when it isn't". Tell refuses that fallback for pixels on purpose. The README and Devpost text explain why (privacy decides where each call may run), and every check uses both sides |
+| A6 | Show hybrid on-device + cloud behaviour and explain the choices | done (updated Nov 26) | Pixels: `ONLY_ON_DEVICE`. Stranger test (clue text only): `ONLY_IN_CLOUD` chain, then `PREFER_IN_CLOUD` + `onDeviceParams`, so **the SDK itself falls back to Gemini Nano** when the cloud can't answer (offline, daily limit, App Check refused). The result is labelled from `inferenceSource` and never called "Safe to post". A source-scan test enforces the boundaries (no `PREFER_ON_DEVICE`; `PREFER_IN_CLOUD` only in `src/attack.ts`). Explained in README "Privacy decides the direction of the fallback", with the live Nov 26 measurements (cloud 246 m; on-device fallback 103 km, 11 km, 74–80 km, all labelled `on_device`). This answers the judge review's "never uses the SDK's hybrid routing" |
 
 ## B. Rules for the project (Rules §6)
 
@@ -59,7 +59,7 @@ requirements. Stage Two scores **four equally weighted criteria, 1 to 5 each**. 
 
 | Criterion (rules wording) | Where we answer it |
 |---|---|
-| **Technological Implementation:** how well is it built, and how effectively does it use Firebase AI Logic hybrid inference? | README "Inference modes", "PREFER_ON_DEVICE trap", "The device verifies the cloud", "Where Firebase is used", "Evaluation" |
+| **Technological Implementation:** how well is it built, and how effectively does it use Firebase AI Logic hybrid inference? | README "Inference modes", "Privacy decides the direction of the fallback", "The device verifies the cloud", "Where Firebase is used", "Evaluation" |
 | **Design:** a complete, coherent product experience, not just a technical proof of concept? | Full loop in the app: read → stranger test → measure → hide → re-check → save, plus calm states (no model, download, daily limit, offline) and the Proof page. Shown in the video |
 | **Potential Impact:** a credible, specific case for a real problem for a real audience, addressed by what's demonstrated? | Audience: parents, sellers, people who post from home. Devpost "Inspiration" and "What it does" |
 | **Quality of the Idea:** a creative, non-obvious use of Firebase AI Logic, with real understanding of the problem space? | Split by privacy ("seeing" on device, "knowing" in the cloud), the attacker-as-a-test idea, anti-doxxing design, our measured findings about attacker over-confidence |
@@ -74,12 +74,17 @@ consideration" for the Grand Prize.
    judges see the honest "We won't upload your photo" screen. The rules allow judging from the video and text alone, so
    the video must show the whole loop clearly. The README "Try it" section tells judges exactly how to enable Nano.
 2. **The free tier may run out during judging.** It allows 5 requests a minute per model, plus daily caps. Tell falls back
-   across three models and then shows "Daily limit reached". The project has to stay usable **until Dec 16**: don't let a
+   across three models, the last one with the SDK's on-device fallback, and only then shows "Daily limit reached". The project has to stay usable **until Dec 16**: don't let a
    4-day quota account be the only thing keeping the judges' link working.
-3. **App Check on the live domain.** The reCAPTCHA Enterprise key must allow the Hosting domains (`*.web.app` /
-   `*.firebaseapp.com`), or every cloud call fails on the live site. Check one live stranger test after the deploy.
+3. **App Check on the live domain.** Verified end to end on Nov 26. But limited-use tokens mean one reCAPTCHA assessment
+   per AI call, and a fresh or automated browser is sometimes refused. The hybrid fallback then runs the stranger on the
+   device (labelled), and the README tells judges to reload and try again. Record the video on `localhost:5173/?live=1`
+   (see CLAUDE.md) so a refusal can't spoil a take.
 4. **Repo visibility.** Private today. Make it public on Nov 30, then open it while logged out and check the README,
    the license in About, and the line links.
 5. **iOS claims.** Mention iOS (platform choice, video, Built with) only if it actually runs.
 6. **Personal info in public files.** After the repo goes public, everything in it is public. `PROGRESS.md` line 3 names
    the owner's home city. The owner may want to remove that before making the repo public.
+7. **Anti-doxxing wording.** The docs now say Tell "doesn't help you locate" other people's photos, not that it "can't be
+   used" for that. Forged EXIF GPS unlocks the distance and the place reasoning, and that is stated under Limitations.
+   Keep the video voice-over to the same wording.
