@@ -17,7 +17,18 @@ struct Clue: Codable, Hashable, Sendable {
     var region: String
     /// 0...1. Never sent.
     var confidence: Double
+    /// nil = found by the on-device model (like the web). `.visionFallback` = a raw line of text Vision read because
+    /// Apple's model declined that part of the photo. Those may hold private text (names, messages, phone numbers),
+    /// so only lines that strictly look like a location are ever sent (see `isSendable`).
+    var origin: ClueOrigin? = nil
+
+    var isVisionFallback: Bool { origin == .visionFallback }
+    /// May this clue's text go to the cloud stranger? Model-found clues: yes (same as the web app).
+    /// Vision fallback lines: only a house number or a short street name. Everything else stays on this device.
+    var isSendable: Bool { !isVisionFallback || TextLocator.isLocationLine(text) }
 }
+
+enum ClueOrigin: String, Codable, Hashable, Sendable { case visionFallback }
 
 /// The precision ladder. Mirrors PRECISION_LADDER in src/attack.ts.
 enum Precision: String, CaseIterable, Codable, Sendable {
@@ -53,6 +64,8 @@ func mergeClues(_ lists: [[Clue]]) -> [Clue] {
             let rank = { (r: String) in r.hasPrefix("box:") ? 2 : r.contains("/") ? 1 : 0 }
             let finer = c.confidence == prev.confidence && rank(c.region) > rank(prev.region)
             if c.confidence > prev.confidence || finer { byKey[key] = c }
+            // if the on-device model found it too, it is a model clue (sendable), wherever the box came from
+            if !c.isVisionFallback || !prev.isVisionFallback { byKey[key]?.origin = nil }
         } else {
             byKey[key] = c
             order.append(key)

@@ -78,17 +78,42 @@ extension TextLocator {
             guard key(text).count >= 2 || text.allSatisfy(\.isNumber) && !text.isEmpty else { return nil }
             let b = CGRect(x: origin.x + l.box.minX * scale, y: origin.y + l.box.minY * scale, width: l.box.width * scale, height: l.box.height * scale)
             return Clue(type: guessType(text), text: text,
-                        region: String(format: "box:%.4f,%.4f,%.4f,%.4f", b.minX, b.minY, b.width, b.height), confidence: 0.8)
+                        region: String(format: "box:%.4f,%.4f,%.4f,%.4f", b.minX, b.minY, b.width, b.height), confidence: 0.8,
+                        origin: .visionFallback)
         }
     }
 
-    /// A plain guess from the words alone: a short number is a house number, a street word makes a street sign,
-    /// anything else readable is a sign that names something.
+    /// A plain guess from the words alone: a house number, a street name, or (anything else) a private detail.
     static func guessType(_ text: String) -> ClueType {
-        let t = text.trimmingCharacters(in: .whitespaces)
-        if t.range(of: "^[0-9]{1,4}[a-zA-Z]?(/[0-9]{1,4})?$", options: .regularExpression) != nil { return .house_number }
-        let street = "\\b(street|st|road|rd|lane|ln|avenue|ave|drive|dr|way|place|pl|square|sq|boulevard|blvd|třída|trida|ulice|ul|náměstí|namesti|rue|avenue|straße|strasse|str|platz|weg|via|viale|piazza|calle|avenida|plaza|ulica|aleja|utca|gatan|vej|laan|straat)\\b"
-        if t.folding(options: [.caseInsensitive], locale: nil).range(of: street, options: [.regularExpression, .caseInsensitive]) != nil { return .street_sign }
-        return .shop_sign
+        if isHouseNumber(text) { return .house_number }
+        if isStreetLine(text) { return .street_sign }
+        return .other
     }
+
+    static func isHouseNumber(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespaces).range(of: "^[0-9]{1,4}[a-zA-Z]?(/[0-9]{1,4})?$", options: .regularExpression) != nil
+    }
+
+    /// Street words, folded (no accents, lower case), as whole words.
+    static let streetWords: Set<String> = [
+        "street", "st", "road", "rd", "lane", "ln", "avenue", "ave", "drive", "dr", "boulevard", "blvd", "square", "sq",
+        "close", "crescent", "terrace", "court", "trida", "ulice", "ul", "namesti", "nabrezi", "rue", "allee", "quai",
+        "strasse", "platz", "gasse", "weg", "via", "viale", "piazza", "corso", "calle", "avenida", "plaza", "paseo",
+        "ulica", "aleja", "utca", "gatan", "vej", "laan", "straat", "prospekt", "ulitsa", "kocesi", "caddesi", "sokak",
+    ]
+    static let streetSuffixes = ["strasse", "straße", "gasse", "platz", "straat", "gatan", "gade", "vej", "weg"]
+
+    /// A short line that starts or ends with a street word ("Larkspur Lane", "Třída Tomáše Bati", "Hauptstraße").
+    /// Strict on purpose: no long sentences, no long digit runs (phone numbers), no e-mail addresses.
+    static func isStreetLine(_ text: String) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.count <= 40, !t.contains("@"), t.range(of: "[0-9]{5,}", options: .regularExpression) == nil else { return false }
+        let toks = tokens(t)
+        guard (1...6).contains(toks.count), let first = toks.first, let last = toks.last else { return false }
+        if streetWords.contains(first) || streetWords.contains(last) { return true }
+        return toks.count <= 3 && streetSuffixes.contains { last.hasSuffix($0) && last.count > $0.count + 2 }
+    }
+
+    /// The only Vision fallback lines that may be sent to the stranger.
+    static func isLocationLine(_ text: String) -> Bool { isHouseNumber(text) || isStreetLine(text) }
 }

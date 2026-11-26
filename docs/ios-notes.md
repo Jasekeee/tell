@@ -98,3 +98,8 @@ let r = try await model.generateContent(prompt)
   The token is passed to the app as Info.plist key `TellAppCheckDebugToken` (from gitignored `ios/Secrets.xcconfig`), and the app
   sets the `FIRAAppCheckDebugToken` environment variable before `FirebaseApp.configure()`. The same token works on a real iPhone.
 - `firebase apps:create IOS` timed out while polling but still created the app. Run `apps:list` before retrying.
+- **Privacy rule for the Vision fallback (security review, Nov 26):** fallback lines are raw text and can be private (the guardrail
+  often fires on letters, screens, documents). They carry `origin = .visionFallback`; only a house number or a short street-name
+  line (≤ 6 words, ≤ 40 chars, starts/ends with a street word, no 5+ digit run, no "@") may be sent. The filter sits in
+  `StrangerRequest(clues:)` (the only place the prompt is built) and in the engine. Every other line stays on the device, is shown
+  as "Not sent" and can be hidden, and the Proof screen lists it under "Read on this device, not sent". Tests: `FallbackPrivacyTests`.

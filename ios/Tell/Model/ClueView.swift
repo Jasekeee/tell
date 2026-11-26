@@ -15,7 +15,7 @@ enum TellSettings {
 let STRONG_TYPES: Set<ClueType> = [.house_number, .street_sign, .shop_sign, .school_crest, .landmark, .license_plate]
 
 func isStrong(_ c: Clue) -> Bool {
-    STRONG_TYPES.contains(c.type) && c.confidence >= TellSettings.strongMinConfidence
+    (STRONG_TYPES.contains(c.type) || c.isVisionFallback) && c.confidence >= TellSettings.strongMinConfidence
         && c.text.range(of: "unreadable|illegible", options: [.regularExpression, .caseInsensitive]) == nil
 }
 
@@ -49,7 +49,11 @@ struct ShownClue: Identifiable, Hashable {
     var cells: [Int]
     var hideCells: [Int]
     var why: String
+    /// false = text found on this device that was NOT sent to the stranger (a Vision fallback line).
+    var sent: Bool { members.contains(where: \.isSendable) }
 }
+
+let NOT_SENT_WHY = "Found on this device, not sent. Hide it if it’s private"
 
 func typeName(_ t: ClueType) -> String {
     switch t {
@@ -97,7 +101,8 @@ func shownClues(_ clues: [Clue], reasoning: [Reasoning] = []) -> [ShownClue] {
         let placed = !exact.isEmpty ? exact : !precise.isEmpty ? precise : g
         let cells = Array(Set(placed.flatMap { Grid.clueCells($0.region) })).sorted()
         let reason = reasoning.first { !$0.clue.isEmpty && ($0.clue.contains(g[0].text) || g[0].text.contains($0.clue)) }
-        let why = (reason?.inference).flatMap { $0.isEmpty ? nil : $0 } ?? whyText(g[0].type)
+        let sent = g.contains(where: \.isSendable)
+        let why = !sent ? NOT_SENT_WHY : (reason?.inference).flatMap { $0.isEmpty ? nil : $0 } ?? whyText(g[0].type)
         return ShownClue(id: "s\(i)", n: i + 1, text: g[0].text, type: g[0].type, members: g, cells: cells,
                          hideCells: Grid.fillBox(Array(Set(placed.flatMap(Grid.defaultHideCells))).sorted()), why: why)
     }

@@ -143,7 +143,10 @@ struct ResultScreen: View {
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
                         }
                         ClueRow(c: c, tag: c.n.map { AnyView(Tag(n: $0)) } ?? AnyView(Circle().strokeBorder(T.ruleStrong, lineWidth: 2).frame(width: 24, height: 24).padding(.leading, 3).accessibilityLabel("Low risk"))) {
-                            if c.n != nil { Text("Gives it away").font(T.text(15, bold: true)).foregroundStyle(T.overprint).fixedSize().padding(.top, 4) }
+                            if c.n != nil {
+                                Text(c.sent ? "Gives it away" : "Not sent").font(T.text(15, bold: true))
+                                    .foregroundStyle(c.sent ? T.overprint : T.ink2).fixedSize().padding(.top, 4)
+                            }
                         }
                     }
                 }

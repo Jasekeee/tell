@@ -15,6 +15,10 @@ struct ProofScreen: View {
         let readMs = runs.flatMap(\.steps).filter { $0.whereRan == .device }.compactMap(\.ms).reduce(0, +)
         let last = runs[runs.count - 1]
         let sent = last.attack.cluesSent
+        // Vision fallback lines that were kept on the device (any run), for the "not sent" list
+        let sentKeys = Set(runs.flatMap { $0.attack.cluesSent }.map { TextLocator.key($0.text) })
+        let keptText = mergeClues(runs.map { $0.clues.filter { !$0.isSendable } })
+            .filter { !sentKeys.contains(TextLocator.key($0.text)) } // the model found and sent the same words: not "kept"
         let anyDev = runs.contains { $0.attack.origin != .live }
         let deviceSource = runs[0].steps.first { $0.id == .full }?.source
         VStack(alignment: .leading, spacing: 22) {
@@ -71,6 +75,21 @@ struct ProofScreen: View {
                 if sent.isEmpty { Text("(no clues)").font(T.text(17)) }
                 Text("Not sent: the photo, any part of it, where each clue is in the photo, the photo’s location, or anything about this phone.")
                     .font(T.text(15)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
+                if !keptText.isEmpty {
+                    Text("Read on this device, not sent").font(T.sign(23)).padding(.top, 8)
+                    Text("Apple’s model declined part of this photo, so Vision read its text on this device. Only house numbers and street names from it may be sent. These \(plural(keptText.count, "line")) stayed here:")
+                        .font(T.text(15)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
+                    ForEach(Array(keptText.enumerated()), id: \.offset) { _, c in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Image(systemName: Sym.device).font(.system(size: 14)).foregroundStyle(T.safe)
+                            Text(c.text).font(T.text(17)).fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                            Text("not sent").font(T.text(14, bold: true)).foregroundStyle(T.safe)
+                        }
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(T.safeWash, in: RoundedRectangle(cornerRadius: T.rControl))
+                    }
+                }
 
                 H3(t: "What came back").padding(.top, 10)
                 ForEach(runs, id: \.phase) { r in

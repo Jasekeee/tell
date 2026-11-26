@@ -136,7 +136,7 @@ enum Engine {
         emit()
 
         // 2. stranger test #1 starts now, while 3. the closer look runs on the device
-        let firstClues = run.found
+        let firstClues = run.found.filter(\.isSendable)
         run.steps[2].status = .running
         run.steps[2].note = plural(firstClues.count, "line") + " of text"
         emit()
@@ -190,7 +190,7 @@ enum Engine {
         emit()
 
         // 4. re-test only if the closer look found strong clues the first pass didn't have
-        let fresh = merged.filter { isStrong($0) && isNewClue($0, full.clues) }
+        let fresh = merged.filter { $0.isSendable && isStrong($0) && isNewClue($0, full.clues) }
         if !fresh.isEmpty && TellSettings.retestOnNewClues {
             run.steps[3].what = "Stranger test with \(plural(fresh.count, "new clue"))"
             run.steps[3].status = .running
@@ -198,7 +198,7 @@ enum Engine {
             emit()
             let c1 = Date()
             do {
-                result = try await strangerTest(merged, input: input, which: .merged, phase: phase)
+                result = try await strangerTest(merged.filter(\.isSendable), input: input, which: .merged, phase: phase)
                 run.steps[3].status = .done
                 run.steps[3].source = result.source
                 run.steps[3].model = result.model

@@ -130,3 +130,55 @@ struct MeasureTests {
         #expect(b.measuredLevel == .street)
     }
 }
+
+@Suite("Vision fallback text stays on the device unless it is a location")
+struct FallbackPrivacyTests {
+    func fallback(_ t: String) -> Clue {
+        Clue(type: TextLocator.guessType(t), text: t, region: "box:0.1,0.1,0.2,0.05", confidence: 0.8, origin: .visionFallback)
+    }
+
+    @Test("private lines never reach the stranger prompt; house numbers and street names do")
+    func onlyLocationLinesSent() {
+        let lines = ["Call me 555 0134", "Dear Anna", "32", "Třída Tomáše Bati", "anna.k@example.com",
+                     "See you on the way home", "Meet at Baker St tomorrow at 7 please ok", "+7 701 555 0134", "Larkspur Lane", "12b"]
+        let clues = lines.map(fallback)
+        let prompt = StrangerRequest(clues: clues).prompt
+        for bad in ["Call me", "555 0134", "Dear Anna", "anna.k@", "way home", "Meet at", "+7 701"] {
+            #expect(!prompt.contains(bad), "leaked: \(bad)")
+        }
+        for good in ["[house_number] 32", "[street_sign] Třída Tomáše Bati", "[street_sign] Larkspur Lane", "[house_number] 12b"] {
+            #expect(prompt.contains(good), "missing: \(good)")
+        }
+        #expect(clues.filter(\.isSendable).map(\.text) == ["32", "Třída Tomáše Bati", "Larkspur Lane", "12b"])
+    }
+
+    @Test("model-found clues are sent as before, and a model match makes a fallback line a model clue")
+    func modelCluesUnchanged() {
+        let model = Clue(type: .shop_sign, text: "REVOLUŠEN", region: "center", confidence: 0.9)
+        #expect(StrangerRequest(clues: [model]).prompt.contains("[shop_sign] REVOLUŠEN"))
+        let fb = Clue(type: .shop_sign, text: "REVOLUŠEN", region: "box:0.5,0.5,0.1,0.1", confidence: 0.9, origin: .visionFallback)
+        #expect(!fb.isSendable)
+        let merged = mergeClues([[model], [fb]])
+        #expect(merged.count == 1 && merged[0].isSendable && merged[0].region.hasPrefix("box:"))
+    }
+
+    @Test("kept lines are still shown, numbered and hideable, marked not sent")
+    func shownButNotSent() {
+        let s = shownClues([fallback("Dear Anna"), fallback("32")])
+        let anna = s.first { $0.text == "Dear Anna" }
+        #expect(anna?.n != nil)
+        #expect(anna?.sent == false)
+        #expect(anna?.hideCells.isEmpty == false)
+        #expect(anna?.why == NOT_SENT_WHY)
+        #expect(s.first { $0.text == "32" }?.sent == true)
+    }
+
+    @Test("the engine only ever hands sendable clues to the stranger")
+    func engineFilters() throws {
+        let engine = try String(contentsOf: PrivacyGuardTests.appDir.appendingPathComponent("Engine/Engine.swift"), encoding: .utf8)
+        #expect(engine.contains("let firstClues = run.found.filter(\\.isSendable)"))
+        #expect(engine.contains("strangerTest(merged.filter(\\.isSendable)"))
+        let prompt = try String(contentsOf: PrivacyGuardTests.appDir.appendingPathComponent("Cloud/StrangerPrompt.swift"), encoding: .utf8)
+        #expect(prompt.contains("StrangerPrompt.build(clues.filter(\\.isSendable)"))
+    }
+}

@@ -28,7 +28,8 @@ struct StrangerRequest: Sendable, Equatable {
     let thinking: String
 
     init(clues: [Clue], model: String = StrangerConfig.model, grounding: Grounding = .none) {
-        self.prompt = StrangerPrompt.build(clues, jsonInstructions: grounding != .none)
+        // Vision fallback lines that don't look like a location never get into the prompt, whoever calls this.
+        self.prompt = StrangerPrompt.build(clues.filter(\.isSendable), jsonInstructions: grounding != .none)
         self.model = model
         self.grounding = grounding
         self.thinking = "LOW"
