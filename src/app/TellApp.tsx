@@ -635,7 +635,7 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
   const m1 = ringMeters(after.attack);
   // safe = the device re-check finds nothing strong left AND (with GPS) the measured guess is far away
   // never "safe" on the strength of the weaker on-device stranger (hybrid fallback): ask for an online re-check
-  const safe = remaining === 0 && isFar(after.attack) !== false && !localStranger(after.attack);
+  const safe = remaining === 0 && isFar(after.attack) !== false && !localStranger(after.attack) && !after.incomplete;
   const [saved, setSaved] = useState(false);
   return (
     <main className="main">
@@ -667,13 +667,15 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
           )}
           <MapsSources m={after.attack.maps} />
           <div>
-            <h3 className="h3" style={{ color: safe ? 'var(--safe)' : 'var(--overprint)' }}>{safe ? 'Safe to post' : remaining === 0 && localStranger(after.attack) ? 'Check again online' : isFar(after.attack) !== false ? 'Clues still readable' : 'Still close'}</h3>
+            <h3 className="h3" style={{ color: safe ? 'var(--safe)' : 'var(--overprint)' }}>{safe ? 'Safe to post' : remaining === 0 && after.incomplete ? 'Couldn’t read all of it' : remaining === 0 && localStranger(after.attack) ? 'Check again online' : isFar(after.attack) !== false ? 'Clues still readable' : 'Still close'}</h3>
             <p className="muted" style={{ marginTop: 4 }}>
               {safe
                 ? 'Judged from the words in the photo. Faces, a well-known view or your caption can still give a place away.'
                 : remaining
                   ? `${plural(remaining, 'clue')} can still be read. Hide a little more around ${remaining === 1 ? 'it' : 'them'}.`
-                  : localStranger(after.attack)
+                  : after.incomplete
+                    ? 'The closer look at the four parts failed this time, so Tell can’t call it safe. Check again.'
+                    : localStranger(after.attack)
                     ? 'Nothing strong is left on the device, but only the weaker on-device stranger tried. Check again online before you post.'
                   : 'The guess still lands close by. Try hiding a little more.'}
             </p>

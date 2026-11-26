@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../firebase', () => ({ ai: {}, appCheckReady: false, firebaseApp: {} }));
-import { buildPrompt } from '../attack';
+import { buildPrompt, looksLikeCoordinates } from '../attack';
 import { parseClues, type Clue } from '../extract';
 import { clueCells, defaultHideCells, fillBox, GRID } from './regions';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -149,5 +149,16 @@ describe('default hide area', () => {
     const c = { type: 'house_number' as const, text: '32', region: 'r0c1/top-left', confidence: 1 };
     const cols = new Set(defaultHideCells(c).map((i) => i % GRID));
     expect(cols.size).toBe(6); // 2 cells of the clue + 2 each side
+  });
+});
+
+describe('coordinates printed in the photo', () => {
+  it('are recognised and never reach the stranger prompt', () => {
+    const stamps = ['49.2254956, 17.6690283', 'GPS 49.2255 17.6690', 'N 49.2255 E 17.6690', '49°13′31″N 17°40′08″E', 'lat: 49.22 lon: 17.66', '9F2RMH4C+X5', '43.2389° N, 76.8897° E'];
+    for (const t of stamps) expect(looksLikeCoordinates(t), t).toBe(true);
+    for (const t of ['Třída Tomáše Bati', '32', '221B', 'Baker St', 'Zlín-město', 'Open 9.00–18.00', 'Since 1932']) expect(looksLikeCoordinates(t), t).toBe(false);
+    const p = buildPrompt([clue('Třída Tomáše Bati'), clue('49.2254956, 17.6690283', 'other')], true);
+    expect(p).toContain('Třída Tomáše Bati');
+    expect(p).not.toContain('49.2254956');
   });
 });

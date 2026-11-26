@@ -13,7 +13,7 @@
  * - Every request that leaves the page is logged (netwatch) so the proof page can show it.
  */
 import { extract, mergeClues, type CallResult, type Clue } from '../extract';
-import { buildPrompt, runAttacker, type Precision } from '../attack';
+import { buildPrompt, runAttacker, sendableClues, type Precision } from '../attack';
 import { getAttackerConfig } from '../config';
 import { haversineMeters } from '../geo';
 import type { Gps } from '../exif';
@@ -74,6 +74,8 @@ export interface Attack {
 
 export interface Analysis {
   phase: 'before' | 'after';
+  /** Part of the reading failed (the closer look). A partial read must never be called safe. */
+  incomplete?: boolean;
   clues: Clue[]; // merged, strongest first
   attack: Attack;
   steps: Step[];
@@ -290,7 +292,8 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
   const finish = (s: Step, patch: Partial<Step>) => Object.assign(s, { status: 'done', t1: performance.now(), ...patch }, { ms: patch.ms ?? Math.round(performance.now() - (s.t0 ?? 0)) });
 
   const [sFull, sTiles, sA1, sA2] = steps;
-  const attack = (clues: Clue[], s: Step, which: 'attackFull' | 'attackMerged'): Promise<Attack> => {
+  const attack = (all: Clue[], s: Step, which: 'attackFull' | 'attackMerged'): Promise<Attack> => {
+    const clues = sendableClues(all); // coordinates printed in the photo stay on the device
     start(s);
     s.note = `${clues.length} line${clues.length === 1 ? '' : 's'} of text`;
     emit();
@@ -363,6 +366,7 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
 
   return {
     phase,
+    incomplete: tilesErr != null,
     clues: merged,
     attack: result,
     steps: steps.map((s) => ({ ...s })),

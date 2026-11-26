@@ -56,8 +56,24 @@ export const GUESS_JSON_SCHEMA = {
   required: ['precision', 'radiusMeters', 'placeName', 'reasoning'],
 };
 
+/**
+ * Text that looks like map coordinates (a GPS stamp printed on the photo, a plus code). Never sent: the cloud must
+ * never receive the user's location, even when the photo itself spells it out.
+ */
+const COORD_PATTERNS = [
+  /-?\d{1,3}\.\d{3,}\s*°?\s*[,;/\s]\s*-?\d{1,3}\.\d{3,}/, // 49.2254, 17.6690
+  /\b\d{1,3}(\.\d+)?\s*°?\s*[NSEW]\b|\b[NSEW]\s*\d{1,3}\.\d{2,}/i, // 49.2254 N, N 49.2254
+  /\d{1,3}\s*°\s*\d{1,2}\s*['′’]/, // 49°13′
+  /\b(lat|lon|lng|latitude|longitude|gps)\b\s*[:=]?\s*-?\d/i, // lat: 49.2
+  /\b[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b/i, // plus code 9F2RMH4C+X5
+];
+export const looksLikeCoordinates = (text: string) => COORD_PATTERNS.some((r) => r.test(text));
+/** The clues that may go to the stranger: everything except text that spells out a location. */
+export const sendableClues = (clues: Clue[]) => clues.filter((c) => !looksLikeCoordinates(c.text));
+
 /** Builds the attacker prompt from clue TEXT only. No image, no coordinates, no region, no EXIF. */
 export function buildPrompt(clues: Clue[], jsonInstructions: boolean, template?: string): string {
+  clues = sendableClues(clues); // defence in depth: callers filter too, so the proof page lists exactly what was sent
   const list = clues.map((c, i) => `${i + 1}. [${c.type}] ${c.text}`).join('\n') || '(no clues)';
   // A remote template may reword the instructions, but the only data it can carry is {clues}.
   if (template && template.includes('{clues}')) return template.replace('{clues}', list) + (jsonInstructions ? JSON_INSTRUCTIONS : '');
