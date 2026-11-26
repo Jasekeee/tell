@@ -60,9 +60,10 @@ export const GUESS_JSON_SCHEMA = {
  * Text that looks like map coordinates (a GPS stamp printed on the photo, a plus code). Never sent: the cloud must
  * never receive the user's location, even when the photo itself spells it out.
  */
+const PAIR = /-?\d{1,3}\.\d{2,}\s*°?\s*(?:[,;/\s–—]|\s-\s|-(?=\d))\s*-?\d{1,3}\.\d{2,}/;
 const COORD_PATTERNS = [
   /-?\d{1,3}\.\d{4,}/, // one precise decimal alone is already a coordinate: 49.2254956
-  /-?\d{1,3}\.\d{2,}\s*°?\s*(?:[,;/\s–—]|\s-\s|-(?=\d))\s*-?\d{1,3}\.\d{2,}/, // a pair: 49.22, 17.66 · 12.34-56.78
+  PAIR, // a pair: 49.22, 17.66 · 12.34-56.78
   /\b\d{1,3}(\.\d+)?\s*°?\s*[NSEW]\b|\b[NSEW]\s*\d{1,3}\.\d{2,}/i, // 49.2254 N, N 49.2254
   /\d{1,3}\s*°\s*\d{1,2}\s*['′’]/, // 49°13′
   /\b(lat|lon|lng|latitude|longitude|gps)\b\s*[:=]?\s*-?\d/i, // lat: 49.2
@@ -85,11 +86,16 @@ const stripSafe = (t: string) => stripHours(t.replace(PRICE, ' '));
  * the decimal mark ("49,2254 17,6690") or the separator between the two numbers ("49.225,17.669").
  */
 export const looksLikeCoordinates = (text: string) => {
-  // Checked on the text as written: prices are NOT removed here ("€49.22 17.66" must still read as a pair; a real
-  // price list can't match, the currency sign breaks the pair pattern). Only valid clock ranges are skipped.
-  const t = stripHours(nfkc(text));
-  const commaAsDot = t.replace(/(\d),(\d)/g, '$1.$2');
-  return COORD_PATTERNS.some((r) => r.test(t) || r.test(commaAsDot));
+  // Checked on the text as written: prices are NOT removed ("€49.22 17.66" must still read as a pair; a real price list
+  // can't match, the currency sign breaks the pair pattern). Valid clock ranges are skipped ONLY for the bare pair
+  // pattern; every labelled pattern (lat/lon/gps, N/S/E/W, degrees, plus codes) sees the full text ("lat 12.34–13.45").
+  const raw = nfkc(text);
+  const pairText = stripHours(raw);
+  const dot = (t: string) => t.replace(/(\d),(\d)/g, '$1.$2');
+  return COORD_PATTERNS.some((r) => {
+    const t = r === PAIR ? pairText : raw;
+    return r.test(t) || r.test(dot(t));
+  });
 };
 
 /** Every coordinate-like number in a clue (1–3 digits, a decimal mark, 2+ decimals), prices and hours excepted. */

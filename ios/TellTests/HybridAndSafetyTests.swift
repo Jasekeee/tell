@@ -225,5 +225,7 @@ struct CoordinateInWordsTests {
             #expect(CoordinateGuard.looksLikeCoordinates(s), "not caught: \(s)")
         }
         #expect(StrangerRequest.outgoing([clue("Stop 12.34-56.78"), clue("Baker St", .street_sign)]).map(\.text) == ["Baker St"])
+        // a labelled pair that also looks like clock times: the label wins
+        for s in ["lat 12.34–13.45", "GPS 12.34-13.45", "12.34–13.45 N"] { #expect(CoordinateGuard.looksLikeCoordinates(s), "not caught: \(s)") }
     }
 }

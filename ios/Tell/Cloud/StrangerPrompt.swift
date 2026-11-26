@@ -63,6 +63,8 @@ extension StrangerRequest {
 /// answer and defeat "the cloud never gets your location". They FAIL CLOSED: never sent, and always a strong clue
 /// (isStrong), so a photo with its position printed on it can never be called safe. Mirrors src/attack.ts.
 enum CoordinateGuard {
+    /// Index of the bare pair pattern in `patterns`: the only one that skips valid clock ranges.
+    static let pairIndex = 1
     static let patterns: [(String, Bool)] = [  // (regex, case-insensitive)
         ("-?\\d{1,3}\\.\\d{4,}", false),                                            // one precise decimal: 49.2254956
         ("-?\\d{1,3}\\.\\d{2,}\\s*°?\\s*(?:[,;/\\s–—]|\\s-\\s|-(?=\\d))\\s*-?\\d{1,3}\\.\\d{2,}", false), // a pair: 49.22, 17.66 · 12.34-56.78
@@ -78,13 +80,17 @@ enum CoordinateGuard {
     /// Flagged if the text matches as written OR with decimal commas read as dots. Both readings, because a comma can be
     /// the decimal mark ("49,2254 17,6690") or the separator between the two numbers ("49.225,17.669").
     static func looksLikeCoordinates(_ text: String) -> Bool {
-        // Checked on the text as written: prices are NOT removed here ("€49.22 17.66" must still read as a pair; a real
-        // price list can't match, the currency sign breaks the pair pattern). Only valid clock ranges are skipped.
-        let t = stripHours(nfkc(text))
-        let commaAsDot = t.replacing(/(\d),(\d)/) { "\($0.output.1).\($0.output.2)" }
-        return patterns.contains { p, ci in
+        // Checked on the text as written: prices are NOT removed ("€49.22 17.66" must still read as a pair; a real price
+        // list can't match, the currency sign breaks the pair pattern). Valid clock ranges are skipped ONLY for the bare
+        // pair pattern; every labelled pattern (lat/lon/gps, N/S/E/W, degrees, plus codes) sees the full text.
+        let raw = nfkc(text)
+        let pairText = stripHours(raw)
+        func dot(_ t: String) -> String { t.replacing(/(\d),(\d)/) { "\($0.output.1).\($0.output.2)" } }
+        return patterns.enumerated().contains { i, pc in
+            let (p, ci) = pc
+            let t = i == pairIndex ? pairText : raw
             let o: String.CompareOptions = ci ? [.regularExpression, .caseInsensitive] : .regularExpression
-            return t.range(of: p, options: o) != nil || commaAsDot.range(of: p, options: o) != nil
+            return t.range(of: p, options: o) != nil || dot(t).range(of: p, options: o) != nil
         }
     }
 

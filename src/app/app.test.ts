@@ -193,6 +193,10 @@ describe('coordinates fail closed', () => {
     expect(looksLikeCoordinates('Open 9.00–18.00 49.2254')).toBe(true);
     expect(looksLikeCoordinates('Coffee €3.50 Tea €2.80')).toBe(false);
     expect(looksLikeCoordinates('Open 9.00–18.00')).toBe(false);
+    // a labelled pair that also looks like clock times: the label wins
+    expect(looksLikeCoordinates('lat 12.34–13.45')).toBe(true);
+    expect(looksLikeCoordinates('GPS 12.34-13.45')).toBe(true);
+    expect(looksLikeCoordinates('12.34–13.45 N')).toBe(true);
     // one lone short number is not a coordinate pair: a house number stays
     expect(sendableClues([clue('32', 'house_number'), clue('Baker St')]).length).toBe(2);
   });
