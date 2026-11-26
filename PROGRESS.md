@@ -13,8 +13,11 @@ Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`
 | Hybrid inference | ✅ new | Stranger test falls back to Gemini Nano via the SDK (`PREFER_IN_CLOUD`) |
 | README, Devpost text, rules checklist | 85% | Updating for the hybrid change, screenshots |
 | Demo video draft | 60% | `videos/draft-v1.mp4` (2:46, real takes: 318 m cloud, 84 km on-device offline, 0 requests). Needs iOS shots + your voice |
-| iOS app | 75% | Works in the Simulator (real Apple on-device model + real cloud call, 28 tests). Needs your iPhone + signing |
+| iOS app | 85% | Simulator-verified: Apple on-device reading, cloud stranger + on-device fallback, exact hide boxes, 49 tests. Judge #2 fixes done. Needs your iPhone |
 | Maps switch (Friday) | ✅ ready | Billing first (you), then the 16-call test (me) |
+
+**iOS judge review (Nov 26):** Tech 3 · Design 4 · Impact 4 · Idea 4 → fixed: on-device stranger fallback, failed reads never "safe", image-capability check with a text-only path (important for your iPhone's smaller model), printed coordinates never sent, Proof duplicates, accessibility.
+**Automated security reviews:** 5 findings on the privacy filters (iOS Vision fallback text, printed GPS coordinates) — all fixed fail-closed, with tests.
 
 **Judge review #1 (fresh reviewer, Nov 26):** Tech 4 · Design 4 · Impact 3 · Idea 5. Fixed since:
 - "Never uses the SDK's hybrid routing": the stranger test (text only) now uses `PREFER_IN_CLOUD`. Offline, the SDK runs it on
