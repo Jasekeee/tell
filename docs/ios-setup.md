@@ -80,7 +80,7 @@
 - **Free tier:** the stranger test allows about 5 checks per minute, and `gemini-4-hydrogen` only **20 per day** for the
   whole project (web and iPhone together; it ran out on Nov 26 evening). After that Tell switches to the next free model
   by itself, and the proof page shows which model answered. Each photo uses 1–2 checks, plus 1–2 more after hiding.
-  The daily limit resets at midnight Pacific time (noon in Almaty).
+  The daily limit resets at midnight Pacific time.
 - **Release / App Store builds** would need App Attest, which needs the paid Apple Developer Program. We don't need it:
   Debug builds from Xcode are what you film.
 

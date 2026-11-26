@@ -319,3 +319,18 @@ pre.code { margin: 8px 0 0; padding: var(--s-4); background: var(--sunken); bord
 /* hybrid fallback: the stranger ran on this device (cloud unreachable) */
 .localbar { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; background: var(--safe-wash); border: 1px solid var(--safe); color: var(--ink); font-size: 15px; line-height: 1.45; }
 .localbar svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--safe); }
+
+/* browsers without an on-device model: say so up front, and show a real run */
+.nomodel-bar { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--overprint-wash); border: 1px solid var(--overprint-line); color: var(--ink); font-size: 15px; line-height: 1.45; }
+.nomodel-bar svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--overprint); }
+.linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--water); text-decoration: underline; cursor: pointer; }
+.linklike:focus-visible { box-shadow: var(--focus); border-radius: 4px; outline: none; }
+.realrun { margin-top: 32px; display: grid; gap: 10px; }
+.realrun-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.realrun-shots img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--rule); background: var(--raised); }
+@media (max-width: 700px) { .realrun-shots { grid-template-columns: 1fr; } }
+.realrun-shots figure { margin: 0; display: grid; gap: 6px; }
+.realrun-shots figcaption { font-size: 14px; line-height: 1.35; color: var(--ink-2); }
+.realrun-shots a { display: block; border-radius: 8px; }
+.realrun-shots a:focus-visible { box-shadow: var(--focus); outline: none; }
+.realrun-shots a:hover img { border-color: var(--rule-strong); }

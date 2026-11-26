@@ -181,7 +181,7 @@ export default function TellApp() {
   let body: ReactNode;
   switch (screen.k) {
     case 'welcome':
-      body = <Welcome onFile={pickFile} onSample={pickSample} />;
+      body = <Welcome onFile={pickFile} onSample={pickSample} onNoModel={() => go({ k: 'state', kind: 'nomodel' })} />;
       break;
     case 'reading':
       body = photo && <Reading photo={photo} src={screen.phase === 'after' && hiddenUrl ? hiddenUrl : photo.url} phase={screen.phase} steps={live.steps} clues={live.clues} />;
@@ -312,12 +312,54 @@ function DevNotice({ a }: { a: Attack }) {
   );
 }
 
+/** The public demo video. Empty until it is uploaded; the link is hidden while empty. */
+const DEMO_VIDEO_URL = '';
+const REPO_URL = 'https://github.com/Jasekeee/tell';
+
+/** Real screenshots from a real run (Nov 26, 2026, Zlín sample, Chrome with Gemini Nano), for browsers that can't run Tell. */
+function RealRun() {
+  const shots = [
+    { cap: 'Cloud stranger: 246 m away, measured on the device', src: '/run/2-result-cloud.jpg', alt: 'Result screen: the stranger’s best guess landed 246 metres from where the photo was taken, measured on the device' },
+    { cap: 'Offline: the SDK ran a weaker stranger on the device', src: '/run/3-result-on-device.jpg', alt: 'Result screen offline: the stranger ran on the device through the SDK’s hybrid fallback, weaker, clearly labelled' },
+    { cap: 'Proof: 0 requests while reading, and the exact text sent', src: '/run/4-proof.jpg', alt: 'Proof page: 0 network requests while reading the photo, and the exact lines of text sent to the cloud' },
+  ];
+  return (
+    <section className="realrun" aria-labelledby="rr-h">
+      <h2 className="h3" id="rr-h">What a check looks like</h2>
+      <p className="caption">Screenshots of a real run on Nov 26, 2026 (the Zlín sample) in Chrome with Gemini Nano. Nothing is being computed here.</p>
+      <div className="realrun-shots">
+        {shots.map((s) => (
+          <figure key={s.src}>
+            <a href={s.src} target="_blank" rel="noopener noreferrer" aria-label={`${s.cap} (opens the full screenshot)`}>
+              <img src={s.src} alt={s.alt} loading="lazy" width={960} height={540} />
+            </a>
+            <figcaption>{s.cap}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <p className="caption">
+        {DEMO_VIDEO_URL && (
+          <>
+            <a href={DEMO_VIDEO_URL} target="_blank" rel="noopener noreferrer">Watch the demo video</a> ·{' '}
+          </>
+        )}
+        <a href={REPO_URL} target="_blank" rel="noopener noreferrer">How it works (GitHub)</a>
+      </p>
+    </section>
+  );
+}
+
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const secs = (ms?: number) => (ms == null ? '' : `${(ms / 1000).toFixed(1)} s`);
 
 // ---------- welcome ----------
-function Welcome({ onFile, onSample }: { onFile: (f: File) => void; onSample: (s: Sample) => void }) {
+function Welcome({ onFile, onSample, onNoModel }: { onFile: (f: File) => void; onSample: (s: Sample) => void; onNoModel: () => void }) {
   const input = useRef<HTMLInputElement>(null);
+  // Tell the visitor up front if this browser can't read photos on the device (no inference, no network: Chrome's own status)
+  const [reader, setReader] = useState<ReaderState | null>(null);
+  useEffect(() => {
+    checkReader().then(setReader);
+  }, []);
   const [door, zlin] = SAMPLES;
   // warm the HTTP cache so both samples also work after going offline (the airplane-mode demo)
   useEffect(() => {
@@ -326,6 +368,15 @@ function Welcome({ onFile, onSample }: { onFile: (f: File) => void; onSample: (s
   return (
     <main className="main hero">
       <div className="col" style={{ gap: 28, maxWidth: 640 }}>
+        {reader === 'unavailable' && (
+          <p className="nomodel-bar" role="note">
+            <I.Stop />
+            <span>
+              This browser has no on-device model, so Tell can’t read photos here (it never uploads them instead).{' '}
+              <button className="linklike" onClick={onNoModel}>See how to turn it on, and what a check looks like</button>
+            </span>
+          </p>
+        )}
         <h1 className="h1">See how close a stranger could get before you post.</h1>
         <p className="for">For parents, sellers and anyone who posts from home.</p>
         <p className="lede">
@@ -902,6 +953,7 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
         </ol>
         <div className="actions"><button className="btn primary" onClick={onRetry}>Try again</button><button className="btn ghost" onClick={onHome}>Back to start</button></div>
         {msg && <p className="caption">Details: {msg}</p>}
+        <RealRun />
       </section>
     );
   if (kind === 'download')
