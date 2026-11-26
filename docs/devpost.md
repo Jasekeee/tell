@@ -1,16 +1,48 @@
-# Devpost write-up (draft)
+# Devpost write-up
 
-> Draft, Nov 26. Lines marked **[update]** depend on work still to come: the iOS app, and the with/without
-> Maps run on Nov 27. Every number here comes from our own measurements (results/REPORT.md). Don't add any others.
+> Nov 26. Ready to paste into the Devpost form. Lines marked **[update]** are still open: the live URL, the video URL,
+> the iOS status, and the with/without Maps numbers (Friday). Every number here comes from our own measurements
+> (`results/REPORT.md`) or from the code. Don't add any others. Make the GitHub repo **public** before submitting.
 
-**Project name:** Tell
+## Form fields
 
-**Tagline (≤ 60 chars):** See how close a stranger could get before you post.
+| Field | Value |
+|---|---|
+| Project name | Tell |
+| Tagline (≤ 60 chars) | See how close a stranger could get before you post. |
+| Platform | **Web/Chrome**. Add **iOS** only if the iOS app works and is in the video **[update]** |
+| New or existing project | New. Built during the submission period (first commit Nov 23, 2026), with an AI coding assistant. No pre-existing code |
+| Code | https://github.com/Jasekeee/tell (Apache-2.0) |
+| Try it out | **[update: live URL after the Hosting deploy]** |
+| Video | **[update: public YouTube link, ≤ 3:00]** |
 
 **One-liner:** On-device AI reads your photo for location clues. Only the words go to a cloud "stranger".
 Your device then measures how close it got, and helps you hide what gives it away.
 
+**Testing instructions (paste into the form):**
+
+> Use desktop Chrome 139 or newer. Enable `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`, restart
+> Chrome, and turn on "On-device AI" in `chrome://settings/system`. Open the live app. The first time, click to
+> download the on-device model. Then click "Try a sample photo" (no GPS: you see the anti-doxxing mode), or "Or try a
+> real street photo from Zlín, Czechia" (public camera location: you see a distance measured on your device). After a
+> check, "See what was sent" opens the Proof page. No login is needed. Without an on-device model, Tell refuses on
+> purpose ("We won't upload your photo"). It never falls back to the cloud for pixels. The cloud side runs on the
+> Gemini free tier, so on a busy day you may see "Daily limit reached". The video shows the full loop.
+
 ---
+
+## For the judges, in four lines
+
+- **Technological implementation:** two Firebase AI Logic models with opposite modes. `ONLY_ON_DEVICE` (Gemini Nano)
+  sees the pixels, and `ONLY_IN_CLOUD` (Gemini) sees only the words. Three independent guards keep the photo local.
+  App Check, Remote Config, Anonymous Auth, Firestore and Hosting complete the build. A 22-photo evaluation came before
+  any UI.
+- **Design:** a complete loop (read → stranger test → measure → hide → re-check → save a clean copy), with calm screens
+  for "no model", "downloading", "offline" and "daily limit", plus a Proof page.
+- **Impact:** for parents, sellers and anyone who posts from home. A house number, a school crest or a street sign is
+  enough to find a door, and today you can't check that without uploading the photo.
+- **Idea:** hybrid by **privacy**, not by availability. The cloud plays the attacker, and the device, which holds the
+  ground truth, grades it. The cloud never learns how close it got.
 
 ## Inspiration
 
@@ -27,18 +59,26 @@ That split is exactly what hybrid inference is for.
 ## What it does
 
 1. **You pick a photo.** Tell reads it **on your device** with Gemini Nano (Firebase AI Logic,
-   `ONLY_ON_DEVICE`): the whole image, then four close-ups. Out come structured clues (house number, street
-   sign, school crest, shop sign, landmark, plate, architecture, vegetation, window view), each placed on the photo.
+   `ONLY_ON_DEVICE`): the whole image, then four close-ups cut from the full-resolution original. Out come structured
+   clues (house number, street sign, school crest, shop sign, landmark, plate, architecture, vegetation, window view),
+   each placed on the photo.
 2. **The stranger test.** Only the clue **text** goes to Gemini in the cloud (`ONLY_IN_CLOUD`), which plays an
-   OSINT analyst and guesses where the photo was taken. No image, no position in the photo, no EXIF, no location.
+   OSINT analyst and guesses where the photo was taken. It gets no image, no position in the photo, no EXIF and no location.
 3. **Your device checks the stranger.** Tell compares the guess with the photo's own GPS, on the device, and shows one
-   number: *"The stranger's best guess landed 468 m from where this photo was taken."* The cloud never learns how right it was.
+   measured number: *"The stranger's best guess landed … from where this photo was taken."* On the public Zlín street
+   photo in our evaluation, that was 468 m. The cloud never learns how right it was.
 4. **Fix it.** Tap the clues to hide them (a flat grey fill, not a blur). Tell reads the photo again, runs the stranger
-   again, and shows the real difference. Save a clean copy with all location data stripped.
+   again, and shows the real difference. "Safe to post" needs both: no strong clue left on the device's re-check, and
+   (with GPS) a guess at least 5 km away. Save a clean copy with all location data stripped.
 5. **Proof, not promises.** The "See what was sent" page shows:
-   - **0 network requests** while your photo was being read;
-   - the exact lines of text sent to the cloud;
+   - how many requests left the page while your photo was being read (the stranger test itself carries only text);
+   - whether any request carried image data;
+   - the exact lines of text and the raw request body sent to the cloud;
    - where each step ran (`on_device` / `in_cloud`, straight from the SDK).
+
+**Anti-doxxing by design.** A photo without GPS is probably someone else's. For those, Tell shows the clues it found
+and lets you hide them, but never a distance, a measured level, a place or the stranger's reasoning. The guessed
+coordinates are never displayed for any photo.
 
 If your browser has no on-device model, Tell doesn't quietly fall back to the cloud. It stops and says:
 *"We won't upload your photo."*
@@ -48,20 +88,26 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 - **Web app:** Vite + React + TypeScript, Firebase JS SDK 13.4.0.
 - **On device:** Gemini Nano in Chrome through **Firebase AI Logic** with `InferenceMode.ONLY_ON_DEVICE`. Clue
   extraction is constrained to a JSON Schema (`onDeviceParams.promptOptions.responseConstraint`). Four close-up
-  tiles are cut from the full-resolution original, so small signs stay readable.
-- **In the cloud:** `gemini-4-hydrogen` through **Firebase AI Logic** (Gemini Developer API) with
-  `ONLY_IN_CLOUD`, thinking level LOW (71 s → 9.8 s on ambiguous clues with the same answer), JSON schema output, and
-  optional **Grounding with Google Maps**.
-- **App Check** with reCAPTCHA Enterprise and limited-use tokens on every AI request.
-- **Remote Config** for the model, grounding, thinking level and thresholds, so we can change the stranger without
-  shipping an update.
-- **Anonymous Auth + Firestore Lite** for one anonymous count per finished check: the measured level, clue counts and timings.
-  Strict create-only rules accept nothing else.
-- **Firebase Hosting** with security headers (no referrer; no geolocation, camera or microphone permissions).
-- **iOS [update]:** SwiftUI, with **Apple Foundation Models** reading the photo on the device and Firebase AI Logic
-  playing the stranger, under the same rules. It is a Share Extension flow: Photos → Share → Tell.
-- **An evaluation harness** before any UI: 29 public Wikimedia Commons photos from 23 countries with known camera
-  positions. A dedicated Chrome with Nano is driven over the DevTools protocol, and each run saves after every step and resumes.
+  tiles are cut from the full-resolution original, so small signs stay readable. The first cloud test starts as soon as
+  the whole photo is read, while the close-ups are still running. It is re-run only if the close-ups add strong new clues.
+- **In the cloud:** `gemini-4-hydrogen` through **Firebase AI Logic** (Gemini Developer API) with `ONLY_IN_CLOUD`.
+  Thinking level is LOW: on ambiguous clues it gave the same answer in 9.8 s instead of 71 s. Output is a JSON schema,
+  with optional **Grounding with Google Maps**, used only for photos with GPS (hard-coded). On the free tier, Tell falls
+  back from hydrogen to `gemini-3.5-flash-lite` and `gemini-3.8-flash`.
+- **App Check** with reCAPTCHA Enterprise and limited-use tokens on every AI request. No background token refresh, so
+  nothing leaves the page while a photo is being read.
+- **Remote Config** for the model, grounding, thinking level, thresholds and prompt wording, so we can change the
+  stranger without shipping an update. Nothing in it can change *where* a call runs.
+- **Anonymous Auth + Firestore Lite** for one anonymous count per finished check: the measured level, clue counts,
+  timings and the model name. Create-only rules accept exactly those fields, and nobody can read them back.
+- **Firebase Hosting** with security headers (no referrer; geolocation, camera and microphone switched off).
+- **33 unit tests** for the privacy rules: the prompt carries clue text only, the device verifies the cloud, no
+  coordinates are displayed, and the Maps display rules hold.
+- **iOS [update]:** a SwiftUI app with **Apple Foundation Models** (`SystemLanguageModel.default`) reading the photo on
+  the device and Firebase AI Logic playing the stranger, under the same rules.
+- **An evaluation harness, built before any UI.** The dataset is 29 public Wikimedia Commons photos from 23 countries
+  with known camera positions. The reported run covered 22 photos from 20 countries. A dedicated Chrome with Nano is
+  driven over the DevTools protocol, and each run saves after every step and resumes.
 
 ## Challenges we ran into
 
@@ -71,16 +117,17 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 - **Our own request counter caught the SDK.** The first build reported one "network request" per photo. It was the
   SDK turning the image into a bitmap with `fetch("data:image/jpeg;base64,…")`. We proved it's local by forcing the
   browser offline (the `data:` fetch still worked, https failed), and now the Proof page shows it as "in-browser only".
-- **The stranger lies about how sure it is.** Without grounding, it claimed "street level" for photos that were
-  hundreds or thousands of kilometres off. One claim was **2,132 km** off, and **all 6** "street"/"door" claims were wrong. So we
-  made a rule: **the device verifies the cloud.** Every level and distance on screen is measured on the device, and the
-  model's own claim appears only on the Proof page, labelled "The stranger thought…".
+- **The stranger is over-confident.** Without grounding, it was over-confident on 7 of 10 measurable photos.
+  **All 6** of its "street"/"door" claims were wrong, and one was **2,132 km** off. So we made a rule: **the device
+  verifies the cloud.** Every level and distance on screen is measured on the device. The model's own claim appears
+  only on the Proof page, labelled "The stranger thought… Its own claim, not trusted."
 - **Blur isn't hiding.** A blurred blue rectangle still says "blue street sign" to a model. Tell hides with flat grey boxes.
 - **Undocumented setup.** Chrome 158 also needed "On-device AI" switched on in `chrome://settings/system`, which the
   docs don't mention. Automating Chrome with Playwright's default flags blocked the model download, so we attach over CDP instead.
-- **Free-tier reality.** At 5 requests per minute per model, with daily caps, the app needed a model fallback chain and a calm
-  "daily limit" state that still lets you hide what the device found.
-- **When there's nothing left, small models invent.** After hiding everything, Nano once "found" the two example clues
+- **Free-tier reality.** At 5 requests per minute per model, plus daily caps, the evaluation hit "quota used up" or
+  "high demand" on 14 cloud steps (final failures, after retries). The app needed a model fallback chain and a calm "daily limit" state that still lets
+  you hide what the device found.
+- **When there's nothing left, small models invent.** After hiding everything, Nano once "found" example clues
   from our own instructions. We filter those out now.
 - **Maps attribution vs anti-doxxing.** Maps-grounded answers must show their sources, and those sources are places
   near the guess. For someone else's photo that would turn Tell into a locator. So Maps grounding is used only for photos
@@ -88,15 +135,16 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 
 ## Accomplishments that we're proud of
 
-- **0 network requests in all 44 on-device reading runs** (110 of 110 Nano calls reported `on_device`).
-- **77% of key text** (street names and numbers) read correctly on the device, **2.9 s** for the whole photo and **8.9 s**
-  for the close-ups (medians), against targets set before we ran the eval.
-- **A privacy design you can check yourself.** The Proof page shows the exact request body, and nothing in it is a promise.
+- **0 network requests in all 44 on-device reading runs**, and 110 of 110 Nano calls reported `on_device`.
+- **77% of key text** (street names and house numbers, 20 of 26) read correctly on the device, in **2.9 s** for the
+  whole photo and **8.9 s** for the close-ups (medians). All three beat targets we set before running the eval.
+- **A privacy design you can check yourself.** The Proof page shows the exact request body, so nothing there is a promise.
 - **Anti-doxxing by design:** Tell can't be used to locate other people's photos.
   - No GPS means no distance, no place and no reasoning shown.
   - The guessed coordinates are never displayed.
   - Dev-only test aids that could probe the hidden guess never ship.
-- **Honest evaluation.** We published the attacker's failures and our own false clues next to the wins.
+- **Honest evaluation.** We published the attacker's failures and our own false clues next to the wins: 0.30 false
+  clues per photo for the whole image and 1.13 for the close-ups, on partial grading.
 
 ## What we learned
 
@@ -104,14 +152,16 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
   security boundary: use `ONLY_*`, and verify `inferenceSource`.
 - A cloud model's self-reported confidence isn't a measurement. When the device holds the ground truth, let the device judge.
 - Splitting "seeing" from "knowing" works. A small on-device model is good at reading text in pixels, and a large cloud
-  model is good at knowing where "Coyocán + Presidente Carranza" is.
-- Measure first. The eval harness found the overconfidence, the false clues from close-ups and the quota limits before
+  model is good at knowing where "Presidente Carranza, Coyoacán" is.
+- Measure first. The eval harness found the over-confidence, the false clues from close-ups and the quota limits before
   we designed a single screen.
+- Without grounding, the stranger is weaker than a real one: 0 of 12 guesses landed within 100 m, and 4 of 12 within
+  1 km. So today Tell *under*-states the risk on photos with a clear name. **[update: with/without Maps numbers from Friday]**
 
 ## What's next for Tell
 
-- **Maps grounding by default** for photos with GPS **[update with the Nov 27 numbers]**.
-- **iOS everywhere:** Share → Tell from Photos, on the device with Apple Foundation Models **[update]**.
+- **Maps grounding by default** for photos with GPS **[update: with/without Maps numbers from Friday]**.
+- **iOS everywhere:** on the device with Apple Foundation Models **[update: iOS status]**.
 - **More than text:** faces of children, famous views, reflections in windows, visible screens.
 - **Check before posting, everywhere:** a share-sheet step on mobile, and an optional browser extension that checks a
   photo before you upload it to a social site.
@@ -119,13 +169,16 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 
 ## Built with
 
-`firebase` · `firebase-ai-logic` · `gemini-nano` · `gemini-api` · `gemini-4-hydrogen` · `grounding-with-google-maps` ·
+`firebase` · `firebase-ai-logic` · `gemini-nano` · `chrome-built-in-ai` · `gemini-api` · `gemini-4-hydrogen` ·
 `firebase-app-check` · `recaptcha-enterprise` · `firebase-remote-config` · `firebase-authentication` · `cloud-firestore` ·
-`firebase-hosting` · `chrome-built-in-ai` · `apple-foundation-models` **[update: only if the iOS app ships]** · `swiftui` **[update]** ·
-`react` · `typescript` · `vite` · `vitest` · `playwright` · `exifr` · `wikimedia-commons`
+`firebase-hosting` · `react` · `typescript` · `vite` · `vitest` · `playwright` · `exifr` · `wikimedia-commons`
+
+Add only if true on submission day:
+- `grounding-with-google-maps` **[update: only if Maps is switched on after Friday's test]**
+- `apple-foundation-models` · `swiftui` · `swift` **[update: only if the iOS app ships]**
 
 ## Links
 
-- Code: https://github.com/Jasekeee/tell (**make it public before submitting**)
-- Live demo: **[update after the Hosting deploy]**
-- Video: **[update]**
+- Code: https://github.com/Jasekeee/tell
+- Live demo: **[update: live URL after the Hosting deploy]**
+- Video: **[update: public YouTube link]**
