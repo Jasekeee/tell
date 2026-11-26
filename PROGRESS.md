@@ -4,6 +4,41 @@ Deadline: **Nov 30, 2026, 2:00 PM PT** (Dec 1, 03:00 Almaty). Internal: code-com
 Nov 29 video and polish, Nov 30 buffer.
 Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`.
 
+## Morning summary (night of Nov 26, for the owner)
+
+**Done overnight. Everything is committed and pushed to GitHub (private).**
+1. **P1, Maps sources display.** When Maps grounding is used, the result, after-hiding and proof screens show
+   "The stranger looked places up with Google Maps", its guess in its own words, and the source titles as links, each
+   labelled "Google Maps" exactly as Google requires. This happens only for photos with GPS, and that rule is now
+   hard-coded. The guessed coordinates are still never shown. 4 new tests; 33 pass. Checked in light and dark mode.
+2. **P2, the 16-call test.** `node scripts/maps-test.mjs`, which writes `results/maps-test.md` with a suggested decision.
+   The dry run works. A real call returned "quota exceeded" (yesterday's free quota), so the real run waits for billing on Friday.
+3. **README.md for judges:** how it works (with a diagram), the inference-mode table, the PREFER_ON_DEVICE trap,
+   "the device verifies the cloud", anti-doxxing, eval results, links to every place Firebase is called, setup, and limitations.
+4. **docs/devpost.md:** a draft of the full write-up plus "Built with" tags. Lines marked **[update]** wait for iOS and the Maps numbers.
+5. **docs/video.md:** a 3-minute script and shot list, covering the hook, the airplane-mode moment and the Proof page.
+   ⚠️ Film with a photo taken at a **public place**, not your home: the video itself is a post.
+6. **docs/ios-setup.md:** exact Xcode and Firebase steps for today. Nothing that needs your Apple ID was created.
+
+**Needs you this morning:**
+- **A decision before turning Maps on (new, important).** Google's Maps grounding terms say grounded results may be used
+  "only … to display the Google Maps Grounded Results with the associated Google Maps Links to the end user". Tell uses the
+  grounded answer to *measure a distance*. With P1 it now also shows the guess's place name and the sources next to it, for
+  GPS photos only. Whether "a distance, plus the place name and sources" counts as displaying the result is a reading of the
+  terms, not a certainty. My recommendation:
+  - ask in the hackathon's official forum or Discord on Friday morning;
+  - run the 16-call test anyway (it is evaluation);
+  - switch Maps on in the app only if the answer is fine, or if you accept the risk;
+  - if not, Tell stays ungrounded, and the write-up says Maps made the stranger X times stronger in our test.
+- **iOS questions:** which iPhone model and iOS version, and do you have a paid Apple Developer account? (A free one is fine for the demo.)
+- **iOS step 1** needs your password: `! sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`
+  (then follow `docs/ios-setup.md`).
+- Still open: the 5-photo check by eye (`results/manual-check.md`).
+
+**Small notes:**
+- I started and then closed the separate test Chrome.
+- The Remote Config template's descriptions changed (only the help text). It will go up with the next settings publish; nothing urgent.
+
 ## Current phase
 **Phase 2 in progress (Nov 25).** Phase 0 done: verdict GO WITH CHANGES (results/REPORT.md); the false-clue check is
 manual on 5 photos (results/manual-check.md). Design approved with feedback (applied). The web app UI is built in
@@ -59,6 +94,8 @@ Remote Config v1). Code is on GitHub (private). Still to do in Phase 2: Hosting 
   Push to GitHub after each milestone.
 
 ## Next
+- Nov 27: iOS Xcode setup with the owner (docs/ios-setup.md). Billing via the quota account (option A), the 16-call test,
+  then the Maps decision.
 - **Nov 30, before submitting: switch github.com/Jasekeee/tell to PUBLIC** (Settings → Danger Zone → Change
   visibility), then check that the About section shows "Apache-2.0 license".
 - Owner: manual false-clue check on 5 photos (results/manual-check.md).
@@ -66,7 +103,7 @@ Remote Config v1). Code is on GitHub (private). Still to do in Phase 2: Hosting 
   - first real telemetry write (needs one live check, `?live=1`; free quota permitting);
   - Firebase Hosting deploy with reCAPTCHA Enterprise App Check (ask before deploy);
   - record real fixtures for the door sample.
-- Nov 27: billing via the hackathon quota account, then the 16-call Maps test and the grounding switch. See "Friday Nov 27" below.
+- Details for the billing switch and Maps test: see "Friday Nov 27" below.
   Maps only for photos with GPS (display-rule conflict).
 - Phase 3: iOS. The Share Extension ("Share → Tell") is the primary flow.
 
@@ -127,7 +164,7 @@ the billing account **and** **Owner** (or Project Billing Manager) on the projec
    (free tier, no Maps). The judges' link should point to tell-hybrid.
 
 ### After billing is active (either option)
-**Prep before Friday** (needs your OK; never while an eval is running):
+**Prep before Friday:** ✅ P1 and P2 done Nov 26 (commits 6848737, 6831dbd). ⚠️ See the Maps terms question in the morning summary.
 - **P1, a blocker: show Maps sources.** Today the app has no place where Maps sources appear. Google's rules require the
   sources right after the answer, viewable in one click, with the unmodified "Google Maps" label (`translate="no"`).
   - They are shown only for photos with GPS.
@@ -159,7 +196,7 @@ the billing account **and** **Owner** (or Project Billing Manager) on the projec
 6. Rollback at any time: set `attacker_grounding` back to `none` → Publish.
 
 ## Blockers
-- (none)
+- Maps grounding in the product: waiting on the terms question ("only use … to display"). See the morning summary.
 
 ## Decisions
 - Nov 25: **the device verifies the cloud.** Levels and distances shown come only from the device's GPS-vs-guess
