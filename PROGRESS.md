@@ -6,7 +6,8 @@ Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`
 
 ## STATUS (updated Nov 27, 13:15 UTC+5, autonomous mode)
 
-**Nov 27, 13:15:** free quota reset. Video Phase 2 done: `videos/draft-v4.mp4` (2:24), fix step reaches "Safe to post", online iOS Simulator take (347 m). About 6 cloud calls used. No new photos in `~/tell/photos/` yet, and no "billing on" yet, so the Maps test waits (NEEDS JAKE 4).
+**Nov 27, 13:15:** free quota reset. Video Phase 2 done: `videos/draft-v4.mp4` (2:24), fix step reaches "Safe to post", online iOS Simulator take (347 m). About 6 cloud calls used.
+**Nov 27, 14:00:** a fresh judge reviewed draft-v4 (Tech 4 · Design 3 · Impact 4 · Idea 4). The main problems were clue boxes beside the clues, cropped headings, a blurry offline clip, tiny iOS text, and two captions claiming things not shown. Fixed in the app (live): the clue boxes now cover the area Tell hides. Accessibility check (axe) clean on all 18 screens, light and dark. Draft-v5 is being recorded with the rest. No new photos in `~/tell/photos/` yet, and no "billing on" yet, so the Maps test waits (NEEDS JAKE 4).
 
 | Area | Done | Next |
 |---|---|---|
