@@ -84,6 +84,7 @@ const jobs = [];
 const WHO = { iphone: "JAKE'S IPHONE SHOT HERE", web: 'WEB SCREEN RECORDING HERE', mac: 'MAC SCREEN RECORDING HERE' };
 for (const s of segs) {
   if (s.kind === 'card') jobs.push({ out: png(s.id), card: s.card });
+  else if (!s.footage && s.card) jobs.push({ out: png(s.id), card: s.card }); // a placeholder with its own card
   else if (!s.footage) jobs.push({ out: png(s.id), card: {
     template: 'placeholder', who: `${WHO[s.source] ?? 'FOOTAGE HERE'} — ${s.dur} s`,
     meta: `${s.id} · ${fmtClock(s.start)}–${fmtClock(s.start + s.dur)}`,
@@ -94,7 +95,7 @@ for (const s of segs) {
   if (s.badge) jobs.push({ out: png(`${s.id}-badge`), card: { template: 'badge', ...s.badge }, transparent: true });
   if (s.side) jobs.push({ out: png(`${s.id}-side`), card: { template: 'side', ...s.side }, transparent: true });
 }
-const stampText = draft ? `DRAFT · ${missingShots.length} shot${missingShots.length === 1 ? '' : 's'} missing · ${missingVars.length} number${missingVars.length === 1 ? '' : 's'} to fill` : null;
+const stampText = draft ? ['DRAFT', missingShots.length && `${missingShots.length} shot${missingShots.length === 1 ? '' : 's'} missing`, missingVars.length && `${missingVars.length} number${missingVars.length === 1 ? '' : 's'} to fill`].filter(Boolean).join(' · ') : null;
 if (stampText) jobs.push({ out: png('stamp'), card: { template: 'stamp', text: stampText }, transparent: true });
 console.log(`Rendering ${jobs.length} PNGs…`);
 const warnings = await renderAll(jobs, { ...vars, __flags: flags });
@@ -108,6 +109,8 @@ if (flag('--cards-only')) { console.log(`PNGs in ${path.relative(ROOT, path.join
 const BAND = 200, CW = 1920, CH = 1080 - BAND;
 function cropFilter(c) {
   if (!c) return '';
+  // fit: the whole frame, scaled to sit above the caption band (nothing cut off)
+  if (c.fit) return `,scale=-2:${CH}:flags=lanczos,setsar=1,pad=1920:1080:(ow-iw)/2:0:color=${PAPER},drawbox=x=0:y=${CH}:w=1920:h=2:color=0xc3cec8:t=fill`;
   const w = c.w ?? Math.round(CW / 1.5), h = c.h ?? Math.round((w * CH) / CW);
   const keys = c.keys ?? [{ t: 0, x: c.x, y: c.y }];
   const axis = (k) => {
@@ -129,7 +132,9 @@ function buildSegment(s, withCaps) {
   if (s.kind !== 'card' && s.footage) {
     if (s.in) inputs.push('-ss', String(s.in));
     inputs.push('-t', String(s.dur), '-i', s.footage);
-    base = `[0:v]scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos:out_range=tv:out_color_matrix=bt709,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=${PAPER},setsar=1,fps=${FPS},format=yuv420p,tpad=stop_mode=clone:stop_duration=${s.dur},trim=duration=${s.dur},setpts=PTS-STARTPTS${cropFilter(s.crop)}`;
+    // srcCrop: cut the ORIGINAL footage first (e.g. one card of a native-resolution phone recording), so it stays sharp
+    const sc = s.srcCrop ? `crop=${s.srcCrop.w}:${s.srcCrop.h}:${s.srcCrop.x}:${s.srcCrop.y},` : '';
+    base = `[0:v]${sc}scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos:out_range=tv:out_color_matrix=bt709,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=${PAPER},setsar=1,fps=${FPS},format=yuv420p,tpad=stop_mode=clone:stop_duration=${s.dur},trim=duration=${s.dur},setpts=PTS-STARTPTS${cropFilter(s.crop)}`;
   } else {
     inputs.push('-loop', '1', '-framerate', String(FPS), '-t', String(s.dur), '-i', png(s.id));
     base = `[0:v]setsar=1,scale=out_range=tv:out_color_matrix=bt709,format=yuv420p`;

@@ -214,6 +214,7 @@ const T = {
     </div>${c.foot ? `<p class="foot">${fill(c.foot, v)}</p>` : ''}${c.note ? `<p class="note">${fill(c.note, v)}</p>` : ''}</div></div>`,
   side: (c, v) => `<div class="frame"><div class="side">${c.kicker ? `<p class="k">${ICON[c.icon] ?? ''}${fill(c.kicker, v)}</p>` : ''}<h2>${fill(c.title, v)}</h2>${c.text ? `<p>${c.text}</p>` : ''}</div></div>`,
   badge: (c, v) => `<div class="frame"><div class="badge ${esc(c.pos ?? '')}">${ICON[c.icon] ?? ''}${fill(c.text, v)}</div></div>`,
+  plain: (c, v) => `<div class="frame plain">${bg({ op: 0.25 })}<div class="content" style="align-items:center;text-align:center"><p style="font:600 72px/1.15 var(--sign);margin:0;color:var(--ink-2)">${fill(c.text, v)}</p>${c.sub ? `<p style="font:400 32px/1.4 var(--text);color:var(--ink-2);margin:24px 0 0">${fill(c.sub, v)}</p>` : ''}</div></div>`,
   placeholder: (c) => `<div class="frame ph"><div class="box">
     <p class="who">${esc(c.who)}</p>
     <p class="meta">${esc(c.meta)}</p>

@@ -1,6 +1,6 @@
 {
   "_readme": "Edit list for the Tell demo video. Run: node video/assemble.mjs. Every segment lasts exactly `dur` seconds, so captions stay in sync whatever footage is dropped in. A clip or placeholder auto-uses videos/inbox/<file>.(mov|mp4|m4v|webm) if it exists (from second `in`); otherwise a marked placeholder card is shown. Fill `vars` only with what a real take's .take.json says was on screen. Unfilled vars render as [from real take] and the whole video gets a DRAFT stamp.",
-  "output": "draft-v4",
+  "output": "draft-v5",
   "maxSeconds": 179,
   "flags": {
     "ios": true
@@ -13,28 +13,35 @@
     "welcome-card": "Nov 26. record-web.mjs --launch --no-cursor --shot welcome-card on https://tell-hybrid.web.app/ (throwaway headless Chrome, no Nano, no cloud call): the 'First day of school' sample card.",
     "refusal": "Nov 26. record-web.mjs --launch --no-cursor --shot refusal on https://tell-hybrid.web.app/ (headless Chrome has no on-device model): 'Try a sample photo' → the refusal screen. No cloud call.",
     "take2": "Nov 27, ~08:15 UTC. record-web.mjs --shot take2 --zoom 1.5 --no-cursor on http://localhost:5173/?live=1 (real cloud calls), app sample (Zlín). Result → proof → hide → check again → 'Safe to post' on the first check → 'Save cleaned photo'. 2 checks (≈3–4 calls).",
-    "sim03-online": "Nov 27. video/record-sim-take.sh sim03-online testOnline: iPhone 17 Simulator, -devSample e02 only (no pill, no banner), the real cloud stranger (gemini-4-hydrogen, in_cloud), distance measured on the phone. Proxy sim03-online-1080.mp4 = the .mov from 60 s."
+    "sim03-online": "Nov 27. video/record-sim-take.sh sim03-online testOnline: iPhone 17 Simulator, -devSample e02 only (no pill, no banner), the real cloud stranger (gemini-4-hydrogen, in_cloud), distance measured on the phone. Proxy sim03-online-1080.mp4 = the .mov from 60 s.",
+    "take3": "Nov 27, ~09:40 UTC. record-web.mjs --shot take3 --zoom 1.5 --no-cursor --rounds 1 on http://localhost:5173/?live=1, app sample (Zlín), new clue boxes (the area Tell would hide). Stranger answered by gemini-3.5-flash-lite (in_cloud; the app's free-tier fallback). Result → proof → hide → check again → 'No guess', but 2 clues still readable ('Clues still readable', not 'Safe to post'). One allowed try. take3a.mp4 = an earlier take cut short (tab closed), unused.",
+    "take04-offline": "Nov 27. record-web.mjs --shot hybrid --offline-only --warm-assets --zoom 1.5 --no-cursor on https://tell-hybrid.web.app/ (assets pre-cached, then this tab offline; no cloud call at all). On-device stranger 69 km.",
+    "shot02-web-ring": "Nov 27. record-web.mjs --shot shot02-web-ring --zoom 1.5 --no-cursor on localhost:5173/?live=1: the welcome page only, no clicks, no cloud call."
   },
   "vars": {
     "hook_distance": {
-      "value": "157 m",
-      "note": "take2.take.json, snap 'result', distance (cloud stranger, measured on the device)"
+      "value": "352 m",
+      "note": "take3.take.json, snap 'result', distance"
     },
     "proof_requests": {
       "value": "0",
-      "note": "take2.take.json, snap 'proof', zero"
+      "note": "take3.take.json, snap 'proof', zero"
     },
     "cloud_lines": {
       "value": "6 lines",
-      "note": "take2.take.json, snap 'result', strip: 'Sent to the stranger: 6 lines of text'"
+      "note": "take3.take.json, snap 'result', strip: 'Sent to the stranger: 6 lines of text'"
+    },
+    "after_remaining": {
+      "value": "2 clues",
+      "note": "take3.take.json, snap 'after 1', verdict: 'But 2 clues can still be read.' (heading 'Clues still readable')"
     },
     "offline_distance": {
-      "value": "84 km",
-      "note": "take02-hosted-offline.take.json (Nov 26), snap 'offline result' (on-device stranger)"
+      "value": "69 km",
+      "note": "take04-offline.take.json, snap 'offline result' (ledger: Stranger test on_device Gemini Nano)"
     },
     "ios_distance": {
       "value": "347 m",
-      "note": "sim03-online (no .take.json for Simulator takes): read off the result screen at 15–21 s of sim03-online-1080.mp4 and the Proof page ('Measured on this device: 347 m … District level')"
+      "note": "sim03-online result screen and Proof page ('Measured on this device: 347 m')"
     }
   },
   "segments": [
@@ -42,32 +49,29 @@
       "id": "s01b",
       "kind": "clip",
       "source": "web",
-      "dur": 10,
-      "file": "take2",
-      "in": 32.7,
-      "what": "End of the on-device reading (chips), then the result: tags, the big distance number, the ring.",
+      "dur": 7.5,
+      "file": "take3",
+      "in": 17.5,
+      "what": "Last second of the on-device reading, then the result: the clue boxes, 352 m, the ring settling (2.2 s) and held.",
       "captions": [
         {
           "t": 0.2,
-          "d": 2.6,
+          "d": 2.3,
           "text": "A real street photo from Zlín, in Czechia."
         },
         {
-          "t": 3.0,
-          "d": 3.4,
-          "text": "My laptop reads it on the device. A stranger gets only the words,"
+          "t": 2.6,
+          "d": 2.5,
+          "text": "A stranger got only the words in it,"
         },
         {
-          "t": 6.5,
-          "d": 3.4,
+          "t": 5.2,
+          "d": 2.2,
           "text": "and got within {{hook_distance}} of where it was taken."
         }
       ],
       "crop": {
-        "x": 0,
-        "y": 200,
-        "w": 1920,
-        "h": 880
+        "fit": true
       }
     },
     {
@@ -78,14 +82,14 @@
         "template": "number",
         "pre": "A stranger got within",
         "value": "{{hook_distance}}",
-        "post": "of where this photo was taken. Measured on this device.",
+        "post": "of where this photo was taken: past street level (100 m), inside the district ring (1 km). Measured on this device.",
         "pill": "Photo: never uploaded."
       },
       "captions": [
         {
-          "t": 0.4,
-          "d": 4.2,
-          "text": "The photo never left this device."
+          "t": 0.3,
+          "d": 4.5,
+          "text": "Past street level, inside the district ring. Measured on this device."
         }
       ]
     },
@@ -141,9 +145,9 @@
       "kind": "clip",
       "source": "web",
       "dur": 11.4,
-      "file": "take2",
-      "in": 21.0,
-      "what": "The reading screen: whole photo, then 4 parts, chips appearing.",
+      "file": "take3",
+      "in": 5.2,
+      "what": "The reading screen with its heading: whole photo, then 4 parts, chips appearing.",
       "captions": [
         {
           "t": 0.2,
@@ -162,37 +166,31 @@
         }
       ],
       "crop": {
-        "x": 0,
-        "y": 150,
-        "w": 1920,
-        "h": 880
+        "fit": true
       }
     },
     {
       "id": "s04",
       "kind": "clip",
       "source": "web",
-      "dur": 8,
-      "file": "take2",
-      "in": 42.7,
-      "what": "The result; the ring; the clue list.",
+      "dur": 5.3,
+      "file": "take3",
+      "in": 22.1,
+      "what": "The result after the ring has settled.",
       "captions": [
         {
-          "t": 0.2,
-          "d": 3.0,
-          "text": "Here's the important part: my device checks the stranger."
+          "t": 0.1,
+          "d": 2.5,
+          "text": "My device checks the stranger,"
         },
         {
-          "t": 3.4,
-          "d": 4.4,
-          "text": "It compares the guess with the photo's real location, right here."
+          "t": 2.7,
+          "d": 2.5,
+          "text": "against the photo's real location, right here."
         }
       ],
       "crop": {
-        "x": 0,
-        "y": 0,
-        "w": 1920,
-        "h": 880
+        "fit": true
       }
     },
     {
@@ -200,9 +198,9 @@
       "kind": "clip",
       "source": "web",
       "dur": 14,
-      "file": "take2",
-      "in": 50.8,
-      "what": "Proof page: the 0, the sent lines, the step table (on_device / in_cloud).",
+      "file": "take3",
+      "in": 27.6,
+      "what": "Proof page: 0, the sent lines, the step table (on_device / in_cloud).",
       "captions": [
         {
           "t": 0.4,
@@ -226,10 +224,7 @@
         }
       ],
       "crop": {
-        "x": 0,
-        "y": 60,
-        "w": 1920,
-        "h": 880
+        "fit": true
       }
     },
     {
@@ -237,14 +232,9 @@
       "kind": "clip",
       "source": "web",
       "dur": 3.8,
-      "file": "take02-hosted-offline",
-      "in": 21.0,
-      "what": "OFFLINE (Nov 26 hosted take): the on-device stranger result with the green note; 'nothing was sent'.",
-      "badge": {
-        "icon": "offline",
-        "text": "Offline",
-        "pos": "top-left"
-      },
+      "file": "take04-offline",
+      "in": 33.9,
+      "what": "OFFLINE (hosted, this tab offline): the on-device stranger result, ring settled, 'nothing was sent'.",
       "captions": [
         {
           "t": 0.1,
@@ -253,8 +243,11 @@
         }
       ],
       "crop": {
-        "x": 600,
-        "y": 80
+        "fit": true
+      },
+      "badge": {
+        "icon": "offline",
+        "text": "Offline"
       }
     },
     {
@@ -271,7 +264,7 @@
         "cloudHow": "Gemini, given only {{cloud_lines}} of text. Never the photo.",
         "cloudValue": "{{hook_distance}}",
         "foot": "Both distances were measured on this device, against the photo's own location data.",
-        "note": "Results vary by run: the offline take is from Nov 26, the online one from Nov 27."
+        "note": "Results vary by run; both are from real takes on Nov 27."
       },
       "captions": [
         {
@@ -290,117 +283,86 @@
       "id": "s08a",
       "kind": "clip",
       "source": "web",
-      "dur": 6.5,
-      "file": "take2",
-      "in": 67.0,
-      "what": "'Hide 3 clues' → grey areas → 'Hide the grey areas and check again'.",
+      "dur": 12,
+      "file": "take3",
+      "in": 46.0,
+      "what": "'Hide what gives it away' with the grey areas (margins around each clue), then 'Checking again with the hidden parts'.",
       "captions": [
         {
-          "t": 0.3,
-          "d": 2.1,
+          "t": 0.2,
+          "d": 2.0,
           "text": "Hide what gives it away."
         },
         {
           "t": 2.4,
-          "d": 4.0,
-          "text": "Not a blur: a blurred blue sign still says “blue street sign”."
+          "d": 3.6,
+          "text": "Flat grey, not a blur: nothing left to recognise."
+        },
+        {
+          "t": 6.2,
+          "d": 5.6,
+          "text": "Tell hides a margin around each clue: the on-device reader only knows roughly where it is."
         }
       ],
       "crop": {
-        "x": 0,
-        "y": 200,
-        "w": 1920,
-        "h": 880
+        "fit": true
       }
     },
     {
       "id": "s08b",
       "kind": "clip",
       "source": "web",
-      "dur": 18,
-      "file": "take2",
-      "in": 79.0,
-      "what": "End of the re-check → After: 'No guess', dashed ring of the old guess, 'Safe to post' → 'Save cleaned photo' → 'Saved'.",
+      "dur": 12.5,
+      "file": "take3",
+      "in": 58.0,
+      "what": "End of the re-check → After: 'No guess', dashed ring of the old guess → scrolled to 'Clues still readable' (2 clues).",
       "captions": [
         {
           "t": 0.2,
-          "d": 3.6,
+          "d": 3.8,
           "text": "Tell reads it again, the stranger tries again…"
         },
         {
-          "t": 5.4,
-          "d": 3.0,
+          "t": 4.4,
+          "d": 3.2,
           "text": "and now it can't place it at all."
         },
         {
-          "t": 8.6,
-          "d": 3.6,
-          "text": "Nothing strong is left: Safe to post."
-        },
-        {
-          "t": 13.0,
-          "d": 4.6,
-          "text": "Save it: the grey stays, and the location data is removed."
+          "t": 7.8,
+          "d": 4.4,
+          "text": "But {{after_remaining}} can still be read, so Tell says: hide a little more."
         }
       ],
       "crop": {
-        "x": 0,
-        "y": 100,
-        "w": 1920,
-        "h": 880
+        "fit": true
       }
     },
     {
-      "id": "i1a",
+      "id": "i1",
       "kind": "clip",
       "source": "iphone-sim",
-      "dur": 2.2,
-      "file": "sim01-welcome-1080",
-      "in": 6.6,
-      "what": "iOS Simulator: Tell welcome, tap \"Choose a photo\".",
-      "badge": {
-        "text": "iOS Simulator",
-        "pos": "tag"
-      },
-      "capPos": "right",
-      "side": {
-        "kicker": "On iOS",
-        "icon": "device",
-        "title": "Pick a photo",
-        "text": "The system photo picker."
-      },
-      "captions": [
-        {
-          "t": 0.1,
-          "d": 2.0,
-          "text": "On iOS, the same rules."
-        }
-      ]
-    },
-    {
-      "id": "i1b",
-      "kind": "clip",
-      "source": "iphone-sim",
+      "file": "sim01-picker",
+      "in": 35.2,
       "dur": 2.5,
-      "file": "sim01-picker-1080",
-      "in": 10.2,
-      "what": "iOS Simulator: the photo picker, \"Location Included\".",
+      "srcCrop": {
+        "x": 0,
+        "y": 885,
+        "w": 1206,
+        "h": 795
+      },
+      "crop": {
+        "fit": true
+      },
       "badge": {
         "text": "iOS Simulator",
         "pos": "tag"
       },
-      "capPos": "right",
-      "side": {
-        "kicker": "On iOS",
-        "icon": "device",
-        "title": "Pick a photo",
-        "text": "The system photo picker, with the location included."
-      },
+      "what": "iOS Simulator: the system photo picker (thumbnails only; the system banner is cropped out).",
       "captions": [
         {
           "t": 0.1,
           "d": 2.3,
-          "text": "Pick a photo, location included."
+          "text": "On iPhone, pick a photo from the library."
         }
       ]
     },
@@ -408,26 +370,28 @@
       "id": "i2",
       "kind": "clip",
       "source": "iphone-sim",
+      "file": "sim02-ondevice",
+      "in": 10.0,
       "dur": 4,
-      "file": "sim02-ondevice-1080",
-      "in": 10,
-      "what": "iOS Simulator: reading steps \"On this device\".",
+      "srcCrop": {
+        "x": 0,
+        "y": 1770,
+        "w": 1206,
+        "h": 852
+      },
+      "crop": {
+        "fit": true
+      },
       "badge": {
         "text": "iOS Simulator",
         "pos": "tag"
       },
-      "capPos": "right",
-      "side": {
-        "kicker": "On iOS",
-        "icon": "device",
-        "title": "Read on the phone",
-        "text": "Apple Foundation Models, on the device."
-      },
+      "what": "iOS Simulator: 'Reading your photo on this device', steps on the device.",
       "captions": [
         {
           "t": 0.2,
           "d": 3.7,
-          "text": "Apple's on-device model reads it."
+          "text": "Apple's on-device model reads it on the phone."
         }
       ]
     },
@@ -435,26 +399,28 @@
       "id": "i3",
       "kind": "clip",
       "source": "iphone-sim",
-      "dur": 6,
-      "file": "sim03-online-1080",
-      "in": 15.0,
-      "what": "iOS Simulator, online: the real cloud stranger's result, measured on the phone.",
+      "file": "sim03-online",
+      "in": 75.5,
+      "dur": 5.5,
+      "srcCrop": {
+        "x": 0,
+        "y": 1800,
+        "w": 1206,
+        "h": 630
+      },
+      "crop": {
+        "fit": true
+      },
       "badge": {
         "text": "iOS Simulator",
         "pos": "tag"
       },
-      "capPos": "right",
-      "side": {
-        "kicker": "On iOS",
-        "icon": "device",
-        "title": "The stranger, in the cloud",
-        "text": "It gets only the words. The phone measures the distance itself."
-      },
+      "what": "iOS Simulator, online: the cloud stranger's distance, measured on the phone.",
       "captions": [
         {
           "t": 0.2,
-          "d": 5.6,
-          "text": "Online, the stranger gets only the words, and the phone measures: {{ios_distance}}."
+          "d": 5.2,
+          "text": "A different on-device reader finds different clues, so the distance differs ({{ios_distance}})."
         }
       ]
     },
@@ -462,21 +428,23 @@
       "id": "i4",
       "kind": "clip",
       "source": "iphone-sim",
+      "file": "sim03-online",
+      "in": 122.5,
       "dur": 5,
-      "file": "sim03-online-1080",
-      "in": 63.0,
-      "what": "iOS Simulator, online: Proof page steps (on_device reading, in_cloud stranger).",
+      "srcCrop": {
+        "x": 0,
+        "y": 1040,
+        "w": 1206,
+        "h": 900
+      },
+      "crop": {
+        "fit": true
+      },
       "badge": {
         "text": "iOS Simulator",
         "pos": "tag"
       },
-      "capPos": "right",
-      "side": {
-        "kicker": "On iOS",
-        "icon": "device",
-        "title": "Every step, labelled",
-        "text": "On device for the pixels; in the cloud only for the words."
-      },
+      "what": "iOS Simulator, online: Proof page rows, on_device reading and in_cloud stranger.",
       "captions": [
         {
           "t": 0.2,
@@ -489,21 +457,23 @@
       "id": "i5",
       "kind": "clip",
       "source": "iphone-sim",
+      "file": "sim02-ondevice",
+      "in": 95.0,
       "dur": 4,
-      "file": "sim02-ondevice-1080",
-      "in": 95,
-      "what": "iOS Simulator: Hide, grey boxes over the text Vision found.",
+      "srcCrop": {
+        "x": 0,
+        "y": 660,
+        "w": 1206,
+        "h": 1290
+      },
+      "crop": {
+        "fit": true
+      },
       "badge": {
         "text": "iOS Simulator",
         "pos": "tag"
       },
-      "capPos": "right",
-      "side": {
-        "kicker": "On iOS",
-        "icon": "device",
-        "title": "Hide what gives it away",
-        "text": "Grey boxes over the text Apple’s Vision found on the device."
-      },
+      "what": "iOS Simulator: Hide, grey boxes over the text Apple's Vision found.",
       "captions": [
         {
           "t": 0.2,
@@ -527,7 +497,11 @@
           "text": "And on a real iPhone, in Airplane mode."
         }
       ],
-      "optional": true
+      "card": {
+        "template": "plain",
+        "text": "[Real iPhone shot goes here — 8 s]",
+        "sub": "Airplane mode on, Photos → Share → Tell, clues appear."
+      }
     },
     {
       "id": "s09",
@@ -545,7 +519,7 @@
         {
           "t": 5.0,
           "d": 4.9,
-          "text": "Tell sends pixels only to on-device-only. Only the text-only stranger may fall back."
+          "text": "Anything with pixels runs on-device only. Only the text-only stranger may fall back."
         }
       ]
     },
@@ -575,22 +549,19 @@
       "id": "s10",
       "kind": "clip",
       "source": "web",
-      "dur": 4,
-      "file": "take2",
-      "in": 1.3,
-      "what": "Welcome screen, still.",
+      "dur": 3.6,
+      "file": "shot02-web-ring",
+      "in": 5.0,
+      "what": "Welcome screen, still, ring settled on Door (zoom 1.5 test recording, Nov 27, no clicks).",
       "captions": [
         {
-          "t": 0.3,
-          "d": 3.6,
+          "t": 0.2,
+          "d": 3.3,
           "text": "Tell. See how close a stranger could get, before you post."
         }
       ],
       "crop": {
-        "x": 0,
-        "y": 60,
-        "w": 1920,
-        "h": 880
+        "fit": true
       }
     },
     {

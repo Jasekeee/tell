@@ -75,9 +75,22 @@ const FLOWS = {
       await fixLoop(p, m, snap, Number(opt('--rounds', '3')));
     },
   },
+  take3: {
+    what: 'online web story at zoom, no page-scrolling hovers: welcome → reading → result (held until the ring settles) → proof → hide → check again (≤ --rounds) → Safe to post → save',
+    pre: async () => {},
+    act: async (p, m, snap) => {
+      await home(p); m('welcome'); await parkMouse(p); await sleep(3000);
+      await choosePhoto(p, m); await waitResult(p, m); await snap('result'); await sleep(7000); // ring: 2.2 s, then hold
+      await proof(p, m, snap);
+      await clickText(p, 'button', /^Back$/); m('back'); await p.waitForSelector('.verdict');
+      await p.evaluate(() => scrollTo(0, 0)); await sleep(2000);
+      await fixLoop(p, m, snap, Number(opt('--rounds', '1')));
+    },
+  },
   hybrid: {
     what: 'offline (reading + on-device stranger, nothing sent) → back online (cloud stranger)',
-    pre: async (p) => { await home(p); await choosePhoto(p, () => {}); await waitResult(p, () => {}); },
+    // --warm-assets: no warm-up check (no cloud call); fetch the page's scripts + the chunks they name into the HTTP cache instead
+    pre: async (p) => { await home(p); if (flag('--warm-assets')) { console.log(`  warmed ${await warmAssets(p)} files`); return; } await choosePhoto(p, () => {}); await waitResult(p, () => {}); },
     act: async (p, m, snap) => { await hybrid(p, m, snap, flag('--offline-only')); },
   },
   'welcome-card': {
@@ -128,6 +141,20 @@ async function hybrid(p, m, snap, offlineOnly = false) {
   await choosePhoto(p, m); await waitResult(p, m); await snap('online result'); await sleep(6000);
 }
 
+async function warmAssets(p) {
+  return p.evaluate(async () => {
+    const urls = new Set([...document.querySelectorAll('script[src],link[href]')].map((e) => e.src || e.href).filter(Boolean));
+    for (let pass = 0; pass < 3; pass++) {
+      for (const u of [...urls]) {
+        if (!/\.js(\?|$)/.test(u)) continue;
+        try { const t = await (await fetch(u)).text(); for (const x of t.matchAll(/["'(\/]((?:\.?\/)?assets\/[\w.-]+\.(?:js|css|wasm|json|jpg|png|webp|woff2))/g)) urls.add(new URL('/' + x[1].replace(/^\.?\//, ''), location.href).href); } catch {}
+      }
+    }
+    for (const s of ['/samples/zlin-street-sign.jpg', '/samples/front-door.jpg']) urls.add(new URL(s, location.href).href);
+    await Promise.all([...urls].map((u) => fetch(u).catch(() => {})));
+    return urls.size;
+  });
+}
 async function home(p) {
   await p.goto(URL, { waitUntil: 'networkidle' });
   await p.evaluate(() => document.fonts.ready);
@@ -203,9 +230,10 @@ async function fixLoop(p, m, snap, rounds) {
     await p.waitForSelector('text=After hiding', { timeout: 300_000 });
     await p.waitForSelector('.verdict', { timeout: 300_000 }); m(`after ${i}`); await sleep(3500);
     const safe = await p.getByRole('heading', { name: 'Safe to post' }).count();
-    const h3 = p.locator('.sheet h3').first();
-    await smoothScroll(p, '.sheet h3'); await sleep(500);
-    await snap(`after ${i}: ${safe ? 'SAFE' : (await h3.textContent().catch(() => '?'))}`); await sleep(2500);
+    const verdictHead = (await p.getByRole('heading', { name: /^(Safe to post|Clues still readable|Still close|Check again online)$/ }).first().textContent().catch(() => null)) ?? '?';
+    if (verdictHead !== '?') await smoothScroll(p, `text=${verdictHead}`);
+    await sleep(500);
+    await snap(`after ${i}: ${safe ? 'SAFE' : verdictHead}`); await sleep(2500);
     if (safe) {
       const save = p.getByRole('button', { name: /Save cleaned photo/ });
       await moveTo(p, save); await sleep(800); await save.click(); m('saved'); await sleep(3500);
