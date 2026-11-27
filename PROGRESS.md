@@ -4,7 +4,9 @@ Deadline: **Nov 30, 2026, 2:00 PM PT** (Dec 1, 03:00 UTC+5). Internal: code-comp
 Nov 29 video and polish, Nov 30 buffer.
 Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`.
 
-## STATUS (updated Nov 26, late evening, autonomous mode)
+## STATUS (updated Nov 27, 13:15 UTC+5, autonomous mode)
+
+**Nov 27, 13:15:** free quota reset. Video Phase 2 is recording now (fix step to "Safe to post", online iOS Simulator take). No new photos in `~/tell/photos/` yet, and no "billing on" yet, so the Maps test waits (NEEDS JAKE 4).
 
 | Area | Done | Next |
 |---|---|---|
