@@ -129,12 +129,12 @@ Firebase AI Logic has two hybrid modes, and Tell uses each one only where its fa
   `PREFER_IN_CLOUD` appears outside `src/attack.ts`, or if `src/extract.ts` uses anything but `ONLY_ON_DEVICE`
   ([src/app/app.test.ts](src/app/app.test.ts), "hybrid inference boundaries").
 
-Measured live on the Zlín sample (Nov 26 on https://tell-hybrid.web.app; Nov 27 in the demo video's take). The cloud's answer varies from run to run:
+Measured live on the Zlín sample (Nov 26 on https://tell-hybrid.web.app; Nov 27 in the demo video's takes). The cloud's answer varies from run to run:
 
 | Stranger | Measured on the device |
 |---|---|
-| Cloud (online) | 246 m (Nov 26), 157 m (Nov 27) |
-| SDK fallback to Gemini Nano (offline) | 103 km, 11 km and 132 km in three runs |
+| Cloud (online) | 246 m (Nov 26); 157 m and 352 m (Nov 27) |
+| SDK fallback to Gemini Nano (offline) | 103 km, 11 km and 132 km (Nov 26); 69 km (Nov 27) |
 | SDK fallback to Gemini Nano (App Check refused the automated browser) | 74–80 km in two runs |
 
 Every fallback run was correctly labelled `on_device`. The on-device stranger knows far less about the world than the

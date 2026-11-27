@@ -54,7 +54,11 @@ nonisolated enum ClueReader {
     static var model: SystemLanguageModel { SystemLanguageModel.default }
 
     /// What the proof page shows as the model.
-    static var modelName: String { "Apple Foundation Models (on device, \(model.variant.displayName))" }
+    static var modelName: String {
+        // the variant name can be empty (it is in the Simulator): never show "(on device, )"
+        let variant = model.variant.displayName.trimmingCharacters(in: .whitespaces)
+        return variant.isEmpty ? "Apple Foundation Models (on device)" : "Apple Foundation Models (on device, \(variant))"
+    }
 
     static let declinedNote = "Apple’s model declined part of this photo, so Vision text recognition read it (also on this device)"
 
