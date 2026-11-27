@@ -439,7 +439,7 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
       </div>
       <div className="col">
         <div>
-          <h2 className="h2">{phase === 'before' ? 'Reading your photo on this device' : 'Checking again with the hidden parts'}</h2>
+          <h1 className="h2">{phase === 'before' ? 'Reading your photo on this device' : 'Checking again with the hidden parts'}</h1>
           <p className="lede" style={{ marginTop: 10 }}>
             {phase === 'before' ? 'Nothing is uploaded. Only the words found here go to the stranger test.' : 'The same reader looks at the photo as it will be posted.'}
           </p>
@@ -536,6 +536,7 @@ function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis
   const d = ringMeters(a.attack);
   return (
     <main className="main">
+      <h1 className="sr-only">Your result</h1>
       <div className="col">
         <PhotoView src={photo.url} alt={photo.sample?.alt ?? 'Your photo'} tags={tagGroups(shown)} />
         {photo.sample && <p className="credit">{photo.sample.credit}</p>}
@@ -547,7 +548,7 @@ function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis
             {shown.map((c, i) => (
               <li key={c.key} className={c.n == null ? 'low' : undefined}>
                 {c.n == null && shown[i - 1]?.n != null && <span className="lowhead" style={{ gridColumn: '1 / -1' }}>Also noticed, low risk on its own</span>}
-                {c.n != null ? <span className="tag n">{c.n}</span> : <span className="n low" aria-label="Low risk" />}
+                {c.n != null ? <span className="tag n">{c.n}</span> : <span className="n low" role="img" aria-label="Low risk" />}
                 <div>
                   <div className="read">{c.text}</div>
                   <div className="why">
@@ -628,7 +629,7 @@ function Fix({ photo, shown, hidden, setHidden, onCheck, canCheck, onSave }: {
       </div>
       <div className="col">
         <div>
-          <h2 className="h2">Hide what gives it away</h2>
+          <h1 className="h2">Hide what gives it away</h1>
           <p className="lede" style={{ marginTop: 10 }}>Then Tell reads the photo again and reruns the stranger test, so you see the real difference.</p>
         </div>
         <section className="sheet">
@@ -690,6 +691,7 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
   const [saved, setSaved] = useState(false);
   return (
     <main className="main">
+      <h1 className="sr-only">Your photo, checked again</h1>
       <div className="col">
         <PhotoView src={src} alt={(photo.sample?.alt ?? 'Your photo') + ', with parts hidden'} hidden={src === photo.url ? hidden : undefined} />
         <section>
@@ -942,7 +944,7 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
 }) {
   if (kind === 'nomodel')
     return (
-      <section className="state" aria-labelledby="st-h">
+      <main className="state" aria-labelledby="st-h">
         <span className="icon stop"><I.Stop /></span>
         <h1 className="h2" id="st-h">This browser can’t read photos on the device</h1>
         <p className="lede">Tell only reads photos on your device, so we stopped. We won’t upload your photo.</p>
@@ -954,11 +956,11 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
         <div className="actions"><button className="btn primary" onClick={onRetry}>Try again</button><button className="btn ghost" onClick={onHome}>Back to start</button></div>
         {msg && <p className="caption">Details: {msg}</p>}
         <RealRun />
-      </section>
+      </main>
     );
   if (kind === 'download')
     return (
-      <section className="state" aria-labelledby="st-h">
+      <main className="state" aria-labelledby="st-h">
         <span className="icon dl"><I.Download /></span>
         <h1 className="h2" id="st-h">{progress == null ? 'Get the photo reader first' : 'Getting the photo reader ready'}</h1>
         <p className="lede">A one-time download of Gemini Nano into Chrome, so photos can be read on this device. Your photo waits here and isn’t uploaded.</p>
@@ -971,11 +973,11 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
           <div className="actions"><button className="btn primary" onClick={onDownload}><I.Download />Download the reader</button><button className="btn ghost" onClick={onHome}>Not now</button></div>
         )}
         {reader === 'downloading' && progress == null && <p className="caption">Chrome is already downloading it. Press the button to follow along.</p>}
-      </section>
+      </main>
     );
   if (kind === 'limit')
     return (
-      <section className="state" aria-labelledby="st-h">
+      <main className="state" aria-labelledby="st-h">
         <span className="icon limit"><I.Hourglass /></span>
         <h1 className="h2" id="st-h">Daily limit reached</h1>
         <p className="lede">Today’s free stranger tests are used up. Try again tomorrow.{hasClues ? ' The clues were already found on your device, so you can hide them now.' : ''}</p>
@@ -984,11 +986,11 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
           {hasClues && <button className="btn primary" onClick={onHideFound}><I.Hide />Hide the clues we found</button>}
           <button className="btn ghost" onClick={onHome}>Back to start</button>
         </div>
-      </section>
+      </main>
     );
   if (kind === 'offline')
     return (
-      <section className="state" aria-labelledby="st-h">
+      <main className="state" aria-labelledby="st-h">
         <span className="icon off"><I.Offline /></span>
         <h1 className="h2" id="st-h">You’re offline</h1>
         <p className="lede">Reading works on this device, but the stranger test needs a connection.</p>
@@ -997,11 +999,11 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
           <button className="btn primary" onClick={onRetry}>Try again</button>
           {hasClues && <button className="btn ghost" onClick={onHideFound}>Hide the clues we found</button>}
         </div>
-      </section>
+      </main>
     );
   if (kind === 'verify')
     return (
-      <section className="state" aria-labelledby="st-h">
+      <main className="state" aria-labelledby="st-h">
         <span className="icon off"><I.Cloud /></span>
         <h1 className="h2" id="st-h">The stranger test couldn’t start</h1>
         <p className="lede">
@@ -1012,14 +1014,14 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
           {hasClues && <button className="btn ghost" onClick={onHideFound}>Hide the clues we found</button>}
         </div>
         {msg && <p className="caption">Details: {msg}</p>}
-      </section>
+      </main>
     );
   return (
-    <section className="state" aria-labelledby="st-h">
+    <main className="state" aria-labelledby="st-h">
       <span className="icon stop"><I.Stop /></span>
       <h1 className="h2" id="st-h">That didn’t work</h1>
       <p className="lede">{msg ?? 'Something went wrong.'} Nothing was uploaded.</p>
       <div className="actions"><button className="btn primary" onClick={onRetry}>Try again</button><button className="btn ghost" onClick={onHome}>Back to start</button></div>
-    </section>
+    </main>
   );
 }

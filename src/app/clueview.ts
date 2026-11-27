@@ -89,7 +89,9 @@ export function tagGroups(shown: ShownClue[]): TagGroup[] {
   const groups: TagGroup[] = [];
   for (const c of shown) {
     if (c.n == null) continue;
-    const box = cellsBox(c.cells);
+    // draw the area Tell would hide (the cells plus a margin): Nano's grid cell is only roughly where the thing is,
+    // so the bare cell often sat beside the sign. What is boxed here is exactly what "Hide" pre-fills.
+    const box = cellsBox(c.hideCells.length ? c.hideCells : c.cells);
     if (!box) continue;
     const same = groups.find((g) => g.box.x === box.x && g.box.y === box.y && g.box.w === box.w && g.box.h === box.h);
     if (same) same.nums.push(c.n);
