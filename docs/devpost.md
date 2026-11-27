@@ -73,7 +73,7 @@ That split is exactly what hybrid inference is for.
    answer, Firebase AI Logic's hybrid mode runs the same text-only test on Gemini Nano, and Tell says so on screen.
 3. **Your device checks the stranger.** Tell compares the guess with the photo's own GPS, on the device, and shows one
    measured number: *"The stranger's best guess landed … from where this photo was taken."* On the public Zlín street
-   photo, the live site measured 246 m on Nov 26. The cloud never learns how right it was.
+   photo, the live site measured 246 m on Nov 26, and 157 m in the demo video's run on Nov 27. The cloud never learns how right it was.
 4. **Fix it.** Tap the clues to hide them (a flat grey fill, not a blur). Tell reads the photo again, runs the stranger
    again, and shows the real difference. "Safe to post" needs all of these: no strong clue left on the device's re-check,
    (with GPS) a guess at least 5 km away, a cloud stranger rather than the weaker on-device fallback, a complete read
@@ -137,7 +137,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
     the distance, and incomplete reads are never "safe".
   - **Tested so far:** 49 unit tests and 9 UI walkthroughs. In the iPhone 17 Simulator (iOS 27.2), with the real Apple
     model and one real cloud call, the stranger claimed street level within 50 m on the Zlín sample, and the phone
-    measured 478 m. Not yet run on a physical iPhone.
+    measured 478 m (347 m in a second run on Nov 27). Not yet run on a physical iPhone.
 - **An evaluation harness, built before any UI.** The dataset is 29 public Wikimedia Commons photos from 23 countries
   with known camera positions. The reported run covered 22 photos from 20 countries. A dedicated Chrome with Nano is
   driven over the DevTools protocol, and each run saves after every step and resumes.
@@ -150,7 +150,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 - **Using hybrid routing where it's safe.** Our first build had no hybrid fallback at all, so a dropped connection or an
   App Check refusal simply ended the stranger test. The fix was to turn the fallback around: the text-only stranger test
   now ends with `PREFER_IN_CLOUD`, so the SDK runs it on Gemini Nano when the cloud can't answer. Then we had to be honest
-  about what that means. Measured live on the Zlín sample on Nov 26, the cloud stranger landed 246 m away. The on-device
+  about what that means. Measured live on the Zlín sample on Nov 26, the cloud stranger landed 246 m away (157 m in a Nov 27 run). The on-device
   fallback landed 103 km, 11 km and 132 km away in three offline runs, and 74–80 km in two runs where App Check refused the
   automated browser. Every one was correctly labelled `on_device`. So the fallback result gets a clear notice, no green
   "far away" look, and never a "Safe to post".

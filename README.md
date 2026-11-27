@@ -129,11 +129,11 @@ Firebase AI Logic has two hybrid modes, and Tell uses each one only where its fa
   `PREFER_IN_CLOUD` appears outside `src/attack.ts`, or if `src/extract.ts` uses anything but `ONLY_ON_DEVICE`
   ([src/app/app.test.ts](src/app/app.test.ts), "hybrid inference boundaries").
 
-Measured live on Nov 26, 2026, on the Zlín sample at https://tell-hybrid.web.app:
+Measured live on the Zlín sample (Nov 26 on https://tell-hybrid.web.app; Nov 27 in the demo video's take). The cloud's answer varies from run to run:
 
 | Stranger | Measured on the device |
 |---|---|
-| Cloud (online) | 246 m |
+| Cloud (online) | 246 m (Nov 26), 157 m (Nov 27) |
 | SDK fallback to Gemini Nano (offline) | 103 km, 11 km and 132 km in three runs |
 | SDK fallback to Gemini Nano (App Check refused the automated browser) | 74–80 km in two runs |
 
@@ -263,7 +263,7 @@ A native SwiftUI app for iOS 27 in [ios/](ios/), with the same loop and the same
 
 **Verified:** 49 unit tests and 9 UI walkthroughs pass. In the iPhone 17 Simulator on iOS 27.2, with the real Apple model
 and one real cloud call, the whole loop ran on the Zlín sample: the stranger claimed street level within 50 m, and the
-phone measured 478 m.
+phone measured 478 m. A second online run on Nov 27 measured 347 m.
 **Not verified yet:** a physical iPhone. Setup steps: [docs/ios-setup.md](docs/ios-setup.md); API notes:
 [docs/ios-notes.md](docs/ios-notes.md).
 
