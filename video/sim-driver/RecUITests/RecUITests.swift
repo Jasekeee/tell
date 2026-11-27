@@ -47,6 +47,23 @@ final class RecUITests: XCTestCase {
         sleep(4); mark("end")
     }
 
+    /// Zlín sample ONLINE: the real cloud stranger (Firebase AI Logic), distance measured on the phone → proof page.
+    /// Uses 1–2 cloud calls. No dev pill: only -devSample (it just auto-picks the bundled sample).
+    func testOnline() {
+        let app = tell(["-devSample", "e02"])
+        _ = app.staticTexts["Reading your photo on this device"].waitForExistence(timeout: 30); mark("reading")
+        XCTAssert(app.staticTexts["What gives it away"].waitForExistence(timeout: 300)); mark("result")
+        sleep(5)
+        for _ in 0..<3 { scroll(app, 0.28); sleep(2) }
+        mark("result scrolled")
+        let proof = app.buttons["See what was sent"]
+        scrollTo(app, proof); sleep(1)
+        proof.tap(); mark("proof")
+        sleep(4)
+        for _ in 0..<7 { scroll(app, 0.3); sleep(2) }
+        mark("end")
+    }
+
     /// Zlín sample, no cloud at all: real Apple on-device reader + on-device stranger → result → proof → hide.
     func testOnDevice() {
         let app = tell(["-devSample", "e02", "-cloudOff", "YES"])

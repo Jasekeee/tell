@@ -63,6 +63,18 @@ const FLOWS = {
       await hybrid(p, m, snap);
     },
   },
+  take2: {
+    what: 'online web story at zoom: welcome → result → clues → proof → hide → check again → "Hide more" (≤3 rounds) until "Safe to post" → save',
+    pre: async () => {},
+    act: async (p, m, snap) => {
+      await home(p); m('welcome'); await parkMouse(p); await sleep(3500);
+      await choosePhoto(p, m); await waitResult(p, m); await snap('result'); await sleep(4000);
+      await smoothScroll(p, '.verdict .post'); await sleep(1500);
+      await hoverClues(p, m); await proof(p, m, snap);
+      await clickText(p, 'button', /^Back$/); m('back'); await p.waitForSelector('.verdict'); await sleep(1500);
+      await fixLoop(p, m, snap, Number(opt('--rounds', '3')));
+    },
+  },
   hybrid: {
     what: 'offline (reading + on-device stranger, nothing sent) → back online (cloud stranger)',
     pre: async (p) => { await home(p); await choosePhoto(p, () => {}); await waitResult(p, () => {}); },
@@ -180,6 +192,32 @@ async function fix(p, m, snap) {
   }
   await parkMouse(p); await sleep(1500);
 }
+// hide → check again → (not safe) "Hide more" (the app pre-fills a wider area) → check again …, at most `rounds` checks.
+// Never fakes anything: if "Safe to post" doesn't appear, the take ends on whatever the After screen said.
+async function fixLoop(p, m, snap, rounds) {
+  await clickText(p, 'button', /^Hide \d+ clues?$/);
+  await p.waitForSelector('text=Hide what gives it away'); m('fix screen'); await sleep(3000);
+  for (let i = 1; i <= rounds; i++) {
+    await spacing(m);
+    await clickText(p, 'button', /and check again/); m(`check again ${i}`); await parkMouse(p);
+    await p.waitForSelector('text=After hiding', { timeout: 300_000 });
+    await p.waitForSelector('.verdict', { timeout: 300_000 }); m(`after ${i}`); await sleep(3500);
+    const safe = await p.getByRole('heading', { name: 'Safe to post' }).count();
+    const h3 = p.locator('.sheet h3').first();
+    await smoothScroll(p, '.sheet h3'); await sleep(500);
+    await snap(`after ${i}: ${safe ? 'SAFE' : (await h3.textContent().catch(() => '?'))}`); await sleep(2500);
+    if (safe) {
+      const save = p.getByRole('button', { name: /Save cleaned photo/ });
+      await moveTo(p, save); await sleep(800); await save.click(); m('saved'); await sleep(3500);
+      await snap('saved'); return;
+    }
+    const more = p.getByRole('button', { name: /^Hide more$/ });
+    if (!(await more.count())) { m('no "Hide more" button: stopping'); return; }
+    if (i === rounds) { m(`not safe after ${rounds} checks: stopping`); return; }
+    await moveTo(p, more); await sleep(600); await more.click();
+    await p.waitForSelector('text=Hide what gives it away'); m(`hide more ${i}`); await parkMouse(p); await sleep(3500);
+  }
+}
 async function clickText(p, role, name) { const el = p.getByRole(role, { name }).first(); await moveTo(p, el); await sleep(350); await el.click(); }
 async function moveTo(p, loc) {
   await loc.scrollIntoViewIfNeeded();
@@ -294,6 +332,7 @@ try {
   if (LAUNCH) await browser.close().catch(() => {});
   process.exit(1);
 }
+page.on('download', (d) => { const f = path.join(ROOT, 'videos', 'build', `saved-${stamp}-${d.suggestedFilename()}`); d.saveAs(f).then(() => console.log(`  (download saved to ${path.relative(ROOT, f)})`)).catch(() => {}); });
 cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
   cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
   if (!recording) return;
