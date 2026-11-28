@@ -206,7 +206,7 @@ const T = {
   end: (c, v) => `<div class="frame end">${bg({ x: 1720, y: 200, step: 80, n: 5, op: 0.3 })}
     <div class="content"><svg class="mark" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" fill="var(--paper)" stroke="var(--overprint)" stroke-width="2.4"/><path d="M14 8.5 19 17.5H9Z" fill="var(--ink)"/></svg>
     <p class="word">Tell</p><p class="tag">See how close a stranger could get, before you post.</p></div>
-    <div class="stack">Firebase AI Logic<span>·</span>Gemini Nano${v.__flags?.ios ? '<span>·</span>Apple Foundation Models' : ''}<span>·</span>#BuildHybridAI</div></div>`,
+    <div class="stack">Firebase AI Logic<span>·</span>Gemini Nano<span>·</span>#BuildHybridAI</div></div>`,
   compare: (c, v) => `<div class="frame compare">${bg({ op: 0.28, x: 1780, y: 160 })}${brand()}
     <div class="content"><h1>${fill(c.title, v)}</h1><div class="rows">
       <div class="row dev">${ICON.device}<div><p class="who">${fill(c.devWho, v)}</p><p class="how">${fill(c.devHow, v)}</p></div><div class="d">${fill(c.devValue, v)}</div></div>

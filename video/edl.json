@@ -1,6 +1,6 @@
 {
   "_readme": "Edit list for the Tell demo video. Run: node video/assemble.mjs. Every segment lasts exactly `dur` seconds, so captions stay in sync whatever footage is dropped in. A clip or placeholder auto-uses videos/inbox/<file>.(mov|mp4|m4v|webm) if it exists (from second `in`); otherwise a marked placeholder card is shown. Fill `vars` only with what a real take's .take.json says was on screen. Unfilled vars render as [from real take] and the whole video gets a DRAFT stamp.",
-  "output": "draft-v6",
+  "output": "draft-v7",
   "maxSeconds": 179,
   "flags": {
     "ios": true
@@ -10,7 +10,7 @@
     "take02-hosted-offline": "Nov 26, ~16:50 UTC. record-web.mjs --shot hybrid --offline-only on https://tell-hybrid.web.app/ (one unrecorded online warm-up check, then this tab offline via CDP). App sample (Zlín).",
     "sim01-picker": "Nov 26, ~22:35 Almaty. video/record-sim-take.sh sim01-picker testPicker on the iPhone 17 Simulator (iOS 27.2), clean 9:41 status bar, -cloudOff YES (no pill, no banner). The picker opened (Location Included); the scripted tap landed while it was still loading, so nothing was picked: only the welcome → picker part is used. Proxy: sim01-picker-1080.mp4 = the .mov from 25 s. Second proxy sim01-welcome-1080.mp4 = the .mov from 18 s (welcome + tap).",
     "sim02-ondevice": "Nov 26, ~22:29 Almaty. video/record-sim-take.sh sim02-ondevice testOnDevice: -devSample e02 -cloudOff YES (no pill, no banner; no cloud request at all). Real Apple Foundation Models reading + the on-device stranger, Proof page, Hide. Proxy: sim02-ondevice-1080.mp4.",
-    "welcome-card": "Nov 26. record-web.mjs --launch --no-cursor --shot welcome-card on https://tell-hybrid.web.app/ (throwaway headless Chrome, no Nano, no cloud call): the 'First day of school' sample card.",
+    "welcome-card": "Nov 28. record-web.mjs --launch --no-cursor --zoom 2 --shot welcome-card on https://tell-hybrid.web.app/ (throwaway headless Chrome, no Nano, no cloud call). Sharper than the Nov 26 zoom-1 recording (welcome-card-z1.mp4).",
     "refusal": "Nov 26. record-web.mjs --launch --no-cursor --shot refusal on https://tell-hybrid.web.app/ (headless Chrome has no on-device model): 'Try a sample photo' → the refusal screen. No cloud call.",
     "take2": "Nov 27, ~08:15 UTC. record-web.mjs --shot take2 --zoom 1.5 --no-cursor on http://localhost:5173/?live=1 (real cloud calls), app sample (Zlín). Result → proof → hide → check again → 'Safe to post' on the first check → 'Save cleaned photo'. 2 checks (≈3–4 calls).",
     "sim03-online": "Nov 27. video/record-sim-take.sh sim03-online testOnline: iPhone 17 Simulator, -devSample e02 only (no pill, no banner), the real cloud stranger (gemini-4-hydrogen, in_cloud), distance measured on the phone. Proxy sim03-online-1080.mp4 = the .mov from 60 s.",
@@ -18,28 +18,30 @@
     "shot02-web-ring": "Nov 27. record-web.mjs --shot shot02-web-ring --zoom 1.5 --no-cursor on localhost:5173/?live=1: the welcome page only, no clicks, no cloud call.",
     "take6": "Nov 28, ~08:15 UTC. record-web.mjs --shot take3 --zoom 1.5 --no-cursor --rounds 3 on http://localhost:5173/?live=1 (LanguageModel.availability() = available), app sample (Zlín). Stranger gemini-4-hydrogen (in_cloud). Result → Proof → hide → check again → 'Safe to post' on the first check (no 'Hide more' needed) → 'Save cleaned photo' → 'Saved.'. 2 checks (≈2 calls). The whole-photo read took 26 s and the stranger waited behind the tiles; the wait is cut.",
     "take3-nov27": "Nov 27 take (352 m, ended 'Clues still readable'); used in draft-v5, superseded.",
-    "sim04-ondevice": "Nov 28. Rebuilt the iOS app (148507e label fix) and installed it in the iPhone 17 Simulator; video/record-sim-take.sh sim04-ondevice testOnDevice (-devSample e02 -cloudOff YES, no pill/banner, 0 cloud calls). Used for the 'Every step' card (reading rows). sim04-everystep-still.mp4 = its frame at 78.5 s, held."
+    "sim04-ondevice": "Nov 28. Rebuilt the iOS app (148507e label fix) and installed it in the iPhone 17 Simulator; video/record-sim-take.sh sim04-ondevice testOnDevice (-devSample e02 -cloudOff YES, no pill/banner, 0 cloud calls). Used for the 'Every step' card (reading rows). sim04-everystep-still.mp4 = its frame at 78.5 s, held.",
+    "take7": "Nov 28, ~08:40 UTC. record-web.mjs --shot take3 --zoom 1.5 --no-cursor --rounds 3 on http://localhost:5173/?live=1 (availability: available), app sample (Zlín), with the numbered 'Sent to the cloud' lines. Stranger gemini-4-hydrogen (in_cloud, 2 calls + 1 for the re-check). 'Safe to post' on the first check → saved. First attempt.",
+    "take07-offline": "Nov 28, same session. record-web.mjs --shot hybrid --offline-only --warm-assets --zoom 1.5 --no-cursor on https://tell-hybrid.web.app/ (this tab offline, no cloud call). On-device stranger 166 km."
   },
   "vars": {
     "hook_distance": {
-      "value": "337 m",
-      "note": "take6.take.json, snap 'result', distance (District: 100 m–1 km)"
+      "value": "293 m",
+      "note": "take7.take.json, snap 'result', distance (District)"
     },
     "proof_requests": {
       "value": "0",
-      "note": "take6.take.json, snap 'proof', zero"
+      "note": "take7.take.json, snap 'proof', zero"
     },
     "cloud_lines": {
-      "value": "3 lines",
-      "note": "take6.take.json, snap 'result', strip: 'Sent to the stranger: 3 lines of text'"
+      "value": "7 lines",
+      "note": "take7.take.json, snap 'result', strip: 'Sent to the stranger: 7 lines of text'"
     },
     "offline_distance": {
-      "value": "69 km",
-      "note": "take04-offline.take.json (Nov 27), snap 'offline result'"
+      "value": "166 km",
+      "note": "take07-offline.take.json, snap 'offline result' (ledger: Stranger test on_device Gemini Nano)"
     },
     "ios_distance": {
       "value": "347 m",
-      "note": "sim03-online (Nov 27) result screen and Proof page"
+      "note": "sim03-online (Nov 27) result screen; on screen only, not in captions"
     }
   },
   "segments": [
@@ -47,24 +49,24 @@
       "id": "s01b",
       "kind": "clip",
       "source": "web",
-      "dur": 8.5,
-      "file": "take6",
-      "in": 97.6,
-      "what": "End of the on-device reading, then the result: clue boxes, 337 m, the ring settling (2.2 s) and held.",
+      "dur": 6.9,
+      "file": "take7",
+      "in": 58.0,
+      "what": "The result appearing: clue boxes, 293 m; the ring settles by 0:02 and is held.",
       "captions": [
         {
           "t": 0.2,
-          "d": 2.3,
+          "d": 2.2,
           "text": "A real street photo from Zlín, in Czechia."
         },
         {
-          "t": 2.6,
-          "d": 2.6,
+          "t": 2.5,
+          "d": 2.1,
           "text": "A stranger got only the words in it,"
         },
         {
-          "t": 5.4,
-          "d": 2.9,
+          "t": 4.7,
+          "d": 2.1,
           "text": "and got within {{hook_distance}} of where it was taken."
         }
       ],
@@ -80,14 +82,14 @@
         "template": "number",
         "pre": "A stranger got within",
         "value": "{{hook_distance}}",
-        "post": "of where this photo was taken: past street level (100 m), inside the district ring (1 km). Measured on this device.",
+        "post": "of where this photo was taken. Missed street level (100 m); inside the 1 km district ring. Measured on this device.",
         "pill": "Photo: never uploaded."
       },
       "captions": [
         {
           "t": 0.3,
           "d": 4.5,
-          "text": "Past street level, inside the district ring. Measured on this device."
+          "text": "Missed street level (100 m); inside the 1 km district ring."
         }
       ]
     },
@@ -99,10 +101,10 @@
       "file": "welcome-card",
       "in": 1.5,
       "crop": {
-        "x": 905,
-        "y": 680,
-        "w": 870,
-        "h": 399
+        "x": 950,
+        "y": 375,
+        "w": 970,
+        "h": 445
       },
       "what": "The welcome page's 'First day of school' sample card: a front door, a house number, a school bag (the parent scenario).",
       "captions": [
@@ -114,7 +116,7 @@
         {
           "t": 2.8,
           "d": 3.1,
-          "text": "A house number, a school bag, a street sign is enough."
+          "text": "A house number or a street sign can be enough."
         }
       ]
     },
@@ -143,8 +145,8 @@
       "kind": "clip",
       "source": "web",
       "dur": 4.4,
-      "file": "take6",
-      "in": 6.6,
+      "file": "take7",
+      "in": 5.2,
       "what": "The reading screen starting: whole photo, on this device.",
       "captions": [
         {
@@ -162,14 +164,14 @@
       "kind": "clip",
       "source": "web",
       "dur": 7.0,
-      "file": "take6",
-      "in": 88.0,
+      "file": "take7",
+      "in": 49.5,
       "what": "Later in the same reading: chips found, the stranger test running (cloud, text only).",
       "captions": [
         {
           "t": 0.2,
           "d": 3.3,
-          "text": "As soon as it has clues, a stranger, Gemini in the cloud,"
+          "text": "Then a stranger, Gemini in the cloud,"
         },
         {
           "t": 3.6,
@@ -185,19 +187,19 @@
       "id": "s04",
       "kind": "clip",
       "source": "web",
-      "dur": 5.3,
-      "file": "take6",
-      "in": 102.4,
+      "dur": 4.5,
+      "file": "take7",
+      "in": 60.4,
       "what": "The result after the ring has settled.",
       "captions": [
         {
           "t": 0.1,
-          "d": 2.5,
+          "d": 2.1,
           "text": "My device checks the stranger,"
         },
         {
-          "t": 2.7,
-          "d": 2.5,
+          "t": 2.3,
+          "d": 2.1,
           "text": "against the photo's real location, right here."
         }
       ],
@@ -210,8 +212,8 @@
       "kind": "clip",
       "source": "web",
       "dur": 14,
-      "file": "take6",
-      "in": 107.9,
+      "file": "take7",
+      "in": 65.8,
       "what": "Proof page: 0, the sent lines, the step table (on_device / in_cloud).",
       "captions": [
         {
@@ -244,8 +246,8 @@
       "kind": "clip",
       "source": "web",
       "dur": 3.8,
-      "file": "take04-offline",
-      "in": 33.9,
+      "file": "take07-offline",
+      "in": 44.8,
       "what": "OFFLINE (hosted, this tab offline): the on-device stranger result, ring settled, 'nothing was sent'.",
       "captions": [
         {
@@ -276,7 +278,7 @@
         "cloudHow": "Gemini, given only {{cloud_lines}} of text. Never the photo.",
         "cloudValue": "{{hook_distance}}",
         "foot": "Both distances were measured on this device, against the photo's own location data.",
-        "note": "Results vary by run: the offline take is from Nov 27, the online one from Nov 28."
+        "note": "Different runs, both real: the offline take and the online take were recorded on Nov 28."
       },
       "captions": [
         {
@@ -287,7 +289,7 @@
         {
           "t": 3.6,
           "d": 5.2,
-          "text": "Same photo: {{offline_distance}} on the device, {{hook_distance}} from the cloud."
+          "text": "Different runs: {{offline_distance}} on the device, {{hook_distance}} in the cloud."
         }
       ]
     },
@@ -296,8 +298,8 @@
       "kind": "clip",
       "source": "web",
       "dur": 12,
-      "file": "take6",
-      "in": 125.7,
+      "file": "take7",
+      "in": 84.7,
       "what": "'Hide what gives it away' with the grey areas (margins around each clue), then 'Checking again with the hidden parts'.",
       "captions": [
         {
@@ -325,8 +327,8 @@
       "kind": "clip",
       "source": "web",
       "dur": 17,
-      "file": "take6",
-      "in": 143.5,
+      "file": "take7",
+      "in": 109.2,
       "what": "End of the re-check → After: 'No guess', dashed ring of the old guess → 'Safe to post' → 'Save cleaned photo' → 'Saved.'",
       "captions": [
         {
@@ -363,9 +365,9 @@
       "dur": 2.5,
       "srcCrop": {
         "x": 0,
-        "y": 885,
-        "w": 1206,
-        "h": 795
+        "y": 897,
+        "w": 800,
+        "h": 400
       },
       "crop": {
         "fit": true
@@ -374,7 +376,7 @@
         "text": "iOS Simulator",
         "pos": "tag"
       },
-      "what": "iOS Simulator: the system photo picker (thumbnails only; the system banner is cropped out).",
+      "what": "iOS Simulator: the system photo picker, cropped to the two Zlín photos (no stock images, no system banner).",
       "captions": [
         {
           "t": 0.1,
@@ -389,7 +391,7 @@
       "source": "iphone-sim",
       "file": "sim02-ondevice",
       "in": 10.0,
-      "dur": 4,
+      "dur": 5.5,
       "srcCrop": {
         "x": 0,
         "y": 1770,
@@ -407,8 +409,8 @@
       "captions": [
         {
           "t": 0.2,
-          "d": 3.7,
-          "text": "Apple's on-device model reads it on the phone."
+          "d": 5.1,
+          "text": "Read on the phone, with Apple's Vision text recognition (also on device) where the model declined."
         }
       ]
     },
@@ -418,7 +420,7 @@
       "source": "iphone-sim",
       "file": "sim03-online",
       "in": 75.5,
-      "dur": 5.5,
+      "dur": 4.6,
       "srcCrop": {
         "x": 0,
         "y": 1800,
@@ -432,12 +434,12 @@
         "text": "iOS Simulator",
         "pos": "tag"
       },
-      "what": "iOS Simulator, online: the cloud stranger's distance, measured on the phone.",
+      "what": "iOS Simulator, online (Nov 27): the cloud stranger's distance (347 m), measured on the phone; held silently 2 s.",
       "captions": [
         {
-          "t": 0.2,
-          "d": 5.2,
-          "text": "A different on-device reader finds different clues, so the distance differs ({{ios_distance}})."
+          "t": 2.0,
+          "d": 2.5,
+          "text": "Its stranger test goes through Firebase AI Logic too."
         }
       ]
     },
