@@ -68,9 +68,15 @@ plus the on-device stranger. App Check works on the hosted domain, but sometimes
 
 Nothing blocks the work right now. In order of when it matters:
 
-1. **iOS on your iPhone (~25 min).** Exact click-by-click steps: `docs/ios-setup.md`. In short: open `ios/Tell.xcodeproj` in Xcode,
-   Team = your Apple ID "(Personal Team)", plug in the iPhone, Developer Mode on, press Run, trust the developer on the iPhone.
-   No Firebase console step is needed (the iPhone's App Check debug token is already registered).
+1. **iOS on your iPhone (~30 min, only when you have time; full steps in `docs/ios-setup.md`).**
+   1. Open `ios/Tell.xcodeproj` in Xcode and wait for packages (3 min).
+   2. Xcode → Settings → Accounts → + → sign in with your Apple ID (free is fine) (3 min).
+   3. Target Tell → Signing & Capabilities → Team "(Personal Team)"; keep bundle ID `com.jasekeee.tell` (3 min).
+   4. Plug in the iPhone → Trust. iPhone Settings → Privacy & Security → Developer Mode On (it restarts). Check the on-device AI (Apple Intelligence) is ready (5 min).
+   5. Pick your iPhone at the top of Xcode → ▶ Run (5–10 min the first time).
+   6. iPhone: Settings → General → VPN & Device Management → your Apple ID → Trust, then ▶ Run again (1 min).
+   7. App Check: nothing to do (the debug token is already set up). If you see a "403", tell me.
+   8. Check (5 min): the sample shows a distance, "See what was sent" shows on-device + cloud, Hide greys only the clues. Re-run from Xcode every 7 days (free Apple ID limit).
 2. **3–5 photos at public places (~30 min walk).** Shop fronts with Latin-script names, street signs, building numbers on public buildings.
    **No brand logos in the photo you'll film** (the rules forbid third-party trademarks in the video). Camera setting: Formats → **Most Compatible** (JPEG),
    Location on. AirDrop them to the Mac and drop them in `~/tell/photos/`. I'll test them.
