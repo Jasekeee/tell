@@ -4,7 +4,23 @@ Deadline: **Nov 30, 2026, 2:00 PM PT** (Dec 1, 03:00 UTC+5). Internal: code-comp
 Nov 29 video and polish, Nov 30 buffer.
 Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`.
 
-## STATUS (updated Nov 28, 14:00 UTC+5, autonomous mode)
+## STATUS (updated Nov 28, 20:30 UTC+5): FINAL PRODUCT PUSH
+
+Feature freeze: **Nov 29, 18:00 Almaty**. After that only bug fixes, then the video is re-recorded. Quota/Maps skipped (owner, Nov 28).
+
+| Area | Done | Now |
+|---|---|---|
+| P0 Hide bug (web) | in progress | Root cause + fix: hide only the selected clues (box + 15–20% padding), brush with undo for rough reads, regression tests (< 25% of the photo by default) |
+| P0 Premium design (web) | in progress | Real landing page (hero ring, how it works, privacy diagram, real results, who it's for, FAQ, open-source footer); then the whole tool flow |
+| P1 Brand & copy | in progress | `docs/copy.md` copy deck, README hero, Devpost text, meta tags / social image |
+| P1 iOS parity | in progress | Same hide fix, polish at iPhone 16 Pro Max size, install steps for Jake |
+| Quality gates | waiting | QA on the hosted site + Simulator → fresh judge → designer pixel critique, after each milestone |
+| Demo video | 96% (paused) | `videos/draft-v8.mp4`; re-record after the freeze |
+| Hosting | ✅ https://tell-hybrid.web.app | Redeploy after each milestone |
+
+<details><summary>Earlier status notes</summary>
+
+Status as of Nov 28, 14:00:
 
 **Nov 28, later: whole-entry judge #4** (video v7 + live site without Nano + docs): Tech 4 · Design 3 · Impact 3 · Idea 4, "strong
 Best Web/Chrome contender, probably top 5 there". Fixed right away: the refusal page (what most judges see) now shows 4 large, current
@@ -46,40 +62,37 @@ session; if you close it, tell me "continue" next time.)
 **Live check (Nov 26, Gemini Nano Chrome, real site):** reading 0 network requests; no-model browser → honest refusal; offline → clues
 plus the on-device stranger. App Check works on the hosted domain, but sometimes refuses this automated Chrome (see NEEDS JAKE 2).
 
+</details>
+
 ## NEEDS JAKE (numbered, simple steps)
 
-1. **Decision (2 min): a "recorded run" for judges without Gemini Nano.** Most judges' Chrome has no Nano, so on the
-   live site they only see "This browser can't read photos on the device". The rules allow judging from the video alone, but a
-   judge who opens the link sees nothing working. Option: on that screen, add a button "See a recorded real check". It would replay
-   one real run from Nov 26 (Zlín), clearly labelled "Recorded run, not your photo, nothing is being computed now".
-   That changes our rule "dev test modes never ship", so it's your call. **My recommendation: yes.** Reply "yes recorded run" or "no".
-2. **Optional, 3 min: make Google's bot check less strict.** On the live site, Google's security check (App Check with reCAPTCHA)
-   sometimes refuses my automated test browser. Tell then runs the weaker on-device stranger, clearly labelled. Real visitors usually pass,
-   but judges might hit it too. Firebase console → tell-hybrid → **App Check** → **Apps** → "Tell Web" → **reCAPTCHA Enterprise** → the
-   **risk score threshold** (default 0.5) → set it to **0.3** → Save. Tell me "threshold done".
-3. **Decision: judging week (Dec 10–16) cloud limit.** Google's free tier allows only **20 stranger tests per day** on the main
-   model for the whole project (web + iPhone + all judges), then smaller daily caps on two backup models. After that, Tell still
-   works but the stranger runs on the device (weaker, clearly labelled). Options: (a) accept that; (b) keep a billing account on
-   tell-hybrid during judging with a $5 budget alert (cost is likely cents). This is your money, so your call. **My recommendation: (b) if you can.**
-4. **Friday Nov 27: billing via the quota account (~15 min).** Follow "Option A" in the Friday section below, steps 1–4. Then tell me
-   "billing on"; I run the 16-call Maps test and switch Maps on if it helps.
-5. **iOS on your iPhone (~25 min).** Exact click-by-click steps: `docs/ios-setup.md`. In short: open `ios/Tell.xcodeproj` in Xcode,
+Nothing blocks the work right now. In order of when it matters:
+
+1. **iOS on your iPhone (~25 min).** Exact click-by-click steps: `docs/ios-setup.md`. In short: open `ios/Tell.xcodeproj` in Xcode,
    Team = your Apple ID "(Personal Team)", plug in the iPhone, Developer Mode on, press Run, trust the developer on the iPhone.
    No Firebase console step is needed (the iPhone's App Check debug token is already registered).
-6. **3–5 photos at public places (~30 min walk).** Shop fronts with Latin-script names, street signs, building numbers on public buildings.
+2. **3–5 photos at public places (~30 min walk).** Shop fronts with Latin-script names, street signs, building numbers on public buildings.
    **No brand logos in the photo you'll film** (the rules forbid third-party trademarks in the video). Camera setting: Formats → **Most Compatible** (JPEG),
    Location on. AirDrop them to the Mac and drop them in `~/tell/photos/`. I'll test them.
    **Why it matters (judge, Nov 28):** Impact scored 3/5 because the video only shows a public street sign, so the harm never feels personal.
    One photo that *feels* personal but is taken at a public place lifts it. Ideas: a coffee cup on a café's outdoor table with the street sign or
    building number behind it; a bike locked outside a numbered building; a "first day" style shot at a public library or park entrance (no people's faces, no children).
    Not your own home: the video would show where you live.
-7. **Watch `~/tell/videos/draft-v8.mp4` (2.5 min, with a placeholder computer voice) and decide:** (a) keep the public Zlín sample as the hero photo, or re-film with your own
-   public-place photo; (b) add the optional iPhone airplane-mode shot. It now reaches "Safe to post" (Nov 28 take).
-8. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
-9. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
-10. **Nov 30, before submitting (5 min):** GitHub → Jasekeee/tell → Settings → Change visibility → **Public**. Then check that "Apache-2.0 license" shows in the About box.
-11. **Nov 30: submit on Devpost (~20 min).** Copy-paste fields from `docs/devpost.md`; upload the video to YouTube as Public (≤ 3:00).
-12. **Still open, optional:** the 5-photo false-clue check by eye (`results/manual-check.md`).
+3. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
+4. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
+5. **Nov 30, before submitting (5 min):** GitHub → Jasekeee/tell → Settings → Change visibility → **Public**. Then check that "Apache-2.0 license" shows in the About box.
+6. **Nov 30: submit on Devpost (~20 min).** Copy-paste fields from `docs/devpost.md`; upload the video to YouTube as Public (≤ 3:00).
+7. **Optional, 3 min: make Google's bot check less strict.** On the live site, Google's security check (App Check with reCAPTCHA)
+   sometimes refuses my automated test browser. Tell then runs the weaker on-device stranger, clearly labelled. Real visitors usually pass,
+   but judges might hit it too. Firebase console → tell-hybrid → **App Check** → **Apps** → "Tell Web" → **reCAPTCHA Enterprise** → the
+   **risk score threshold** (default 0.5) → set it to **0.3** → Save. Tell me "threshold done".
+8. **Decision: judging week (Dec 10–16) cloud limit.** Google's free tier allows only **20 stranger tests per day** on the main
+   model for the whole project (web + iPhone + all judges), then smaller daily caps on two backup models. After that, Tell still
+   works but the stranger runs on the device (weaker, clearly labelled). Options: (a) accept that; (b) keep a billing account on
+   tell-hybrid during judging with a $5 budget alert (cost is likely cents). This is your money, so your call. **My recommendation: (b) if you can.**
+9. **Still open, optional:** the 5-photo false-clue check by eye (`results/manual-check.md`).
+
+(Dropped Nov 28: the billing / Maps steps, because you skipped quota and Maps; the "recorded run" decision, because the no-AI page now shows real screenshots; the old video-v8 review, because the video is re-recorded after the freeze.)
 
 ## History
 - Nov 26 night: P1 Maps sources display, P2 16-call test script, README, Devpost draft, video script, iOS plan (see Done below).
