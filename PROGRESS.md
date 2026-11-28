@@ -6,6 +6,12 @@ Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`
 
 ## STATUS (updated Nov 28, 14:00 UTC+5, autonomous mode)
 
+**Nov 28, later: whole-entry judge #4** (video v7 + live site without Nano + docs): Tech 4 · Design 3 · Impact 3 · Idea 4, "strong
+Best Web/Chrome contender, probably top 5 there". Fixed right away: the refusal page (what most judges see) now shows 4 large, current
+screenshots (293 m, numbered sent lines, Safe to post, 166 km offline); every doc placeholder resolved except the video link;
+test counts, number ranges, cold-start note. Video v8 (edit-only: trademark wording, repo + license on the end card, shorter phone part).
+Needs you: the YouTube link (embed on that page), the public repo (the GitHub link is a 404 until then), and a personal-feel photo (item 6).
+
 **Nov 28:** draft-v6 recorded (Safe to post reached, 2 cloud calls). No new photos and no "billing on" yet. Judge on v6: 4/4/3/4 → fixed: Proof page numbers match the result screen, the stranger's self-contradicting claim is called out (web + iOS), captions/crops; draft-v7.
 
 **Nov 27, 13:15:** free quota reset. Video Phase 2 done: `videos/draft-v4.mp4` (2:24), fix step reaches "Safe to post", online iOS Simulator take (347 m). About 6 cloud calls used.
