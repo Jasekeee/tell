@@ -63,6 +63,10 @@ plus the on-device stranger. App Check works on the hosted domain, but sometimes
 6. **3–5 photos at public places (~30 min walk).** Shop fronts with Latin-script names, street signs, building numbers on public buildings.
    **No brand logos in the photo you'll film** (the rules forbid third-party trademarks in the video). Camera setting: Formats → **Most Compatible** (JPEG),
    Location on. AirDrop them to the Mac and drop them in `~/tell/photos/`. I'll test them.
+   **Why it matters (judge, Nov 28):** Impact scored 3/5 because the video only shows a public street sign, so the harm never feels personal.
+   One photo that *feels* personal but is taken at a public place lifts it. Ideas: a coffee cup on a café's outdoor table with the street sign or
+   building number behind it; a bike locked outside a numbered building; a "first day" style shot at a public library or park entrance (no people's faces, no children).
+   Not your own home: the video would show where you live.
 7. **Watch `~/tell/videos/draft-v7.mp4` (2.5 min, with a placeholder computer voice) and decide:** (a) keep the public Zlín sample as the hero photo, or re-film with your own
    public-place photo; (b) add the optional iPhone airplane-mode shot. It now reaches "Safe to post" (Nov 28 take).
 8. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
