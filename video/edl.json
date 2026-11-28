@@ -1,6 +1,6 @@
 {
   "_readme": "Edit list for the Tell demo video. Run: node video/assemble.mjs. Every segment lasts exactly `dur` seconds, so captions stay in sync whatever footage is dropped in. A clip or placeholder auto-uses videos/inbox/<file>.(mov|mp4|m4v|webm) if it exists (from second `in`); otherwise a marked placeholder card is shown. Fill `vars` only with what a real take's .take.json says was on screen. Unfilled vars render as [from real take] and the whole video gets a DRAFT stamp.",
-  "output": "draft-v7",
+  "output": "draft-v8",
   "maxSeconds": 179,
   "flags": {
     "ios": true
@@ -181,6 +181,10 @@
       ],
       "crop": {
         "fit": true
+      },
+      "badge": {
+        "text": "First photo after Chrome starts: the model loads first.",
+        "pos": "band-right"
       }
     },
     {
@@ -357,35 +361,6 @@
       }
     },
     {
-      "id": "i1",
-      "kind": "clip",
-      "source": "iphone-sim",
-      "file": "sim01-picker",
-      "in": 35.2,
-      "dur": 2.5,
-      "srcCrop": {
-        "x": 0,
-        "y": 897,
-        "w": 800,
-        "h": 400
-      },
-      "crop": {
-        "fit": true
-      },
-      "badge": {
-        "text": "iOS Simulator",
-        "pos": "tag"
-      },
-      "what": "iOS Simulator: the system photo picker, cropped to the two Zlín photos (no stock images, no system banner).",
-      "captions": [
-        {
-          "t": 0.1,
-          "d": 2.3,
-          "text": "On iPhone, pick a photo from the library."
-        }
-      ]
-    },
-    {
       "id": "i2",
       "kind": "clip",
       "source": "iphone-sim",
@@ -402,15 +377,15 @@
         "fit": true
       },
       "badge": {
-        "text": "iOS Simulator",
+        "text": "Simulator",
         "pos": "tag"
       },
-      "what": "iOS Simulator: 'Reading your photo on this device', steps on the device.",
+      "what": "Simulator: 'Reading your photo on this device', steps on the device.",
       "captions": [
         {
           "t": 0.2,
           "d": 5.1,
-          "text": "Read on the phone, with Apple's Vision text recognition (also on device) where the model declined."
+          "text": "Read on the phone, with the phone's on-device text recognition where the model declined."
         }
       ]
     },
@@ -431,73 +406,15 @@
         "fit": true
       },
       "badge": {
-        "text": "iOS Simulator",
+        "text": "Simulator",
         "pos": "tag"
       },
-      "what": "iOS Simulator, online (Nov 27): the cloud stranger's distance (347 m), measured on the phone; held silently 2 s.",
+      "what": "Simulator, online (Nov 27): the cloud stranger's distance (347 m), measured on the phone; held silently 2 s.",
       "captions": [
         {
           "t": 2.0,
           "d": 2.5,
           "text": "Its stranger test goes through Firebase AI Logic too."
-        }
-      ]
-    },
-    {
-      "id": "i4",
-      "kind": "clip",
-      "source": "iphone-sim",
-      "file": "sim04-everystep-still",
-      "in": 0,
-      "dur": 4.0,
-      "srcCrop": {
-        "x": 0,
-        "y": 420,
-        "w": 1206,
-        "h": 870
-      },
-      "crop": {
-        "fit": true
-      },
-      "badge": {
-        "text": "iOS Simulator",
-        "pos": "tag"
-      },
-      "what": "iOS Simulator: Proof page 'Every step, and where it ran' (a held still from sim04-ondevice at 78.5 s; the live recording bounced mid-scroll): reading rows on_device, Apple Foundation Models (on device).",
-      "captions": [
-        {
-          "t": 0.2,
-          "d": 3.7,
-          "text": "The phone's proof page labels each step: the reading ran on device."
-        }
-      ]
-    },
-    {
-      "id": "i5",
-      "kind": "clip",
-      "source": "iphone-sim",
-      "file": "sim02-ondevice",
-      "in": 95.0,
-      "dur": 4,
-      "srcCrop": {
-        "x": 0,
-        "y": 660,
-        "w": 1206,
-        "h": 1290
-      },
-      "crop": {
-        "fit": true
-      },
-      "badge": {
-        "text": "iOS Simulator",
-        "pos": "tag"
-      },
-      "what": "iOS Simulator: Hide, grey boxes over the text Apple's Vision found.",
-      "captions": [
-        {
-          "t": 0.2,
-          "d": 3.7,
-          "text": "The grey boxes come from Apple's Vision, on the device."
         }
       ]
     },
@@ -513,13 +430,13 @@
         {
           "t": 0.3,
           "d": 4.0,
-          "text": "And on a real iPhone, in Airplane mode."
+          "text": "And on a real phone, in Airplane mode."
         }
       ],
       "card": {
         "template": "plain",
-        "text": "[Real iPhone shot goes here — 8 s]",
-        "sub": "Airplane mode on, Photos → Share → Tell, clues appear."
+        "text": "[Real phone shot goes here — 8 s]",
+        "sub": "Airplane mode on, photo library → Share → Tell, clues appear."
       }
     },
     {

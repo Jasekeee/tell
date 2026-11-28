@@ -1,7 +1,7 @@
 # Demo video: 3-minute script and shot list
 
-> **draft-v7, Nov 28.** One fresh web take (numbered Proof lines) reaching "Safe to post", plus the offline shot from the same
-> session. Includes the 8 s real-iPhone placeholder card. Total **2:26.8** (limit 2:55). **The voice is a placeholder** (macOS TTS).
+> **draft-v8, Nov 28.** Edit-only pass on draft-v7 (same takes, no cloud calls): neutral "phone" wording, a shorter phone section,
+> a cold-start tag on the reading shot, repo + licence on the end card. Total **2:16.3** with the 8 s real-phone placeholder card. **The voice is a placeholder** (macOS TTS).
 > **Rule: every number on screen or in the voice-over comes from a real take.** Numbers live in `video/edl.json` →
 > `"vars"`, each with a note saying which take and which screen it was read from. An empty var shows as
 > **[from real take]** and puts a DRAFT stamp on every frame.
@@ -100,7 +100,7 @@ mouse, because screencast frames don't include the system cursor.
   10 s `s06i` slot (the video then runs 2:56).
 - **Voice:** quiet room, phone mic close. Read the lines below at an easy pace: the captions are timed to them.
 
-## Script (2:26.8)
+## Script (2:16.3)
 
 Generated from `video/edl.json` by `node video/doc-table.mjs`. "Voice" = the burned-in captions (and the draft TTS).
 Numbers come from the takes' `.take.json` (see the takes table above).
@@ -112,23 +112,20 @@ Numbers come from the takes' `.take.json` (see the takes table above).
 | s02w | 0:11.9 | 6 s | welcome-card from 1.5 s · zoom 1.98x | The welcome page's 'First day of school' sample card: a front door, a house number, a school bag (the parent scenario). | You don't need GPS to find someone. A house number or a street sign can be enough. |
 | s02b | 0:17.9 | 8 s | card (split) |  | A privacy checker that uploads your photo has already failed. So the seeing happens on the device, and only the words go to the cloud. |
 | s03 | 0:25.9 | 4.4 s | take7 from 5.2 s · zoom 1.50x | The reading screen starting: whole photo, on this device. | It reads the whole photo, then four closer parts, all on the device. |
-| s03b | 0:30.3 | 7 s | take7 from 49.5 s · zoom 1.50x | Later in the same reading: chips found, the stranger test running (cloud, text only). | Then a stranger, Gemini in the cloud, gets only this text and tries to find the place. |
+| s03b | 0:30.3 | 7 s | take7 from 49.5 s · zoom 1.50x · badge "First photo after Chrome starts: the model loads first." | Later in the same reading: chips found, the stranger test running (cloud, text only). | Then a stranger, Gemini in the cloud, gets only this text and tries to find the place. |
 | s04 | 0:37.3 | 4.5 s | take7 from 60.4 s · zoom 1.50x | The result after the ring has settled. | My device checks the stranger, against the photo's real location, right here. |
 | s05 | 0:41.8 | 14 s | take7 from 65.8 s · zoom 1.50x | Proof page: 0, the sent lines, the step table (on_device / in_cloud). | Don't trust me, check. **0** network requests while the photo was read. These are the exact lines that went to the cloud. Every step is labelled by the SDK: on device, or in the cloud. |
 | s06 | 0:55.8 | 3.8 s | take07-offline from 44.8 s · zoom 1.50x · badge "Offline" | OFFLINE (hosted, this tab offline): the on-device stranger result, ring settled, 'nothing was sent'. | Offline? The stranger runs on the device: weaker, and nothing is sent. |
 | s07 | 0:59.6 | 9 s | card (compare) |  | Online, the cloud stranger knows far more of the world. Different runs: **166 km** on the device, **293 m** in the cloud. |
 | s08a | 1:08.6 | 12 s | take7 from 84.7 s · zoom 1.50x | 'Hide what gives it away' with the grey areas (margins around each clue), then 'Checking again with the hidden parts'. | Hide what gives it away. Flat grey, not a blur: nothing left to recognise. Tell hides a margin around each clue: the on-device reader only knows roughly where it is. |
 | s08b | 1:20.6 | 17 s | take7 from 109.2 s · zoom 1.50x | End of the re-check → After: 'No guess', dashed ring of the old guess → 'Safe to post' → 'Save cleaned photo' → 'Saved.' | Tell reads it again, the stranger tries again… and now it can't place it at all. Nothing strong is left: Safe to post. Save it: the grey stays, and the location data is removed. |
-| i1 | 1:37.6 | 2.5 s | sim01-picker from 35.2 s · zoom 1.50x · badge "iOS Simulator" | iOS Simulator: the system photo picker, cropped to the two Zlín photos (no stock images, no system banner). | On iPhone, pick a photo from the library. |
-| i2 | 1:40.1 | 5.5 s | sim02-ondevice from 10 s · zoom 1.50x · badge "iOS Simulator" | iOS Simulator: 'Reading your photo on this device', steps on the device. | Read on the phone, with Apple's Vision text recognition (also on device) where the model declined. |
-| i3 | 1:45.6 | 4.6 s | sim03-online from 75.5 s · zoom 1.50x · badge "iOS Simulator" | iOS Simulator, online (Nov 27): the cloud stranger's distance (347 m), measured on the phone; held silently 2 s. | Its stranger test goes through Firebase AI Logic too. |
-| i4 | 1:50.2 | 4 s | sim04-everystep-still from 0 s · zoom 1.50x · badge "iOS Simulator" | iOS Simulator: Proof page 'Every step, and where it ran' (a held still from sim04-ondevice at 78.5 s; the live recording bounced mid-scroll): reading rows on_device, Apple Foundation Models (on device). | The phone's proof page labels each step: the reading ran on device. |
-| i5 | 1:54.2 | 4 s | sim02-ondevice from 95 s · zoom 1.50x · badge "iOS Simulator" | iOS Simulator: Hide, grey boxes over the text Apple's Vision found. | The grey boxes come from Apple's Vision, on the device. |
-| s06i | 1:58.2 | 8 s | shot06-iphone-airplane | OWNER'S SLOT (real iPhone, not the Simulator). Only in the video once videos/inbox/shot06-iphone-airplane.* exists. Airplane mode ON so the icon shows; Photos → Share → Tell; clues appear. | And on a real iPhone, in Airplane mode. |
-| s09 | 2:06.2 | 10 s | card (modes) |  | One trap: “prefer on-device” silently uses the cloud when the local model is missing. Anything with pixels runs on-device only. Only the text-only stranger may fall back. |
-| s09r | 2:16.2 | 3 s | refusal from 2.2 s · zoom 2.00x | The refusal screen in a browser with no on-device model: 'This browser can't read photos on the device… We won't upload your photo.' | No local model? Tell refuses rather than uploading. |
-| s10 | 2:19.2 | 3.6 s | shot02-web-ring from 5 s · zoom 1.50x | Welcome screen, still, ring settled on Door (zoom 1.5 test recording, Nov 27, no clicks). | Tell. See how close a stranger could get, before you post. |
-| s10b | 2:22.8 | 4 s | card (end) |  |  |
+| i2 | 1:37.6 | 5.5 s | sim02-ondevice from 10 s · zoom 1.50x · badge "Simulator" | Simulator: 'Reading your photo on this device', steps on the device. | Read on the phone, with the phone's on-device text recognition where the model declined. |
+| i3 | 1:43.1 | 4.6 s | sim03-online from 75.5 s · zoom 1.50x · badge "Simulator" | Simulator, online (Nov 27): the cloud stranger's distance (347 m), measured on the phone; held silently 2 s. | Its stranger test goes through Firebase AI Logic too. |
+| s06i | 1:47.7 | 8 s | shot06-iphone-airplane | OWNER'S SLOT (real iPhone, not the Simulator). Only in the video once videos/inbox/shot06-iphone-airplane.* exists. Airplane mode ON so the icon shows; Photos → Share → Tell; clues appear. | And on a real phone, in Airplane mode. |
+| s09 | 1:55.7 | 10 s | card (modes) |  | One trap: “prefer on-device” silently uses the cloud when the local model is missing. Anything with pixels runs on-device only. Only the text-only stranger may fall back. |
+| s09r | 2:05.7 | 3 s | refusal from 2.2 s · zoom 2.00x | The refusal screen in a browser with no on-device model: 'This browser can't read photos on the device… We won't upload your photo.' | No local model? Tell refuses rather than uploading. |
+| s10 | 2:08.7 | 3.6 s | shot02-web-ring from 5 s · zoom 1.50x | Welcome screen, still, ring settled on Door (zoom 1.5 test recording, Nov 27, no clicks). | Tell. See how close a stranger could get, before you post. |
+| s10b | 2:12.3 | 4 s | card (end) |  |  |
 
 ## Don'ts
 
