@@ -70,6 +70,8 @@ export interface Attack {
   maps: MapsAnswer | null;
   /** True only when every attempt was made while offline, so the clue text provably never left. */
   sentNothing?: boolean;
+  /** No line of text was left to send, so no stranger was asked at all (nothingToSend). */
+  nothingToSend?: boolean;
 }
 
 export interface Analysis {
@@ -87,6 +89,30 @@ export interface Analysis {
   cloudRequests: LoggedRequest[];
   imageDataInAnyRequest: boolean;
   totalMs: number;
+  /**
+   * Stranger test #2 (with the closer look's clues) fell back to the on-device stranger while #1 had a cloud answer.
+   * `attack` is then #1 (an on-device answer never replaces a cloud one); this records #2 for the proof page,
+   * including the text that may have reached the cloud before the fallback.
+   */
+  retestFellBack?: { inferenceSource: string; model: string; cluesSent: Clue[]; sentPrompt: string; sentNothing: boolean };
+}
+
+/**
+ * The stranger "answer" when no line of text is left to send: no call is made, so there is no guess, and with GPS
+ * that measures as "no guess". inferenceSource is "none" (neither cloud nor device: nobody was asked), so the UI
+ * never treats it as the weaker on-device stranger, and `nothingToSend` lets it say why.
+ */
+export function nothingToSend(input: Pick<PhotoInput, 'gps'>): Attack {
+  return {
+    claimedPrecision: 'none', claimedRadiusM: 0, distanceM: null, gpsKnown: input.gps != null, guessed: false, reasoning: [],
+    model: 'none (nothing to send)', latencyMs: 0, inferenceSource: 'none', sentPrompt: '', cluesSent: [], origin: 'live',
+    grounding: 'none', maps: null, sentNothing: true, nothingToSend: true,
+  };
+}
+
+/** Which stranger answer to show after the re-test: an on-device answer never replaces an in-cloud one. */
+export function keepCloudAnswer(first: Attack, second: Attack): Attack {
+  return first.inferenceSource === 'in_cloud' && second.inferenceSource !== 'in_cloud' ? first : second;
 }
 
 export interface PhotoInput {
@@ -302,6 +328,13 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
   const attack = (all: Clue[], s: Step, which: 'attackFull' | 'attackMerged'): Promise<Attack> => {
     const clues = sendableClues(all); // coordinates printed in the photo stay on the device
     start(s);
+    if (!clues.length) {
+      // nothing readable left: don't spend a (daily-limited) call on "(no clues)"; nothing leaves the device
+      const a = nothingToSend(input);
+      finish(s, { source: a.inferenceSource, model: a.model, ms: 0, note: 'Nothing readable was left, so nothing was sent' });
+      emit();
+      return Promise.resolve(a);
+    }
     s.note = `${clues.length} line${clues.length === 1 ? '' : 's'}`;
     emit();
     const p = FIXTURE_ATTACKER ? fixtureAttack(clues, input, which, phase) : liveAttack(clues, input.gps);
@@ -355,9 +388,18 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
 
   // 4. re-test only if the closer look found strong clues the first pass didn't have
   const fresh = merged.filter((c) => isStrong(c) && isNewClue(c, full.clues));
+  let retestFellBack: Analysis['retestFellBack'];
   if (fresh.length && settings.retestOnNewClues) {
     sA2.what = `Stranger test with ${fresh.length} new clue${fresh.length === 1 ? '' : 's'}`;
-    result = await attack(merged, sA2, 'attackMerged').catch((e) => Promise.reject(withClues(e)));
+    const r2 = await attack(merged, sA2, 'attackMerged').catch((e) => Promise.reject(withClues(e)));
+    const pick = keepCloudAnswer(result, r2);
+    if (pick === result) {
+      // the re-test couldn't reach the cloud and fell back to the on-device stranger: never let that replace a cloud answer
+      retestFellBack = { inferenceSource: r2.inferenceSource, model: r2.model, cluesSent: r2.cluesSent, sentPrompt: r2.sentPrompt, sentNothing: !!r2.sentNothing };
+      sA2.note = 'The cloud didn’t answer this one, so the first stranger test’s answer is kept';
+      emit();
+    }
+    result = pick;
   } else {
     Object.assign(sA2, { status: 'skipped', note: 'The closer look found nothing new' });
     emit();
@@ -377,6 +419,7 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
     withheld: merged.length - sendableClues(merged).length,
     clues: merged,
     attack: result,
+    retestFellBack,
     steps: steps.map((s) => ({ ...s })),
     readingRequests,
     cloudRequests,

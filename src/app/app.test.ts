@@ -230,3 +230,18 @@ describe('proof page numbers match the result screen', () => {
     expect(shownNumber(clue('grey wall', 'architecture'), shown)).toBeNull();
   });
 });
+
+describe('stranger test #2 fell back to the device (QA Nov 28)', () => {
+  it('never replaces a cloud answer with an on-device one', async () => {
+    const { keepCloudAnswer } = await import('./engine');
+    const cloud = attack({ inferenceSource: 'in_cloud', distanceM: 300 });
+    const device = attack({ inferenceSource: 'on_device', distanceM: 139_000 });
+    expect(keepCloudAnswer(cloud, device)).toBe(cloud);
+    // both in the cloud: the re-test with more clues wins, as before
+    const cloud2 = attack({ inferenceSource: 'in_cloud', distanceM: 40 });
+    expect(keepCloudAnswer(cloud, cloud2)).toBe(cloud2);
+    // #1 was already on device: #2 is no worse, keep the newer one
+    expect(keepCloudAnswer(device, cloud)).toBe(cloud);
+    expect(keepCloudAnswer(device, attack({ inferenceSource: 'on_device' }))).not.toBe(device);
+  });
+});

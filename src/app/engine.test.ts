@@ -1,0 +1,105 @@
+/** The pipeline (engine.analyze) with the on-device reader and the SDK call mocked: QA Nov 28 fixes. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Clue } from '../extract';
+
+vi.mock('../firebase', () => ({ ai: {}, appCheckReady: false, firebaseApp: {} }));
+const reads: { full: Clue[]; tiles: Clue[] } = { full: [], tiles: [] };
+vi.mock('../extract', async (orig) => {
+  const real = await orig<typeof import('../extract')>();
+  return {
+    ...real,
+    extract: vi.fn(async (_f: File, mode: 'full' | 'tiles') => ({
+      mode, calls: [{ inferenceSource: 'on_device' }], clues: reads[mode], totalMs: 1, outgoingRequests: [], localFetches: [],
+    })),
+  };
+});
+type Answer = { source: 'in_cloud' | 'on_device'; lat?: number; lng?: number; precision?: string } | Error;
+let answers: (clues: Clue[], hybrid: boolean) => Answer;
+const calls: { lines: number; hybrid: boolean }[] = [];
+vi.mock('../attack', async (orig) => {
+  const real = await orig<typeof import('../attack')>();
+  return {
+    ...real,
+    runAttacker: vi.fn(async (clues: Clue[], _o: unknown, model: string, opts: { hybrid?: boolean }) => {
+      calls.push({ lines: clues.length, hybrid: !!opts.hybrid });
+      const a = answers(clues, !!opts.hybrid);
+      if (a instanceof Error) throw a;
+      const raw = JSON.stringify({ precision: a.precision ?? 'street', radiusMeters: 500, guessLat: a.lat, guessLng: a.lng, placeName: 'x', reasoning: [] });
+      return { ...real.parseGuess(raw), raw, inferenceSource: a.source, model, latencyMs: 1, sentPrompt: real.buildPrompt(clues, false), grounding: 'none' };
+    }),
+  };
+});
+
+const GPS = { lat: 49.2254956, lng: 17.6690283 };
+const photo = () => ({ file: new File([new Uint8Array([1])], 'p.jpg', { type: 'image/jpeg' }), gps: GPS });
+const clue = (text: string, type: Clue['type'], region: string): Clue => ({ type, text, region, confidence: 0.9 });
+
+async function engine() {
+  vi.resetModules();
+  vi.stubEnv('DEV', false); // live attacker path (FIXTURE_ATTACKER is false outside dev)
+  return import('./engine');
+}
+
+beforeEach(() => {
+  calls.length = 0;
+  vi.stubGlobal('navigator', { onLine: true });
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe('analyze (QA Nov 28)', () => {
+  it('keeps stranger test #1 from the cloud when #2 falls back to the device, and records #2 for the proof page', async () => {
+    reads.full = [clue('Třída Tomáše Bati', 'street_sign', 'center')];
+    reads.tiles = [clue('32', 'house_number', 'r0c1/center')];
+    answers = (clues, hybrid) =>
+      clues.length === 1 ? { source: 'in_cloud', lat: 49.226, lng: 17.669 } : hybrid ? { source: 'on_device', lat: 48, lng: 16 } : new Error('403 App Check token invalid');
+    const { analyze } = await engine();
+    const a = await analyze(photo(), 'before', () => {});
+    expect(a.attack.inferenceSource).toBe('in_cloud');
+    expect(a.attack.distanceM).toBeLessThan(1000);
+    expect(a.retestFellBack?.inferenceSource).toBe('on_device');
+    expect(a.retestFellBack?.cluesSent.map((c) => c.text)).toEqual(['Třída Tomáše Bati', '32']);
+    expect(a.steps.find((s) => s.id === 'attack2')?.note).toMatch(/first stranger test’s answer is kept/);
+  });
+  it('both in the cloud: the re-test with more clues is shown, as before', async () => {
+    reads.full = [clue('Třída Tomáše Bati', 'street_sign', 'center')];
+    reads.tiles = [clue('32', 'house_number', 'r0c1/center')];
+    answers = (clues) => (clues.length === 1 ? { source: 'in_cloud', lat: 49.3, lng: 17.7 } : { source: 'in_cloud', lat: 49.22549, lng: 17.66902 });
+    const { analyze } = await engine();
+    const a = await analyze(photo(), 'before', () => {});
+    expect(a.attack.distanceM).toBeLessThan(10);
+    expect(a.retestFellBack).toBeUndefined();
+  });
+  it('precision "none" with 0,0 is no guess, not 5728 km', async () => {
+    reads.full = [clue('Grey wall', 'architecture', 'center')];
+    reads.tiles = [];
+    answers = () => ({ source: 'on_device', lat: 0, lng: 0, precision: 'none' });
+    const { analyze, measuredLevel, isFar } = await engine();
+    const a = await analyze(photo(), 'after', () => {});
+    expect(a.attack.distanceM).toBeNull();
+    expect(a.attack.guessed).toBe(false);
+    expect(measuredLevel(a.attack)).toBe('none');
+    expect(isFar(a.attack)).toBe(true);
+  });
+  it('nothing left to send: no stranger call at all, "nothing was sent", no guess', async () => {
+    reads.full = [];
+    reads.tiles = [];
+    answers = () => new Error('must not be called');
+    const { analyze } = await engine();
+    const a = await analyze(photo(), 'after', () => {});
+    expect(calls).toEqual([]);
+    expect(a.attack).toMatchObject({ nothingToSend: true, sentNothing: true, inferenceSource: 'none', cluesSent: [], distanceM: null, guessed: false });
+    expect(a.steps.find((s) => s.id === 'attack1')?.note).toBe('Nothing readable was left, so nothing was sent');
+  });
+  it('only coordinates left (withheld): still nothing is sent, and the run is marked withheld', async () => {
+    reads.full = [clue('49.2254956, 17.6690283', 'other', 'bottom-right')];
+    reads.tiles = [];
+    answers = () => new Error('must not be called');
+    const { analyze } = await engine();
+    const a = await analyze(photo(), 'after', () => {});
+    expect(calls).toEqual([]);
+    expect(a.withheld).toBe(1);
+  });
+});
