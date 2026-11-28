@@ -68,3 +68,25 @@ export const Here = () => (
     <path d="M12 5 19 18H5Z" fill="var(--ink)" />
   </svg>
 );
+export const Eye = () => (
+  <svg viewBox="0 0 24 24" {...s} aria-hidden="true">
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+export const Cross = () => (
+  <svg viewBox="0 0 24 24" {...s} strokeWidth={2.4} aria-hidden="true">
+    <path d="m6.5 6.5 11 11M17.5 6.5l-11 11" />
+  </svg>
+);
+export const Code = () => (
+  <svg viewBox="0 0 24 24" {...s} aria-hidden="true">
+    <path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5" />
+  </svg>
+);
+export const Pin = () => (
+  <svg viewBox="0 0 24 24" {...s} aria-hidden="true">
+    <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
+    <circle cx="12" cy="10" r="2.4" />
+  </svg>
+);

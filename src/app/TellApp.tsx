@@ -14,7 +14,8 @@ import { defaultHideCells, widerHideCells } from './regions';
 import { RingMap, ringLabel } from './RingMap';
 import { MapsSources } from './MapsSources';
 import { download, hiddenFile, renderHidden } from './redact';
-import { SAMPLES, type Sample } from './samples';
+import { type Sample } from './samples';
+import { Landing } from './Landing';
 import * as I from './icons';
 import { backendReady, recordRun, telemetryOn } from './backend';
 
@@ -354,75 +355,9 @@ const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? o
 const secs = (ms?: number) => (ms == null ? '' : `${(ms / 1000).toFixed(1)} s`);
 
 // ---------- welcome ----------
+/** The landing page lives in Landing.tsx: hero (pick a photo / try the sample), how it works, privacy, results, FAQ. */
 function Welcome({ onFile, onSample, onNoModel }: { onFile: (f: File) => void; onSample: (s: Sample) => void; onNoModel: () => void }) {
-  const input = useRef<HTMLInputElement>(null);
-  // Tell the visitor up front if this browser can't read photos on the device (no inference, no network: Chrome's own status)
-  const [reader, setReader] = useState<ReaderState | null>(null);
-  useEffect(() => {
-    checkReader().then(setReader);
-  }, []);
-  const [door, zlin] = SAMPLES;
-  // warm the HTTP cache so both samples also work after going offline (the airplane-mode demo)
-  useEffect(() => {
-    for (const s of SAMPLES) new Image().src = s.src;
-  }, []);
-  return (
-    <main className="main hero">
-      <div className="col" style={{ gap: 28, maxWidth: 640 }}>
-        {reader === 'unavailable' && (
-          <p className="nomodel-bar" role="note">
-            <I.Stop />
-            <span>
-              This browser has no on-device model, so Tell can’t read photos here (it never uploads them instead).{' '}
-              <button className="linklike" onClick={onNoModel}>See how to turn it on, and what a check looks like</button>
-            </span>
-          </p>
-        )}
-        <h1 className="h1">See how close a stranger could get before you post.</h1>
-        <p className="for">For parents, sellers and anyone who posts from home.</p>
-        <p className="lede">
-          Tell finds the house numbers, street signs and school names in your photo, right on this device. Then a stranger in the cloud tries to find the place from those words alone.
-        </p>
-        <div className="actions">
-          <button className="btn primary" onClick={() => input.current?.click()}>
-            <I.PhotoIcon />
-            Choose a photo
-          </button>
-          <button className="btn ghost" onClick={() => onSample(zlin)}>
-            Try a sample photo
-          </button>
-          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
-        </div>
-        <dl className="trust">
-          <dt style={{ color: 'var(--safe)' }}>
-            <I.Device />
-          </dt>
-          <dd>Your photo is read here and never uploaded.</dd>
-          <dt style={{ color: 'var(--water)' }}>
-            <I.Cloud />
-          </dt>
-          <dd>Only the words it found go to the cloud, and you can read exactly what was sent.</dd>
-          <dt>
-            <I.Here />
-          </dt>
-          <dd>The distance is measured on this device. The cloud never learns how close it got.</dd>
-        </dl>
-      </div>
-      <div className="col" style={{ alignItems: 'stretch', gap: 20 }}>
-        <RingMap reachM={7} fromM={2_000_000} label="A circle shrinking from country size down to a single front door" caption="From a few words in a photo, a stranger can go from a whole country to one front door. Each ring is ten times closer." durationMs={2600} />
-        <div style={{ display: 'grid', gap: 12, justifyItems: 'center' }}>
-          <button className="sample-card" onClick={() => onSample(door)}>
-            <img src={door.src} alt="" />
-            <span>
-              <b>{door.title}</b>
-              <span>{door.blurb}</span>
-            </span>
-          </button>
-          <p className="caption" style={{ textAlign: 'center' }}>“Try a sample photo” uses a real public street photo from Zlín, Czechia, whose camera location is known, so you see a measured distance.</p>
-        </div>
-      </div>
-    </main>
-  );
+  return <Landing onFile={onFile} onSample={onSample} onNoModel={onNoModel} />;
 }
 
 // ---------- reading ----------

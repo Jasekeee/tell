@@ -2,16 +2,35 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tell: see how close a stranger could get</title>
-    <meta name="description" content="Before you post a photo, Tell shows how close a stranger could get to where it was taken, and helps you fix it. The photo never leaves your device." />
-    <meta property="og:title" content="Tell: see how close a stranger could get before you post" />
-    <meta property="og:description" content="On-device AI reads your photo; only the words go to a cloud stranger, and your device measures how close it got. The photo never leaves your device." />
-    <meta property="og:image" content="https://tell-hybrid.web.app/og.jpg" />
-    <meta property="og:url" content="https://tell-hybrid.web.app/" />
+    <title>Tell · See how close a stranger could get</title>
+    <meta name="description" content="Before you post a photo, see how close a stranger could get to where it was taken, and hide what gives it away. Your photo never leaves your device." />
+    <meta name="application-name" content="Tell" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f7f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1513" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://tell-hybrid.web.app/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tell" />
+    <meta property="og:url" content="https://tell-hybrid.web.app/" />
+    <meta property="og:title" content="See how close a stranger could get before you post" />
+    <meta property="og:description" content="Tell reads your photo on your device, sends only the words it found to a stranger in the cloud, and measures how close its guess got. The photo never leaves." />
+    <meta property="og:image" content="https://tell-hybrid.web.app/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Tell: a ring map closing in on a front door, with the words &quot;See how close a stranger could get.&quot;" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="See how close a stranger could get before you post" />
+    <meta name="twitter:description" content="Tell reads your photo on your device, sends only the words it found to a stranger in the cloud, and measures how close its guess got. The photo never leaves." />
+    <meta name="twitter:image" content="https://tell-hybrid.web.app/og.jpg" />
+    <meta name="twitter:image:alt" content="Tell: a ring map closing in on a front door, with the words &quot;See how close a stranger could get.&quot;" />
+    <style>
+      /* first paint before the app script loads: the page colour, no white flash in dark mode */
+      html { background: #f4f7f5; }
+      @media (prefers-color-scheme: dark) { html { background: #0f1513; } }
+    </style>
   </head>
   <body>
     <div id="root"></div>

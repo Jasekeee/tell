@@ -297,7 +297,7 @@ pre.code { margin: 8px 0 0; padding: var(--s-4); background: var(--sunken); bord
 .sample-card:hover { outline: 1.5px solid var(--rule-strong); }
 
 /* ---------- drop zone ---------- */
-.drop-active::after { content: 'Drop the photo to check it'; position: fixed; inset: 12px; border: 3px dashed var(--water); border-radius: var(--r-sheet); background: rgb(37 101 160 / 0.08); display: grid; place-items: center; font: 600 var(--t-3xl)/1 var(--font-sign); color: var(--water); pointer-events: none; z-index: 10; }
+.drop-active::after { content: 'Drop to check it. It stays on this device.'; position: fixed; inset: 12px; border: 3px dashed var(--water); border-radius: var(--r-sheet); background: rgb(37 101 160 / 0.08); display: grid; place-items: center; font: 600 var(--t-3xl)/1 var(--font-sign); color: var(--water); pointer-events: none; z-index: 10; }
 
 .claims { margin: 10px 0 0; display: grid; gap: 14px; }
 .claims dt { font-weight: 700; font-size: var(--t-s); color: var(--ink-2); }
