@@ -4,7 +4,7 @@ import './styles.css';
 import type { Clue } from '../extract';
 import { readGps, type Gps } from '../exif';
 import {
-  analyze, dailyLimitReached, FIXTURE_ATTACKER, isNewClue, fmtDistance, isFar, LEVEL_NAME, LimitError, measuredLevel, MOCK_DEVICE, NoModelError, OfflineError, RING_M, ringMeters,
+  analyze, dailyLimitReached, safeToPost, FIXTURE_ATTACKER, isNewClue, fmtDistance, isFar, LEVEL_NAME, LimitError, measuredLevel, MOCK_DEVICE, NoModelError, OfflineError, RING_M, ringMeters,
   type Analysis, type Attack, type PhotoInput, type Step,
 } from './engine';
 import { checkReader, prepareReader, type ReaderState } from './reader';
@@ -733,7 +733,7 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onReche
   const m1 = ringMeters(after.attack);
   // safe = the device re-check finds nothing strong left AND (with GPS) the measured guess is far away
   // never "safe" on the strength of the weaker on-device stranger (hybrid fallback): ask for an online re-check
-  const safe = remaining === 0 && isFar(after.attack) !== false && !localStranger(after.attack) && !after.incomplete && !after.withheld;
+  const safe = safeToPost(after, remaining); // engine.ts: never without a measured result (no GPS = can't measure)
   const [saved, setSaved] = useState(false);
   // display only (the verdict above is unchanged): list every clue the re-read still sees, so the count and the list agree.
   // Before-clues still readable, plus strong clues the re-read found that match none of them.

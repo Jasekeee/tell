@@ -131,4 +131,32 @@ describe('analyze (QA Nov 28)', () => {
       expect(a.failedParts).toEqual([]);
     });
   });
+  describe('a photo without location data: no stranger at all (nothing to measure, nothing shown)', () => {
+    for (const phase of ['before', 'after'] as const)
+      it(phase, async () => {
+        reads.full = [clue('Baker Street', 'street_sign', 'center')];
+        reads.tiles = [clue('221B', 'house_number', 'r0c0/center')];
+        answers = () => new Error('must not be called');
+        const { analyze, safeToPost } = await engine();
+        const a = await analyze({ ...photo(), gps: null }, phase, () => {});
+        expect(calls).toEqual([]);
+        expect(a.attack).toMatchObject({ skipped: 'no_gps', sentNothing: true, cluesSent: [], inferenceSource: 'none', gpsKnown: false, distanceM: null });
+        expect(a.steps.find((s) => s.id === 'attack1')?.note).toBe('No location data, so nothing was sent and nothing could be measured');
+        expect(a.clues.map((c) => c.text)).toEqual(['Baker Street', '221B']); // the on-device clues are still shown
+        expect(safeToPost(a, 0)).toBe(false); // can't measure: never "Safe to post"
+      });
+  });
+  it('safeToPost: only with a measured result, a complete read, nothing withheld, not the on-device stranger', async () => {
+    const { safeToPost, nothingToSend } = await engine();
+    const base = { phase: 'after' as const, clues: [], steps: [], readingRequests: [], cloudRequests: [], imageDataInAnyRequest: false, totalMs: 1 };
+    const far = { ...nothingToSend({ gps: GPS }), inferenceSource: 'in_cloud', distanceM: 2_000_000, guessed: true, nothingToSend: false, skipped: undefined };
+    expect(safeToPost({ ...base, attack: far }, 0)).toBe(true);
+    expect(safeToPost({ ...base, attack: nothingToSend({ gps: GPS }) }, 0)).toBe(true); // GPS + nothing left = no guess
+    expect(safeToPost({ ...base, attack: far }, 1)).toBe(false);
+    expect(safeToPost({ ...base, attack: far, incomplete: true }, 0)).toBe(false);
+    expect(safeToPost({ ...base, attack: far, withheld: 1 }, 0)).toBe(false);
+    expect(safeToPost({ ...base, attack: { ...far, inferenceSource: 'on_device' } }, 0)).toBe(false);
+    expect(safeToPost({ ...base, attack: { ...far, distanceM: 400 } }, 0)).toBe(false);
+    expect(safeToPost({ ...base, attack: nothingToSend({ gps: null }) }, 0)).toBe(false); // no GPS: can't measure
+  });
 });

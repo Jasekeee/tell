@@ -72,6 +72,8 @@ export interface Attack {
   sentNothing?: boolean;
   /** No line of text was left to send, so no stranger was asked at all (nothingToSend). */
   nothingToSend?: boolean;
+  /** The stranger was not asked at all, and why (skippedAttack). Nothing was sent. */
+  skipped?: 'nothing_to_send' | 'no_gps';
 }
 
 export interface Analysis {
@@ -108,11 +110,28 @@ export interface Analysis {
  * never treats it as the weaker on-device stranger, and `nothingToSend` lets it say why.
  */
 export function nothingToSend(input: Pick<PhotoInput, 'gps'>): Attack {
+  return skippedAttack(input, 'nothing_to_send');
+}
+/**
+ * No stranger asked, nothing sent. `skipped` says why: "nothing_to_send" (no line of text left) or "no_gps" (the photo
+ * has no location data, so the device couldn't measure the guess and nothing would be shown: CLAUDE.md never shows the
+ * stranger's own claim as the result). inferenceSource "none": neither cloud nor device.
+ */
+export function skippedAttack(input: Pick<PhotoInput, 'gps'>, why: 'nothing_to_send' | 'no_gps'): Attack {
   return {
     claimedPrecision: 'none', claimedRadiusM: 0, distanceM: null, gpsKnown: input.gps != null, guessed: false, reasoning: [],
-    model: 'none (nothing to send)', latencyMs: 0, inferenceSource: 'none', sentPrompt: '', cluesSent: [], origin: 'live',
-    grounding: 'none', maps: null, sentNothing: true, nothingToSend: true,
+    model: why === 'no_gps' ? 'none (no location data)' : 'none (nothing to send)', latencyMs: 0, inferenceSource: 'none', sentPrompt: '',
+    cluesSent: [], origin: 'live', grounding: 'none', maps: null, sentNothing: true, nothingToSend: why === 'nothing_to_send', skipped: why,
   };
+}
+
+/**
+ * "Safe to post" after hiding: the device re-check finds no strong clue, the read was complete, no coordinates were
+ * withheld, the answer is not the weaker on-device stranger, and the device MEASURED that the stranger can't get close
+ * (GPS known and the guess far away or no guess). Without GPS it is never safe: Tell can't measure, so it says so.
+ */
+export function safeToPost(after: Analysis, remainingStrong: number): boolean {
+  return remainingStrong === 0 && isFar(after.attack) === true && after.attack.inferenceSource !== 'on_device' && !after.incomplete && !after.withheld;
 }
 
 /** Which stranger answer to show after the re-test: an on-device answer never replaces an in-cloud one. */
@@ -338,10 +357,13 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
   const attack = (all: Clue[], s: Step, which: 'attackFull' | 'attackMerged'): Promise<Attack> => {
     const clues = sendableClues(all); // coordinates printed in the photo stay on the device
     start(s);
-    if (!clues.length) {
-      // nothing readable left: don't spend a (daily-limited) call on "(no clues)"; nothing leaves the device
-      const a = nothingToSend(input);
-      finish(s, { source: a.inferenceSource, model: a.model, ms: 0, note: 'Nothing readable was left, so nothing was sent' });
+    if (!input.gps || !clues.length) {
+      // no location data: the device can't measure the guess, and the stranger's own claim is never shown as the
+      // result, so the call would buy nothing on screen: nothing leaves the device.
+      // nothing readable left: don't spend a (daily-limited) call on "(no clues)".
+      const a = skippedAttack(input, !input.gps ? 'no_gps' : 'nothing_to_send');
+      const note = a.skipped === 'no_gps' ? 'No location data, so nothing was sent and nothing could be measured' : 'Nothing readable was left, so nothing was sent';
+      finish(s, { source: a.inferenceSource, model: a.model, ms: 0, note });
       emit();
       return Promise.resolve(a);
     }
