@@ -439,3 +439,11 @@ pre.code { margin: 8px 0 0; padding: var(--s-4); background: var(--sunken); bord
   .ledger td:first-child .caption { font-weight: 400; }
   .ledger td.num { justify-self: end; }
 }
+
+/* Proof ledger: the stranger's tries, in order */
+.attempts { margin: 8px 0 0; padding-left: 1.3em; display: grid; gap: 3px; font-size: var(--t-xs); color: var(--ink-2); }
+.attempts li.fail { color: var(--ink-2); }
+.attempts li.ok { color: var(--ink); font-weight: 700; }
+.attempts li span:first-child { font-family: var(--font-code); font-weight: 400; }
+.attempts .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 560px) { .ledger td:first-child .attempts { font-weight: 400; } }

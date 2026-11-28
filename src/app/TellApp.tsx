@@ -417,8 +417,10 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
                     {s.id === 'tiles' && s.status === 'running' && s.progress ? ` (${s.progress.done} of ${s.progress.total})` : ''}
                   </div>
                   <div className="where">
-                    {s.where === 'device' || s.source === 'on_device' ? <I.Device /> : <I.Cloud />}
-                    {s.where === 'device'
+                    {s.id === 'load' ? <I.PhotoIcon /> : s.where === 'device' || s.source === 'on_device' ? <I.Device /> : <I.Cloud />}
+                    {s.id === 'load'
+                      ? 'From this website'
+                      : s.where === 'device'
                       ? 'On this device'
                       : s.source === 'none'
                         ? s.model === 'none (no location data)' ? 'Not needed: no location data to check against' : 'Not sent: nothing readable was left'
@@ -959,7 +961,19 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
               {runs.flatMap((r) =>
                 r.steps.filter((s) => s.status !== 'waiting').map((s) => (
                   <tr key={r.phase + s.id}>
-                    <td>{r.phase === 'after' ? 'After hiding: ' : ''}{s.what}{s.note && s.status !== 'done' ? <div className="caption">{s.note}</div> : null}</td>
+                    <td>
+                      {r.phase === 'after' ? 'After hiding: ' : ''}{s.what}{s.note && s.status !== 'done' ? <div className="caption">{s.note}</div> : null}
+                      {/* the stranger's fallback chain, in order: which tries failed and why, and which one answered */}
+                      {s.id === answeringStep(r) && r.attack.attempts && r.attack.attempts.length > 0 && (
+                        <ol className="attempts">
+                          {r.attack.attempts.map((t, k) => (
+                            <li key={k} className={t.status === 'ok' ? 'ok' : 'fail'}>
+                              <span>{t.model}</span> {attemptLabel(t)} <span className="num">{secs(t.ms)}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </td>
                     <td>{s.source ? <span className={`src ${s.source}`}>{s.source}</span> : <span className="muted">{s.status === 'skipped' ? 'not run' : '…'}</span>}</td>
                     <td>{s.model ?? ''}</td>
                     <td className="num">{s.source === 'none' ? 'skipped' : s.status === 'done' ? secs(s.ms) : s.status}</td>
@@ -1092,6 +1106,17 @@ function SentBlock({ run, shownFirst, title }: { run: Analysis; shownFirst: Show
     </div>
   );
 }
+
+/** Plain words for one try of the stranger test (engine.ts StrangerAttempt). */
+function attemptLabel(t: { status: string; source?: string }) {
+  if (t.status === 'ok') return t.source === 'on_device' ? 'answered (on this device)' : 'answered (in the cloud)';
+  return t.status === 'quota' ? 'failed: daily limit' : t.status === 'blocked' ? 'blocked by the bot check' : t.status === 'offline' ? 'failed: offline' : 'failed: server error';
+}
+/** The step whose answer the check used: the re-test, unless it was skipped or fell back (then the first test). */
+const answeringStep = (r: Analysis) => {
+  const a2 = r.steps.find((s) => s.id === 'attack2');
+  return a2 && a2.status === 'done' && !r.retestFellBack && a2.source !== 'none' ? 'attack2' : 'attack1';
+};
 
 function pretty(body: string) {
   try {
