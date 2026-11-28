@@ -74,6 +74,10 @@ export interface Attack {
   nothingToSend?: boolean;
   /** The stranger was not asked at all, and why (skippedAttack). Nothing was sent. */
   skipped?: 'nothing_to_send' | 'no_gps';
+  /** Every try in the fallback chain, in order (live calls only). The last one is the answer shown. */
+  attempts?: StrangerAttempt[];
+  /** Wall time of the whole chain, all tries and waits included (latencyMs is only the answering try). */
+  totalMs?: number;
 }
 
 export interface Analysis {
@@ -249,6 +253,24 @@ function modelChain() {
 const isNetworkError = (msg: string) => !navigator.onLine || /Failed to fetch|NetworkError|ERR_INTERNET/i.test(msg);
 const isQuotaError = (msg: string) => /429|quota|RESOURCE_EXHAUSTED/i.test(msg);
 
+/** One try of the stranger test in the fallback chain (Attack.attempts). */
+export interface StrangerAttempt {
+  model: string;
+  /** cloud = ONLY_IN_CLOUD; hybrid = the last try, PREFER_IN_CLOUD (the SDK may fall back to the device). */
+  mode: 'cloud' | 'hybrid';
+  /** ok = answered; quota = 429/limit; blocked = App Check / permission refused; offline = no network; error = anything else. */
+  status: 'ok' | 'error' | 'quota' | 'blocked' | 'offline';
+  ms: number;
+  /** For ok: where it actually ran ("in_cloud" / "on_device"). */
+  source?: string;
+}
+export function attemptStatus(msg: string): StrangerAttempt['status'] {
+  if (isNetworkError(msg)) return 'offline';
+  if (isQuotaError(msg)) return 'quota';
+  if (/app ?check|appcheck|403|permission|forbidden|recaptcha|attestation/i.test(msg)) return 'blocked';
+  return 'error';
+}
+
 /**
  * The stranger test, with Firebase AI Logic's hybrid routing.
  * 1. Cloud models first (ONLY_IN_CLOUD), across the free-tier fallback chain.
@@ -297,13 +319,28 @@ async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
     };
   };
 
+  // every attempt, for the proof page: which model, how it ended, how long it took (the shown latency is only the last)
+  const attempts: StrangerAttempt[] = [];
+  const T0 = performance.now();
+  const timed = async (model: string, hybrid: boolean): Promise<Attack> => {
+    const t = performance.now();
+    try {
+      const a = await once(model, hybrid);
+      attempts.push({ model: a.model, mode: hybrid ? 'hybrid' : 'cloud', status: 'ok', ms: Math.round(performance.now() - t), source: a.inferenceSource });
+      return { ...a, attempts: [...attempts], totalMs: Math.round(performance.now() - T0) };
+    } catch (e) {
+      attempts.push({ model, mode: hybrid ? 'hybrid' : 'cloud', status: attemptStatus((e as Error).message ?? String(e)), ms: Math.round(performance.now() - t) });
+      throw e;
+    }
+  };
+
   if (navigator.onLine) {
     for (const model of chain.slice(0, -1)) {
       if (exhausted().has(model)) continue;
       let next = false;
       for (let attempt = 0; attempt < 2 && !next; attempt++) {
         try {
-          return await once(model, false);
+          return await timed(model, false);
         } catch (e) {
           const msg = (e as Error).message ?? String(e);
           lastErr = e as Error;
@@ -321,7 +358,7 @@ async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
   }
   // Last attempt: PREFER_IN_CLOUD. The SDK tries the cloud, then falls back to the on-device model by itself.
   try {
-    return await once(hybridModel, true);
+    return await timed(hybridModel, true);
   } catch (e) {
     const msg = (e as Error).message ?? String(e);
     lastErr = e as Error;
@@ -384,7 +421,7 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
     const p = FIXTURE_ATTACKER ? fixtureAttack(clues, input, which, phase) : liveAttack(clues, input.gps);
     return p.then(
       (a) => {
-        finish(s, { source: a.inferenceSource, model: a.model, ms: a.latencyMs || undefined });
+        finish(s, { source: a.inferenceSource, model: a.model, ms: a.totalMs ?? (a.latencyMs || undefined) }) // the whole chain, not only the answering try;
         emit();
         return a;
       },

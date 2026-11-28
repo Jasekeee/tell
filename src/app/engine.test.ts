@@ -170,5 +170,32 @@ describe('analyze (QA Nov 28)', () => {
     expect(a.incomplete).toBe(false);
     expect(safeToPost(a, 0)).toBe(true);
   });
+  it('records every try of the fallback chain, and the step time covers all of them (QA2 run A: 500 then 429)', async () => {
+    reads.full = [clue('Třída Tomáše Bati', 'street_sign', 'center')];
+    reads.tiles = [];
+    let n = 0;
+    answers = (_c, hybrid) => {
+      n++;
+      if (hybrid) return { source: 'in_cloud', lat: 49.2, lng: 17.6 };
+      return n === 1 ? new Error('[500] internal error') : n === 2 ? new Error('[500] internal error') : n === 3 ? new Error('[429] RESOURCE_EXHAUSTED quota') : new Error('[403] App Check token is invalid');
+    };
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const { analyze } = await engine();
+    const p = analyze(photo(), 'before', () => {});
+    await vi.runAllTimersAsync();
+    const a = await p;
+    vi.useRealTimers();
+    // 2 cloud models before the hybrid one: the first retried once after a 500, the second hit its quota
+    expect(a.attack.attempts?.map((t) => [t.mode, t.status])).toEqual([['cloud', 'error'], ['cloud', 'error'], ['cloud', 'quota'], ['hybrid', 'ok']]);
+    expect(a.attack.attempts?.at(-1)?.source).toBe('in_cloud');
+    expect(a.attack.totalMs).toBeGreaterThanOrEqual(a.attack.latencyMs);
+    expect(a.steps.find((s) => s.id === 'attack1')?.ms).toBe(a.attack.totalMs);
+  });
+  it('classifies a failed try', async () => {
+    const { attemptStatus } = await engine();
+    expect(attemptStatus('[403] Firebase App Check token is invalid')).toBe('blocked');
+    expect(attemptStatus('AI/api-not-enabled: 429 Too Many Requests, quota exceeded')).toBe('quota');
+    expect(attemptStatus('[500] Internal')).toBe('error');
+  });
 });
 
