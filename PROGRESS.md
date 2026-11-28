@@ -4,7 +4,9 @@ Deadline: **Nov 30, 2026, 2:00 PM PT** (Dec 1, 03:00 UTC+5). Internal: code-comp
 Nov 29 video and polish, Nov 30 buffer.
 Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`.
 
-## STATUS (updated Nov 27, 13:15 UTC+5, autonomous mode)
+## STATUS (updated Nov 28, 14:00 UTC+5, autonomous mode)
+
+**Nov 28:** draft-v6 recorded (Safe to post reached, 2 cloud calls). No new photos and no "billing on" yet. A fresh judge is reviewing v6.
 
 **Nov 27, 13:15:** free quota reset. Video Phase 2 done: `videos/draft-v4.mp4` (2:24), fix step reaches "Safe to post", online iOS Simulator take (347 m). About 6 cloud calls used.
 **Nov 27, 14:00:** a fresh judge reviewed draft-v4 (Tech 4 · Design 3 · Impact 4 · Idea 4). The main problems were clue boxes beside the clues, cropped headings, a blurry offline clip, tiny iOS text, and two captions claiming things not shown. Fixed in the app (live): the clue boxes now cover the area Tell hides. Accessibility check (axe) clean on all 18 screens, light and dark. Draft-v5 is being recorded with the rest. No new photos in `~/tell/photos/` yet, and no "billing on" yet, so the Maps test waits (NEEDS JAKE 4).
@@ -15,7 +17,7 @@ Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`
 | Hosting | ✅ https://tell-hybrid.web.app | Redeploy after each fix (pre-approved) |
 | Hybrid inference | ✅ new | Stranger test falls back to Gemini Nano via the SDK (`PREFER_IN_CLOUD`) |
 | README, Devpost text, rules checklist | 90% | Hybrid, iOS (Simulator-verified), privacy rules done. Left: video URL, iPhone status, Maps numbers |
-| Demo video draft | 90% | `videos/draft-v5.mp4` (2:24 incl. an 8 s placeholder card for your iPhone shot): judge fixes in (new clue boxes, whole UI, sharp iOS crops). Today's re-take ended on "No guess, but 2 clues can still be read" (a corner of the sign showed), so v5 doesn't show "Safe to post"; v4 does. Nov 28 after 13:00: one fresh take with "Hide more" until "Safe to post" → draft-v6 |
+| Demo video draft | 95% | `videos/draft-v6.mp4` (2:29 incl. an 8 s placeholder card for your iPhone shot): fresh Nov 28 take, 337 m → hide → "No guess" → **Safe to post** → cleaned photo saved; all judge fixes from v4/v5. Left: your iPhone shot and your voice |
 | iOS app | 85% | Simulator-verified: Apple on-device reading, cloud stranger + on-device fallback, exact hide boxes, 49 tests. Judge #2 fixes done. Needs your iPhone |
 | Maps switch (Friday) | ✅ ready | Billing first (you), then the 16-call test (me) |
 
@@ -61,8 +63,8 @@ plus the on-device stranger. App Check works on the hosted domain, but sometimes
 6. **3–5 photos at public places (~30 min walk).** Shop fronts with Latin-script names, street signs, building numbers on public buildings.
    **No brand logos in the photo you'll film** (the rules forbid third-party trademarks in the video). Camera setting: Formats → **Most Compatible** (JPEG),
    Location on. AirDrop them to the Mac and drop them in `~/tell/photos/`. I'll test them.
-7. **Watch `~/tell/videos/draft-v5.mp4` (2.5 min, with a placeholder computer voice; v6 comes Nov 28 afternoon) and decide:** (a) keep the public Zlín sample as the hero photo, or re-film with your own
-   public-place photo; (b) add the optional iPhone airplane-mode shot. Tomorrow's take adds "Hide more" until "Safe to post".
+7. **Watch `~/tell/videos/draft-v6.mp4` (2.5 min, with a placeholder computer voice) and decide:** (a) keep the public Zlín sample as the hero photo, or re-film with your own
+   public-place photo; (b) add the optional iPhone airplane-mode shot. It now reaches "Safe to post" (Nov 28 take).
 8. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
 9. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
 10. **Nov 30, before submitting (5 min):** GitHub → Jasekeee/tell → Settings → Change visibility → **Public**. Then check that "Apache-2.0 license" shows in the About box.
