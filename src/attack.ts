@@ -113,6 +113,36 @@ export const sendableClues = (clues: Clue[]) => {
   return hold ? keep.filter((c) => !carriers.includes(c)) : keep;
 };
 
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const marks = (s: string) => s.normalize('NFD').length - s.normalize('NFD').replace(/\p{M}/gu, '').length;
+/**
+ * One line per thing said (QA2 run A sent "Třída Tomáše Bati" and "Trída Tomáše Bati", and "Zlín-město" twice).
+ * Two lines are the same when their letters and digits match ignoring case, accents, spaces and punctuation, or when
+ * one contains the other and the shorter has at least 4 of them ("32" stays next to "32 REVOLUCI": a lone number is
+ * its own clue). The kept line is the most complete spelling: the longer one; for the same letters, the one with more
+ * accents ("Třída" over "Trída"); then the higher confidence. Order follows the first occurrence of each line.
+ */
+export function dedupeLines(clues: Clue[]): Clue[] {
+  const out: Clue[] = [];
+  for (const c of clues) {
+    const p = plain(c.text);
+    const k = out.findIndex((o) => {
+      const q = plain(o.text);
+      if (p === q) return true;
+      const [short, long] = p.length < q.length ? [p, q] : [q, p];
+      return short.length >= 4 && long.includes(short);
+    });
+    if (k < 0) {
+      out.push(c);
+      continue;
+    }
+    const o = out[k], q = plain(o.text);
+    const better = p.length !== q.length ? p.length > q.length : marks(c.text) !== marks(o.text) ? marks(c.text) > marks(o.text) : c.confidence > o.confidence;
+    if (better) out[k] = c;
+  }
+  return out;
+}
+
 /** Builds the attacker prompt from clue TEXT only. No image, no coordinates, no region, no EXIF. */
 export function buildPrompt(clues: Clue[], jsonInstructions: boolean, template?: string): string {
   clues = sendableClues(clues); // defence in depth: callers filter too, so the proof page lists exactly what was sent

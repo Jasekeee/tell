@@ -249,3 +249,21 @@ describe('stranger test #2 fell back to the device (QA Nov 28)', () => {
     expect(keepCloudAnswer(device, attack({ inferenceSource: 'on_device' }))).not.toBe(device);
   });
 });
+
+describe('sent lines are de-duplicated (QA2 run A sent 8 lines with repeats)', () => {
+  it('keeps the most complete spelling, one line per thing said, and the proof numbers still match', async () => {
+    const { dedupeLines } = await import('../attack');
+    const run: Clue[] = [
+      clue('Třída Tomáše Bati Zlín-město', 'shop_sign'), clue('Trída Tomáše Bati'), clue('Třída Tomáše Bati'), clue('Zlín-město'),
+      { ...clue('zlín město', 'other'), confidence: 0.8 }, clue('32 REVOLUCI', 'landmark'), clue('32', 'house_number'), clue('REVOLUČNÍ'), clue('Revolucni'),
+    ];
+    const sent = dedupeLines(run);
+    expect(sent.map((c) => c.text)).toEqual(['Třída Tomáše Bati Zlín-město', '32 REVOLUCI', '32', 'REVOLUČNÍ']);
+    const shown = shownClues(run);
+    for (const c of sent) expect(shownNumber(c, shown), c.text).not.toBeNull();
+    // the spelling with accents wins over the same letters without
+    expect(dedupeLines([clue('Trida Tomase Bati'), clue('Třída Tomáše Bati')]).map((c) => c.text)).toEqual(['Třída Tomáše Bati']);
+    // different things stay
+    expect(dedupeLines([clue('Baker Street'), clue('Baker Road')])).toHaveLength(2);
+  });
+});

@@ -13,7 +13,7 @@
  * - Every request that leaves the page is logged (netwatch) so the proof page can show it.
  */
 import { extract, mergeClues, type CallResult, type Clue } from '../extract';
-import { buildPrompt, isRealGuess, looksLikeCoordinates, runAttacker, sendableClues, type Precision } from '../attack';
+import { buildPrompt, dedupeLines, isRealGuess, looksLikeCoordinates, runAttacker, sendableClues, type Precision } from '../attack';
 import { getAttackerConfig } from '../config';
 import { haversineMeters } from '../geo';
 import type { Gps } from '../exif';
@@ -405,7 +405,7 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
 
   const [sFull, sTiles, sA1, sA2] = steps;
   const attack = (all: Clue[], s: Step, which: 'attackFull' | 'attackMerged'): Promise<Attack> => {
-    const clues = sendableClues(all); // coordinates printed in the photo stay on the device
+    const clues = dedupeLines(sendableClues(all)); // coordinates printed in the photo stay on the device; one line per thing said
     start(s);
     if (!input.gps || !clues.length) {
       // no location data: the device can't measure the guess, and the stranger's own claim is never shown as the
