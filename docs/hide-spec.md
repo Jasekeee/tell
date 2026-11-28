@@ -39,7 +39,8 @@ The quarters are exact halves (no overlap; `src/image.ts`), so these boxes line 
 ## 3. Areas per clue
 
 Clues are grouped as before (`shownClues`: strong clues, longest text first, a clue folds into a group when
-`!isNewClue(c, [group[0]])`; "strong" = `isStrong` with the default `strongMinConfidence`, which the golden cases
+`!isNewClue(c, [group[0]])`; for texts under 4 characters (tokens joined), `isNewClue` is false when every token is
+already said OR the joined characters are equal, so "92 a" and "92a" are one clue; "strong" = `isStrong` with the default `strongMinConfidence`, which the golden cases
 assume). For each group:
 
 - `reads` = the distinct fine read boxes of its members, in member order.
@@ -99,13 +100,16 @@ pixels; iOS may use Vision text/rectangle boxes instead (`ios/Tell/Pixels/TextLo
 Which boxes are added (web):
 
 1. **Own plate**: for each fine read, `snapRead(read)` (below). Every plate found is added.
-2. **Nearby plate**, only for `house_number`, `street_sign`, `shop_sign` clues none of whose reads found an own plate:
+2. **Nearby plate**, only for clues with at least one `house_number`, `street_sign` or `shop_sign` member (a group led
+   by the landmark "32 REVOLUCI" that holds the house number "32" counts) none of whose reads found an own plate:
    for each read, probe boxes of the read's size (16x16) with top-left `(r0 + i*8, c0 + j*8)` for `i in -2..2`,
    `j in -4..4` (rows: within 1 read-height; columns: within 2 read-widths, because Nano's cell is most often off
-   sideways), skipping probes that leave the photo. Run `snapRead(probe)` on each; collect distinct plates. Drop plates
-   that overlap (share a cell with) any clue's own plate from step 1 (the street sign's plate is not the house
-   number's). Add the one whose centre is nearest the read's centre (Euclidean, in cells; ties: first found, probes in
-   row-major order). At most one nearby plate per clue.
+   sideways), skipping probes that leave the photo. Run `snapRead(probe)` on each; collect distinct plates. Sort them
+   by (1) taken: 0 if the plate overlaps (shares a cell with) no clue's own plate from step 1, else 1, then (2) centre
+   distance to the read's centre (Euclidean, in cells), ties: first found (reads in order, probes row-major). Add the
+   first. So a house number takes its own unclaimed plate, not the street sign's, but two clues on one sign share it
+   (QA Nov 28: "Třída Tomáše Bati" read just above the sign that "Zlín-město" had snapped to). At most one nearby
+   plate per clue.
 
 Web algorithm, on a 192x192 RGBA thumbnail of the upright photo (2x2 samples per cell; `RES = 2`):
 
@@ -127,8 +131,9 @@ Measured on the 23 real photos (Nov 25 Nano output), default hidden without → 
 Zlín (Nov 25 read) 14.6 → 22.0 % and (Nov 28 read, the sample) 15.4 → 24.5 % (sign + the yellow 32 plate, found
 by the nearby search when Nano's cell missed it; the 32 area is tidied to a rectangle, the sign's tidy would pass the
 25 % budget so it keeps its stepped shape),
-e08 9.1 → 18.1 % (Cape Town road sign, tidied), e01 20.9 → 21.5 % (a corner of blue tiles: a harmless extra), all others
-unchanged; every photo stays under 25 %. 8–40 ms per photo. A sky false positive on e11 is rejected by the
+e08 9.1 → 18.1 % (Cape Town road sign, tidied), e01 20.9 → 27.0 % (the blue "92a улица Труда" sign, found by the nearby search since plates may be shared,
+plus a harmless corner of blue tiles), all others unchanged. Only e01 passes 25 % with snapping, because it
+covers a real sign Nano's cells missed. QA Nov 28 Zlín runs (three real reads): sign and 32 plate 100 % hidden in each. 8–40 ms per photo. A sky false positive on e11 is rejected by the
 enclosed-letters test. Synthetic cases: `src/app/snap.test.ts`.
 
 The Result screen outlines, the Fix pre-fill, "Hide more" and the saved file all use the same snapped clues

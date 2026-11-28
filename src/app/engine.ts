@@ -139,8 +139,9 @@ export function isNewClue(c: Clue, seen: Clue[]): boolean {
   const joined = t.join('');
   return !seen.some((s) => {
     const st = tokens(s.text);
-    if (joined.length < 4) return t.every((x) => st.includes(x));
     const sj = st.join('');
+    // short: every word already said, or the same characters split differently ("92 a" and "92a", QA Nov 28)
+    if (joined.length < 4) return t.every((x) => st.includes(x)) || joined === sj;
     return sj.includes(joined) || (joined.includes(sj) && sj.length >= 4);
   });
 }

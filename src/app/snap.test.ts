@@ -83,6 +83,30 @@ describe('snapped clues', () => {
     const n32 = snapped.find((c) => c.text === '32')!;
     expect(n32.reads).toEqual([{ r0: 32, c0: 48, r1: 48, c1: 64 }, { r0: 32, c0: 77, r1: 39, c1: 85 }]);
   });
+  it('two clues on one sign share its plate (QA Nov 28: "Třída Tomáše Bati" read just above the sign was left on bare wall)', () => {
+    const px = sign().fill({ r0: 32, c0: 77, r1: 39, c1: 85 }, YELLOW).fill({ r0: 34, c0: 79, r1: 37, c1: 83 }, [20, 20, 20]);
+    const snapped = snapShown(shownClues([
+      { type: 'street_sign', text: 'Třída Tomáše Bati', region: 'r0c0/center', confidence: 0.9 }, // rows 16-32: above the sign
+      { type: 'street_sign', text: 'Zlín-město', region: 'r1c0/top-right', confidence: 0.9 }, // on the sign: its own plate
+      { type: 'house_number', text: '32', region: 'r0c1/center', confidence: 0.9 },
+    ]), px);
+    const plate = { r0: 37, c0: 10, r1: 56, c1: 47 };
+    expect(snapped.find((c) => c.text === 'Třída Tomáše Bati')!.reads).toContainEqual(plate);
+    expect(snapped.find((c) => c.text === 'Zlín-město')!.reads).toContainEqual(plate);
+    // the house number still takes its own (unclaimed) plate, not the street sign
+    const n32 = snapped.find((c) => c.text === '32')!;
+    expect(n32.reads).toContainEqual({ r0: 32, c0: 77, r1: 39, c1: 85 });
+    expect(n32.reads).not.toContainEqual(plate);
+  });
+  it('a group led by a landmark but holding a house number still searches nearby ("32 REVOLUCI" + "32")', () => {
+    const px = sign().fill({ r0: 32, c0: 77, r1: 39, c1: 85 }, YELLOW).fill({ r0: 34, c0: 79, r1: 37, c1: 83 }, [20, 20, 20]);
+    const snapped = snapShown(shownClues([
+      { type: 'landmark', text: '32 REVOLUCI', region: 'top-right', confidence: 0.9 },
+      { type: 'house_number', text: '32', region: 'r0c1/center', confidence: 0.9 },
+    ]), px);
+    expect(snapped).toHaveLength(1);
+    expect(snapped[0].reads).toContainEqual({ r0: 32, c0: 77, r1: 39, c1: 85 });
+  });
   it('a sign type with no plate nearby gains nothing', () => {
     const shown = shownClues([{ type: 'house_number', text: '32', region: 'r1c1/bottom-right', confidence: 1 }]);
     expect(snapShown(shown, sign())[0]).toBe(shown[0]);

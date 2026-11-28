@@ -74,6 +74,10 @@ describe('on-device output', () => {
     const full = [clue('Třída Tomáše Bati Zlín-město', 'shop_sign')];
     expect(isNewClue(clue('Trída Tomáše Bati'), full)).toBe(false);
     expect(isNewClue(clue('32', 'house_number'), full)).toBe(true);
+    // the same short number split differently is the same clue (QA Nov 28: "92 a" dashed next to "92a")
+    expect(isNewClue(clue('92 a', 'house_number'), [clue('92a', 'house_number')])).toBe(false);
+    expect(isNewClue(clue('92a', 'house_number'), [clue('92 a', 'house_number')])).toBe(false);
+    expect(isNewClue(clue('92b', 'house_number'), [clue('92 a', 'house_number')])).toBe(true);
   });
 });
 

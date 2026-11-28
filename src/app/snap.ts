@@ -203,8 +203,8 @@ const dist = (a: Rect, b: Rect) => Math.hypot(centre(a)[0] - centre(b)[0], centr
  * it sits on, so a wrong snap can never uncover the real text.
  * 1. Own plate: a read whose cell holds a plate (snapRead) adds that plate.
  * 2. Nearby plate: a house number / street sign / shop sign none of whose reads found a plate gets the nearest plate
- *    in the neighbourhood of its reads (centre distance), skipping plates another clue already claimed in step 1
- *    (the street sign's plate is not the house number's).
+ *    in the neighbourhood of its reads (centre distance), preferring plates no other clue claimed in step 1 (the
+ *    street sign's plate is not the house number's), else sharing the nearest claimed one (two clues on one sign).
  * `cellReads` = Nano's own cells; `reads` = those cells followed by the plates.
  */
 export function snapShown(shown: ShownClue[], px: Pixels | null | undefined): ShownClue[] {
@@ -214,11 +214,14 @@ export function snapShown(shown: ShownClue[], px: Pixels | null | undefined): Sh
   const out = shown.map((c, k) => {
     if (!c.reads.length) return c;
     let plates = own[k];
-    if (!plates.length && PLATE_TYPES.has(c.type)) {
+    // any member counts: "32" folded into a group led by the landmark "32 REVOLUCI" is still a house number
+    if (!plates.length && c.members.some((m) => PLATE_TYPES.has(m.type))) {
+      // nearest plate, preferring one no other clue sits on: the house number takes its own plate, not the street
+      // sign's; but two clues on one sign may share it (QA Nov 28: "Třída Tomáše Bati" read just above the sign
+      // that "Zlín-město" had snapped to was left on bare wall)
       const near = c.reads
-        .flatMap((r) => platesNear(px, r).map((p) => ({ p, d: dist(p, r) })))
-        .filter(({ p }) => !claimed.some((q) => overlaps(p, q)))
-        .sort((a, b) => a.d - b.d);
+        .flatMap((r) => platesNear(px, r).map((p) => ({ p, d: dist(p, r), taken: claimed.some((q) => overlaps(p, q)) ? 1 : 0 })))
+        .sort((a, b) => a.taken - b.taken || a.d - b.d);
       plates = near.length ? [near[0].p] : [];
     }
     if (!plates.length) return c;
