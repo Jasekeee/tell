@@ -6,7 +6,7 @@ Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`
 
 ## STATUS (updated Nov 28, 14:00 UTC+5, autonomous mode)
 
-**Nov 28:** draft-v6 recorded (Safe to post reached, 2 cloud calls). No new photos and no "billing on" yet. A fresh judge is reviewing v6.
+**Nov 28:** draft-v6 recorded (Safe to post reached, 2 cloud calls). No new photos and no "billing on" yet. Judge on v6: 4/4/3/4 → fixed: Proof page numbers match the result screen, the stranger's self-contradicting claim is called out (web + iOS), captions/crops; draft-v7.
 
 **Nov 27, 13:15:** free quota reset. Video Phase 2 done: `videos/draft-v4.mp4` (2:24), fix step reaches "Safe to post", online iOS Simulator take (347 m). About 6 cloud calls used.
 **Nov 27, 14:00:** a fresh judge reviewed draft-v4 (Tech 4 · Design 3 · Impact 4 · Idea 4). The main problems were clue boxes beside the clues, cropped headings, a blurry offline clip, tiny iOS text, and two captions claiming things not shown. Fixed in the app (live): the clue boxes now cover the area Tell hides. Accessibility check (axe) clean on all 18 screens, light and dark. Draft-v5 is being recorded with the rest. No new photos in `~/tell/photos/` yet, and no "billing on" yet, so the Maps test waits (NEEDS JAKE 4).
@@ -17,7 +17,7 @@ Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`
 | Hosting | ✅ https://tell-hybrid.web.app | Redeploy after each fix (pre-approved) |
 | Hybrid inference | ✅ new | Stranger test falls back to Gemini Nano via the SDK (`PREFER_IN_CLOUD`) |
 | README, Devpost text, rules checklist | 90% | Hybrid, iOS (Simulator-verified), privacy rules done. Left: video URL, iPhone status, Maps numbers |
-| Demo video draft | 95% | `videos/draft-v6.mp4` (2:29 incl. an 8 s placeholder card for your iPhone shot): fresh Nov 28 take, 337 m → hide → "No guess" → **Safe to post** → cleaned photo saved; all judge fixes from v4/v5. Left: your iPhone shot and your voice |
+| Demo video draft | 95% | `videos/draft-v7.mp4` (2:27 incl. an 8 s placeholder card for your iPhone shot): fresh Nov 28 take, 293 m → hide → "No guess" → **Safe to post** → saved; offline 166 km; judge v6 fixes in. Left: your iPhone shot and your voice |
 | iOS app | 85% | Simulator-verified: Apple on-device reading, cloud stranger + on-device fallback, exact hide boxes, 49 tests. Judge #2 fixes done. Needs your iPhone |
 | Maps switch (Friday) | ✅ ready | Billing first (you), then the 16-call test (me) |
 
@@ -63,7 +63,7 @@ plus the on-device stranger. App Check works on the hosted domain, but sometimes
 6. **3–5 photos at public places (~30 min walk).** Shop fronts with Latin-script names, street signs, building numbers on public buildings.
    **No brand logos in the photo you'll film** (the rules forbid third-party trademarks in the video). Camera setting: Formats → **Most Compatible** (JPEG),
    Location on. AirDrop them to the Mac and drop them in `~/tell/photos/`. I'll test them.
-7. **Watch `~/tell/videos/draft-v6.mp4` (2.5 min, with a placeholder computer voice) and decide:** (a) keep the public Zlín sample as the hero photo, or re-film with your own
+7. **Watch `~/tell/videos/draft-v7.mp4` (2.5 min, with a placeholder computer voice) and decide:** (a) keep the public Zlín sample as the hero photo, or re-film with your own
    public-place photo; (b) add the optional iPhone airplane-mode shot. It now reaches "Safe to post" (Nov 28 take).
 8. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
 9. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
