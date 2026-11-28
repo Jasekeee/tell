@@ -86,8 +86,10 @@ struct PhotoInput: @unchecked Sendable {
     let gps: Gps?
     /// A bundled sample photo's id (its GPS is a public camera location), or nil for the user's photo.
     let sampleId: String?
-    /// Cells already painted grey in `upright` (after hiding). Only the DEBUG stand-in reader looks at this.
-    var hiddenCells: Set<Int> = []
+    /// What is already painted grey in `upright` (after hiding), and the photo before hiding.
+    /// Only the DEBUG stand-in reader looks at these (to decide which recorded clues are still "seen").
+    var hiddenMask = HideMask()
+    var original: CGImage?
 }
 
 struct PipelineError: LocalizedError {
@@ -132,10 +134,11 @@ enum Engine {
         run.steps[0].status = .running
         emit()
         let d0 = Date()
-        async let textLines = TextLocator.lines(input.upright)
+        async let textScan = TextLocator.scan(input.upright)
         var full = try await reader.read(.full, input)
-        let lines = await textLines
-        full.clues = TextLocator.place(full.clues, lines)
+        let scan = await textScan
+        let lines = scan.lines
+        full.clues = TextLocator.place(full.clues, scan)
         deviceWindows.append((d0, Date()))
         run.found = mergeClues([full.clues])
         run.steps[0].status = .done
@@ -163,11 +166,11 @@ enum Engine {
         let t0 = Date()
         do {
             var tiles = try await reader.readTiles(input) { part, done, total in
-                run.found = mergeClues([run.found, TextLocator.place(part, lines)])
+                run.found = mergeClues([run.found, TextLocator.place(part, scan)])
                 run.steps[1].progress = (done, total)
                 onUpdate(run.steps, run.found)
             }
-            tiles.clues = TextLocator.place(tiles.clues, lines)
+            tiles.clues = TextLocator.place(tiles.clues, scan)
             tileClues = tiles.clues
             run.steps[1].status = .done
             run.steps[1].source = reader.source

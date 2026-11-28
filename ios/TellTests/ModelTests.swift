@@ -33,7 +33,6 @@ struct RegionTests {
         #expect(Grid.clueCells("center").count == 16)
         #expect(Grid.clueCells("r1c1/bottom-right") == [10 * G + 10, 10 * G + 11, 11 * G + 10, 11 * G + 11])
         #expect(Grid.clueCells("somewhere").isEmpty)
-        #expect(Grid.fillBox([0, 2 * G + 2]).count == 9)
     }
     @Test func newClues() {
         let full = [clue("Třída Tomáše Bati Zlín-město", .shop_sign)]
@@ -61,7 +60,7 @@ struct RegionTests {
         let s = shownClues(clues)
         #expect(s.map(\.text) == ["27", "LARKSPUR LANE", "Potted shrub"])
         #expect(s.map(\.n) == [1, 2, nil])
-        #expect(!s[0].hideCells.isEmpty)
+        #expect(!s[0].hideAreas.isEmpty)
         #expect(stillReadable(s, [clues[0]]) == [s[1].id])
     }
     @Test func merge() {
@@ -152,7 +151,8 @@ struct TextLocatorTests {
     @Test func boxCells() {
         let cells = Grid.clueCells("box:0.4400,0.4200,0.0600,0.0700")
         #expect(cells == [Grid.index(5, 5)])
-        #expect(Grid.defaultHideCells(Clue(type: .house_number, text: "27", region: "box:0.4400,0.4200,0.0600,0.0700", confidence: 1)).contains(Grid.index(5, 5)))
+        let a = HideBox.area("box:0.4400,0.4200,0.0600,0.0700")
+        #expect(a.fit == .exact && a.rect!.contains(CGRect(x: 0.44, y: 0.42, width: 0.06, height: 0.07)))
         #expect(Grid.clueCells("box:nonsense").isEmpty)
     }
 }

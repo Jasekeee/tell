@@ -232,29 +232,48 @@ struct SentStrip: View {
 struct FixScreen: View {
     @Bindable var model: AppModel
     var photo: Photo
+    @State private var pointAt: String?
 
     var body: some View {
         let shown = model.before != nil ? model.shownBefore : shownClues(model.partialClues ?? [])
         let strong = shown.filter { $0.n != nil }
+        let parts = model.hidden.patches.count
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 10) {
                 H2(t: "Hide what gives it away")
                 Lede(t: "Then Tell reads the photo again and reruns the stranger test, so you see the real difference.")
             }
-            PhotoView(image: photo.display, alt: photo.alt, tags: tagGroups(shown), hidden: model.hidden, onToggle: toggleCell)
-            Caption(t: "Tap any square to hide or show it. Hidden parts are filled with flat grey, so no colour or texture is left to recognise.")
+            PhotoView(image: photo.display, alt: photo.alt, tags: tagGroups(shown), mask: model.hidden,
+                      brush: .init(began: model.brushBegan, paint: model.brush, ended: model.brushEnded),
+                      highlight: strong.first { $0.id == pointAt }?.outline)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Caption(t: "Brush over the photo to hide more; brush over your own grey again to wipe it. Untick a clue to show it. Hidden parts are flat grey, with no colour or texture left.")
+                Spacer(minLength: 0)
+                Button { model.undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                    .tellButton(.quiet).disabled(model.undoStack.isEmpty).fixedSize()
+            }
+            if let note = model.hideNote { Caption(t: note) }
             VStack(spacing: 0) {
                 ForEach(Array(strong.enumerated()), id: \.element.id) { i, c in
                     if i > 0 { Rectangle().fill(T.rule).frame(height: 1) }
-                    Button { toggleClue(c) } label: {
+                    let on = model.isHidden(c)
+                    Button {
+                        withAnimation(.easeOut(duration: 0.15)) { model.toggle(c) }
+                        pointAt = c.fit == .exact ? nil : c.id
+                    } label: {
                         HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: isOn(c) ? "checkmark.square.fill" : "square").font(.system(size: 26)).foregroundStyle(T.ink)
+                            Image(systemName: on ? "checkmark.square.fill" : "square").font(.system(size: 26)).foregroundStyle(T.ink)
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                                     Tag(n: c.n ?? 0)
                                     Text(c.text).font(T.sign(25)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                                 }
                                 Text("\(typeName(c.type)). \(c.why).").font(T.text(15)).foregroundStyle(T.ink2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                                if let hint = fitHint(c, on: on) {
+                                    Label { Text(hint) } icon: { Image(systemName: "hand.draw") }
+                                        .font(T.text(15, bold: true)).foregroundStyle(T.ink).multilineTextAlignment(.leading)
+                                        .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+                                }
                             }
                             Spacer(minLength: 0)
                         }
@@ -262,34 +281,37 @@ struct FixScreen: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityAddTraits(isOn(c) ? .isSelected : [])
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityHint(on ? "Shows it again" : "Hides it")
                 }
                 if strong.isEmpty {
-                    Text("No strong clues were found. You can still hide parts of the photo by tapping it.").font(T.text(15)).foregroundStyle(T.ink2).padding(.vertical, 8)
+                    Text("No strong clues were found. You can still hide parts of the photo by brushing over it.").font(T.text(15)).foregroundStyle(T.ink2).padding(.vertical, 8)
                 }
             }
             .sheet()
             VStack(spacing: 12) {
                 if model.canCheck {
-                    Button { model.recheck() } label: { Label("Hide \(plural(model.hidden.count, "part")) and check again", systemImage: Sym.hide) }
+                    Button { model.recheck() } label: { Label(model.hidden.isEmpty ? "Hide something first" : "Hide \(plural(parts, "part")) and check again", systemImage: Sym.hide) }
                         .tellButton(.primary).disabled(model.hidden.isEmpty)
                 } else {
                     Button { model.save() } label: { Label("Save with these parts hidden", systemImage: Sym.download) }
                         .tellButton(.primary).disabled(model.hidden.isEmpty)
                 }
-                if !model.hidden.isEmpty { Button("Show everything") { model.hidden = [] }.tellButton(.quiet) }
+                if !model.hidden.isEmpty { Button("Show everything") { model.showEverything() }.tellButton(.quiet) }
             }
             if !model.canCheck { Caption(t: "The stranger test is at today’s free limit, so this can’t be checked again until tomorrow. Saving still removes the location data.") }
             if model.saved { Caption(t: "Saved to your photos, without location data.") }
         }
     }
 
-    private func isOn(_ c: ShownClue) -> Bool { !c.hideCells.isEmpty && c.hideCells.allSatisfy(model.hidden.contains) }
-    private func toggleClue(_ c: ShownClue) {
-        if isOn(c) { c.hideCells.forEach { model.hidden.remove($0) } } else { c.hideCells.forEach { model.hidden.insert($0) } }
-    }
-    private func toggleCell(_ i: Int) {
-        if model.hidden.contains(i) { model.hidden.remove(i) } else { model.hidden.insert(i) }
+    /// What to tell the user when Tell can't be sure its box covers the clue.
+    private func fitHint(_ c: ShownClue, on: Bool) -> String? {
+        switch c.fit {
+        case .exact: nil
+        case .rough: "Rough spot. Check the photo and brush over anything still showing."
+        case .none: on ? "Tell hid the whole rough area. Brush instead if you want less hidden."
+            : "Tell only knows roughly where this is (the dashed box). Brush over it on the photo."
+        }
     }
 }
 
@@ -314,7 +336,7 @@ struct AfterScreen: View {
             DevNotice(a: after.attack)
             LocalStrangerNotice(a: after.attack)
             IncompleteNotice(parts: after.incompleteParts)
-            PhotoView(image: model.hiddenImage ?? photo.display, alt: photo.alt + ", with parts hidden", hidden: model.hiddenImage == nil ? model.hidden : [])
+            PhotoView(image: model.hiddenImage ?? photo.display, alt: photo.alt + ", with parts hidden", mask: model.hidden, labelsOnly: model.hiddenImage != nil)
             VStack(alignment: .leading, spacing: 20) {
                 Verdict(a: after.attack, strong: remaining, prevM: before.attack.distanceM, after: true, incomplete: after.incomplete)
                 if let m0, let m1 {
@@ -343,7 +365,7 @@ struct AfterScreen: View {
                     if safe {
                         Button { model.save() } label: { Label("Save cleaned photo", systemImage: Sym.download) }.tellButton(.safe)
                     } else {
-                        Button { model.go(.fix) } label: { Label("Hide more", systemImage: Sym.hide) }.tellButton(.risk)
+                        Button { model.hideMore() } label: { Label("Hide more", systemImage: Sym.hide) }.tellButton(.risk)
                     }
                     Button("See what was sent") { model.go(.proof(back: .after)) }.tellButton(.ghost)
                     if !safe { Button("Save it anyway") { model.save() }.tellButton(.quiet) }

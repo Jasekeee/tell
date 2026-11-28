@@ -168,7 +168,7 @@ struct FallbackPrivacyTests {
         let anna = s.first { $0.text == "Dear Anna" }
         #expect(anna?.n != nil)
         #expect(anna?.sent == false)
-        #expect(anna?.hideCells.isEmpty == false)
+        #expect(anna?.hideAreas.isEmpty == false)
         #expect(anna?.why == NOT_SENT_WHY)
         #expect(s.first { $0.text == "32" }?.sent == true)
     }

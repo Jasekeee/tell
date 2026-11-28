@@ -31,8 +31,15 @@ final class AppModel {
     var photo: Photo?
     var before: Analysis?
     var after: Analysis?
-    var hidden: Set<Int> = []
-    /// The photo as it will be posted (hidden cells painted grey), after a re-check.
+    /// What is hidden: the chosen clues' own areas plus anything brushed by hand.
+    var hidden = HideMask()
+    /// Earlier masks, newest last, for Undo.
+    private(set) var undoStack: [HideMask] = []
+    /// How many "Hide more" steps each clue has had (bounded by HideBox.maxGrowSteps).
+    private(set) var growth: [String: Int] = [:]
+    /// What the last "Hide more" did, shown on the Fix screen.
+    var hideNote: String?
+    /// The photo as it will be posted (hidden parts painted grey), after a re-check.
     var hiddenImage: UIImage?
     var liveSteps: [Step] = []
     var liveClues: [Clue] = []
@@ -69,7 +76,10 @@ final class AppModel {
         photo = p
         before = nil
         after = nil
-        hidden = []
+        hidden = HideMask()
+        undoStack = []
+        growth = [:]
+        hideNote = nil
         hiddenImage = nil
         partialClues = nil
         saved = false
@@ -98,7 +108,10 @@ final class AppModel {
         liveClues = []
         go(.reading(phase))
         var input = PhotoInput(upright: image, gps: p.gps, sampleId: p.sample?.id)
-        if phase == .after { input.hiddenCells = hidden }
+        if phase == .after {
+            input.hiddenMask = hidden
+            input.original = p.upright
+        }
         do {
             let a = try await Engine.analyze(input, phase: phase) { [weak self] steps, clues in
                 self?.liveSteps = steps
@@ -126,18 +139,107 @@ final class AppModel {
         }
     }
 
+    // ---------- hiding ----------
+    /// The default: each numbered clue's own box plus a little padding. Clues known only roughly are left
+    /// for the user to brush over (or tick), so the default never turns into a huge grey area.
     func openFix() {
-        hidden = Set(shownBefore.flatMap(\.hideCells))
+        setMask(defaultHideMask(shownBefore))
         go(.fix)
     }
 
     func hideFoundAfterError() {
-        hidden = Set(shownClues(partialClues ?? []).flatMap(\.hideCells))
+        setMask(defaultHideMask(shownClues(partialClues ?? [])))
+        go(.fix)
+    }
+
+    private func setMask(_ m: HideMask) {
+        hidden = m
+        undoStack = []
+        growth = [:]
+        hideNote = nil
+    }
+
+    /// Every change goes through here, so Undo can step back.
+    func edit(_ change: (inout HideMask) -> Void) {
+        var next = hidden
+        change(&next)
+        guard next != hidden else { return }
+        undoStack.append(hidden)
+        if undoStack.count > 60 { undoStack.removeFirst() }
+        hidden = next
+    }
+
+    func undo() {
+        guard let m = undoStack.popLast() else { return }
+        hidden = m
+    }
+
+    func isHidden(_ c: ShownClue) -> Bool { hidden.hides(c.id) }
+
+    /// Tick or untick one clue. Unticking shows exactly that clue's areas again, nothing else.
+    func toggle(_ c: ShownClue) {
+        edit { m in
+            if m.hides(c.id) { m.clues[c.id] = nil } else {
+                let areas = !c.hideAreas.isEmpty ? c.hideAreas : c.roughArea.map { [$0] } ?? []
+                if !areas.isEmpty { m.clues[c.id] = areas }
+            }
+        }
+    }
+
+    /// One brush stroke: cells painted (or wiped) while the finger moves. One stroke = one Undo step.
+    private var strokeBase: HideMask?
+    func brushBegan() { strokeBase = hidden }
+    func brush(_ cell: Int, paint: Bool) {
+        if paint { hidden.cells.insert(cell) } else { hidden.cells.remove(cell) }
+    }
+    func brushEnded() {
+        if let base = strokeBase, base != hidden {
+            undoStack.append(base)
+            if undoStack.count > 60 { undoStack.removeFirst() }
+        }
+        strokeBase = nil
+    }
+
+    func showEverything() { edit { $0 = HideMask() } }
+
+    /// "Hide more" after a re-check, bounded: for each clue the re-check could still read,
+    /// 1. if Vision found it again, hide exactly where it was found;
+    /// 2. grow the clue's own areas by one step, at most `HideBox.maxGrowSteps` times and never past
+    ///    `HideBox.maxClueShare` of the photo. Clues Tell only knows roughly are left for the user to brush.
+    func hideMore() {
+        guard let after else { return go(.fix) }
+        let shown = shownBefore
+        let still = stillReadable(shown, after.clues)
+        let strongAfter = after.clues.filter(isStrong)
+        var grownCount = 0, maxed = 0, brushOnly = 0
+        edit { m in
+            for c in shown where still.contains(c.id) {
+                let again = strongAfter.filter { a in c.members.contains { !isNewClue(a, [$0]) || !isNewClue($0, [a]) } }
+                let found = again.map { HideBox.area($0.region) }.filter { $0.fit == .exact }.compactMap(\.rect)
+                var rects = m.clues[c.id] ?? []
+                let step = growth[c.id, default: 0] + 1
+                if !c.hideAreas.isEmpty, m.hides(c.id), let bigger = HideBox.grown(c.hideAreas, step: step) {
+                    rects = bigger + rects   // the smaller areas inside `bigger` are dropped by dedupe
+                    growth[c.id] = step
+                    grownCount += 1
+                } else if !c.hideAreas.isEmpty && m.hides(c.id) {
+                    maxed += 1
+                }
+                if c.hideAreas.isEmpty && found.isEmpty { brushOnly += 1 }
+                rects += found
+                if !rects.isEmpty { m.clues[c.id] = HideBox.dedupe(rects) }
+            }
+        }
+        var note: [String] = []
+        if grownCount > 0 { note.append("Tell made the hidden area a little bigger around \(plural(grownCount, "clue")) that could still be read.") }
+        if maxed > 0 { note.append("\(plural(maxed, "area")) can’t grow any further.") }
+        if brushOnly > 0 || maxed > 0 || grownCount == 0 { note.append("Brush over anything still showing.") }
+        hideNote = note.joined(separator: " ")
         go(.fix)
     }
 
     func recheck() {
-        guard let p = photo, let img = Hide.render(p.upright, hidden: hidden) else { return }
+        guard let p = photo, let img = Hide.render(p.upright, mask: hidden) else { return }
         hiddenImage = UIImage(cgImage: img)
         saved = false
         Task { await run(p, phase: .after, image: img) }
@@ -151,7 +253,7 @@ final class AppModel {
     }
 
     func save() {
-        guard let p = photo, let img = Hide.render(p.upright, hidden: hidden), let jpeg = Hide.jpegWithoutMetadata(img) else { return }
+        guard let p = photo, let img = Hide.render(p.upright, mask: hidden), let jpeg = Hide.jpegWithoutMetadata(img) else { return }
         Task {
             do {
                 try await SaveCopy.toPhotos(jpeg)

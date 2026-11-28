@@ -61,7 +61,7 @@ func mergeClues(_ lists: [[Clue]]) -> [Clue] {
         let key = "\(c.type.rawValue)|" + c.text.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
         if let prev = byKey[key] {
             // equal confidence: prefer the closer-look (tile) read, its position is 4x finer
-            let rank = { (r: String) in r.hasPrefix("box:") ? 2 : r.contains("/") ? 1 : 0 }
+            let rank = { (r: String) in Grid.exactBox(r) != nil ? 2 : r.contains("/") ? 1 : 0 }
             let finer = c.confidence == prev.confidence && rank(c.region) > rank(prev.region)
             if c.confidence > prev.confidence || finer { byKey[key] = c }
             // if the on-device model found it too, it is a model clue (sendable), wherever the box came from

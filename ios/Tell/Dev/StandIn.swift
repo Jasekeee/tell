@@ -61,7 +61,7 @@ nonisolated enum DevFixtures {
 }
 
 enum DevStandIn {
-    /// No model at all: replays recorded clues. Clues whose cells are mostly hidden are "not seen",
+    /// No model at all: replays recorded clues. Clues whose place is mostly hidden are "not seen",
     /// so hide-and-check-again behaves plausibly. Bannered on every screen.
     static let reader = DeviceReader(
         source: "stand-in",
@@ -70,12 +70,12 @@ enum DevStandIn {
             let fx = DevFixtures.id(for: input).flatMap { DevFixtures.items[$0] }
             let ms = fx?.extractMs.full ?? 1500
             try await Task.sleep(for: .milliseconds(ms))
-            return (visible(fx?.clues.full ?? [], input), ms, nil, [])
+            return (await visible(fx?.clues.full ?? [], input), ms, nil, [])
         },
         readTilesImpl: { input, onPart in
             let fx = DevFixtures.id(for: input).flatMap { DevFixtures.items[$0] }
             let total = fx?.extractMs.tiles ?? 4000
-            let clues = visible(fx?.clues.tiles ?? [], input)
+            let clues = await visible(fx?.clues.tiles ?? [], input)
             for i in 1...4 {
                 try await Task.sleep(for: .milliseconds(total / 4))
                 let prefix = "r\((i - 1) >> 1)c\((i - 1) & 1)/"
@@ -85,12 +85,14 @@ enum DevStandIn {
         }
     )
 
-    private static func visible(_ clues: [Clue], _ input: PhotoInput) -> [Clue] {
-        guard !input.hiddenCells.isEmpty else { return clues }
+    private static func visible(_ clues: [Clue], _ input: PhotoInput) async -> [Clue] {
+        guard !input.hiddenMask.isEmpty else { return clues }
+        // where each recorded clue really is: Vision on the photo before hiding (same as the real path), else its cell
+        let scan = await TextLocator.scan(input.original ?? input.upright)
         return clues.filter { c in
-            let cells = Grid.clueCells(c.region)
-            guard !cells.isEmpty else { return true }
-            return Double(cells.filter(input.hiddenCells.contains).count) / Double(cells.count) < 0.5
+            let placed = TextLocator.place([c], scan)[0]
+            guard let r = Grid.rect(placed.region) else { return true }
+            return HideMask.coverage(of: r, by: input.hiddenMask.rects) < 0.5
         }
     }
 }

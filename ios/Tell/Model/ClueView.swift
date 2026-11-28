@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Product settings. Mirrors the defaults in src/app/settings.ts. Nothing here can change WHERE
@@ -49,8 +50,14 @@ struct ShownClue: Identifiable, Hashable {
     var text: String
     var type: ClueType
     var members: [Clue]
-    var cells: [Int]
-    var hideCells: [Int]
+    /// Where the clue is on the photo (its numbered outline), fractions 0...1. nil = not placed.
+    var outline: CGRect?
+    /// The areas hidden by default when this clue is chosen: its own box(es) plus a little padding, nothing more.
+    var hideAreas: [CGRect]
+    /// How sure Tell is that `hideAreas` cover it. `.none` = no default area: the user brushes over it,
+    /// or ticks it to hide `roughArea` (its whole-photo cell).
+    var fit: HideFit
+    var roughArea: CGRect?
     var why: String
     /// false = text found on this device that was NOT sent to the stranger (a Vision fallback line).
     var sent: Bool { members.contains { $0.isSendable && !CoordinateGuard.looksLikeCoordinates($0.text) } }
@@ -101,16 +108,20 @@ func shownClues(_ clues: [Clue], reasoning: [Reasoning] = []) -> [ShownClue] {
     var out: [ShownClue] = groups.enumerated().map { i, g in
         // closer-look (tile) reads have a 4x finer position than whole-photo reads: prefer them
         // exact on-device text boxes beat closer-look cells, which beat whole-photo cells
-        let exact = g.filter { $0.region.hasPrefix("box:") }
+        let exact = g.filter { Grid.exactBox($0.region) != nil }
         let precise = g.filter { $0.region.contains("/") }
         let placed = !exact.isEmpty ? exact : !precise.isEmpty ? precise : g
-        let cells = Array(Set(placed.flatMap { Grid.clueCells($0.region) })).sorted()
         let reason = reasoning.first { !$0.clue.isEmpty && ($0.clue.contains(g[0].text) || g[0].text.contains($0.clue)) }
         let sent = g.contains { $0.isSendable && !CoordinateGuard.looksLikeCoordinates($0.text) }
         let why = CoordinateGuard.looksLikeCoordinates(g[0].text) ? COORDINATES_WHY
             : !sent ? NOT_SENT_WHY : (reason?.inference).flatMap { $0.isEmpty ? nil : $0 } ?? whyText(g[0].type)
-        return ShownClue(id: "s\(i)", n: i + 1, text: g[0].text, type: g[0].type, members: g, cells: cells,
-                         hideCells: Grid.fillBox(Array(Set(placed.flatMap(Grid.defaultHideCells))).sorted()), why: why)
+        // each member's own box, padded: never a bounding box across members, never snapped out to the grid
+        let areas = placed.map { HideBox.area($0.region) }
+        let fit: HideFit = areas.contains { $0.fit == .exact } ? .exact : areas.contains { $0.fit == .rough } ? .rough : .none
+        let hideAreas = HideBox.dedupe(areas.filter { $0.fit != .none }.compactMap(\.rect))
+        return ShownClue(id: "s\(i)", n: i + 1, text: g[0].text, type: g[0].type, members: g, outline: outline(placed),
+                         hideAreas: hideAreas, fit: fit, roughArea: fit == .none ? placed.compactMap { HideBox.roughArea($0.region) }.first : nil,
+                         why: why)
     }
     // shortest numbers for the most specific things: house numbers and street names first
     let order: [ClueType] = [.house_number, .street_sign, .school_crest, .shop_sign, .landmark, .license_plate]
@@ -120,9 +131,27 @@ func shownClues(_ clues: [Clue], reasoning: [Reasoning] = []) -> [ShownClue] {
     }.map(\.element)
     for i in out.indices { out[i].n = i + 1 }
     let weak = clues.filter { !isStrong($0) }.prefix(4).enumerated().map { i, c in
-        ShownClue(id: "w\(i)", n: nil, text: c.text, type: c.type, members: [c], cells: Grid.clueCells(c.region), hideCells: [], why: whyText(c.type))
+        ShownClue(id: "w\(i)", n: nil, text: c.text, type: c.type, members: [c], outline: Grid.rect(c.region), hideAreas: [], fit: .none,
+                  roughArea: nil, why: whyText(c.type))
     }
     return out + weak
+}
+
+/// The numbered outline of a clue group: all its placed boxes when they sit together, else the first one.
+private func outline(_ placed: [Clue]) -> CGRect? {
+    let rects = placed.compactMap { Grid.rect($0.region) }
+    guard let first = rects.first else { return nil }
+    let all = rects.dropFirst().reduce(first) { $0.union($1) }
+    let sum = rects.reduce(0) { $0 + TextLocator.area($1) }
+    return TextLocator.area(all) <= 2 * sum ? all : first
+}
+
+/// The areas to hide by default: every numbered clue that has its own area. Clues known only roughly
+/// (a whole-photo cell) are left for the user to brush over or tick.
+func defaultHideMask(_ shown: [ShownClue]) -> HideMask {
+    var m = HideMask()
+    for c in shown where c.n != nil && !c.hideAreas.isEmpty { m.clues[c.id] = c.hideAreas }
+    return m
 }
 
 struct TagGroup: Hashable {
@@ -132,20 +161,27 @@ struct TagGroup: Hashable {
     var atRight: Bool
 }
 
+/// One outline per place on the photo. Outlines that overlap or nearly touch (a number plate and the street line printed
+/// on it, a district line inside its street sign) share one outline and one row of number tags, so tags never pile up.
 func tagGroups(_ shown: [ShownClue]) -> [TagGroup] {
     var groups: [TagGroup] = []
     for c in shown {
-        guard let n = c.n, let box = Grid.box(c.cells) else { continue }
-        if let gi = groups.firstIndex(where: { $0.box == box }) { groups[gi].nums.append(n) } else { groups.append(TagGroup(box: box, nums: [n], atRight: false)) }
+        guard let n = c.n, let box = c.outline else { continue }
+        groups.append(TagGroup(box: box, nums: [n], atRight: false))
     }
-    func near(_ a: CGRect, _ b: CGRect) -> Bool { abs(a.minX - b.minX) < 0.07 && abs(a.minY - b.minY) < 0.07 }
-    for i in groups.indices {
-        let g = groups[i]
-        if let clash = groups.first(where: { $0 != g && !$0.atRight && near($0.box, g.box) }),
-           g.box.width * g.box.height <= clash.box.width * clash.box.height {
-            groups[i].atRight = true
-        }
+    var merged = true
+    while merged {
+        merged = false
+        outer: for i in groups.indices { for j in groups.indices where j > i && groups[i].box.insetBy(dx: -0.02, dy: -0.02).intersects(groups[j].box) {
+            groups[i].box = groups[i].box.union(groups[j].box)
+            groups[i].nums = (groups[i].nums + groups[j].nums).sorted()
+            groups.remove(at: j)
+            merged = true
+            break outer
+        } }
     }
+    // tags sit outside the box at its top-left; a box near the right edge puts them at its top-right
+    for i in groups.indices { groups[i].atRight = groups[i].box.minX > 0.75 }
     return groups
 }
 
