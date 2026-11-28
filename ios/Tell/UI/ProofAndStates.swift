@@ -15,6 +15,8 @@ struct ProofScreen: View {
         let readMs = runs.flatMap(\.steps).filter { $0.whereRan == .device }.compactMap(\.ms).reduce(0, +)
         let last = runs[runs.count - 1]
         let sent = last.attack.cluesSent
+        // number the sent lines like the result screen's tags (same clue, same number)
+        let shownFirst = shownClues(runs[0].clues, reasoning: runs[0].attack.reasoning)
         // Everything read here that never left (Vision fallback text, printed coordinates), for the "not sent" list.
         // Another reading of a line that WAS sent ("REVOLUENI" for "REVOLÜN!") isn't "kept": it shows under that line.
         let allSent = runs.flatMap { $0.attack.cluesSent }
@@ -69,11 +71,20 @@ struct ProofScreen: View {
                      ? (last.attack.sentNothing
                         ? "Nothing in the last check. The cloud couldn’t be reached, so Tell ran the stranger test on this device with Apple’s on-device model. These \(plural(sent.count, "line")) of text stayed here:"
                         : "The cloud didn’t answer (for example a daily limit or a refused security check), so Tell ran the stranger test on this device. These \(plural(sent.count, "line")) of text may have reached the cloud first, and nothing else:")
-                     : "\(plural(sent.count, "line")) of text, exactly as sent\(runs.count > 1 ? " in the last check" : ""):")
+                     : "\(plural(sent.count, "line")) of text, exactly as sent\(runs.count > 1 ? " in the last check (after hiding)" : ""). The numbers match the clues on the result screen:")
                     .font(T.text(17)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
-                ForEach(Array(sent.enumerated()), id: \.offset) { i, c in
+                ForEach(Array(sent.enumerated()), id: \.offset) { _, c in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text("\(i + 1)").font(T.text(15, bold: true)).foregroundStyle(T.ink2).frame(width: 24, alignment: .leading)
+                        Group {
+                            if let n = shownNumber(c, shownFirst) {
+                                Text("\(n)").font(T.sign(17)).foregroundStyle(.white)
+                                    .frame(minWidth: 26, minHeight: 26).background(T.overprint, in: RoundedRectangle(cornerRadius: 6))
+                                    .accessibilityLabel("Clue \(n)")
+                            } else {
+                                Text("·").font(T.text(15, bold: true)).foregroundStyle(T.ink2).accessibilityLabel("Not a numbered clue")
+                            }
+                        }
+                        .frame(width: 28, alignment: .leading)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(c.type.rawValue).font(T.text(14)).foregroundStyle(T.ink2)
                             Text(c.text).font(T.sign(23)).fixedSize(horizontal: false, vertical: true)
@@ -110,7 +121,10 @@ struct ProofScreen: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(runs.count > 1 ? (r.phase == .after ? "After hiding" : "Before hiding") : "Stranger test").font(T.text(15, bold: true)).foregroundStyle(T.ink2)
                         (Text(r.attack.onDevice ? "The on-device stranger thought: " : "The stranger thought: ") + Text("\(r.attack.claimedPrecision.name) level").bold()
-                         + Text((photo.gps != nil && r.attack.claimedPrecision != .none ? ", within about \(fmtDistance(r.attack.claimedRadiusM).n) \(fmtDistance(r.attack.claimedRadiusM).u)" : "") + ". Its own claim, not trusted."))
+                         + Text((photo.gps != nil && r.attack.claimedPrecision != .none ? ", within about \(fmtDistance(r.attack.claimedRadiusM).n) \(fmtDistance(r.attack.claimedRadiusM).u)" : "")
+                                + (photo.gps != nil && r.attack.claimedPrecision != .none && r.attack.claimedRadiusM > ringMeters(r.attack.claimedPrecision) * 1.5
+                                   ? ". Its level and its radius don’t even agree, which is why Tell doesn’t trust either."
+                                   : ". Its own claim, not trusted.")))
                             .font(T.text(17)).fixedSize(horizontal: false, vertical: true)
                         measured(r.attack).font(T.text(17)).fixedSize(horizontal: false, vertical: true)
                         MapsSourcesView(m: r.attack.maps, compact: true)

@@ -191,3 +191,11 @@ func editDistance(_ a: String, _ b: String, limit: Int) -> Int {
     }
     return prev[y.count]
 }
+
+/// The result-screen number of a clue line that was sent, so the proof page's "exactly as sent" list uses the same
+/// numbers as the photo tags (mirrors the web's `shownNumber`). nil = no numbered clue on the result screen says this.
+func shownNumber(_ sent: Clue, _ shown: [ShownClue]) -> Int? {
+    func same(_ a: Clue, _ b: Clue) -> Bool { !isNewClue(a, [b]) || !isNewClue(b, [a]) }
+    let exact = shown.first { $0.n != nil && $0.members.contains { $0.text == sent.text && $0.type == sent.type } }
+    return (exact ?? shown.first { $0.n != nil && $0.members.contains { same($0, sent) } })?.n
+}
