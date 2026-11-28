@@ -362,30 +362,31 @@ function Privacy() {
             </ul>
           </div>
 
-          <div className="l-wires">
-            <div className="l-wire out">
-              <p className="l-wire-lab">Words only</p>
-              <ul className="l-sent" aria-label="Real lines sent in a check of the Zlín sample">
-                {SENT.map((s) => (
-                  <li key={s.text}>
-                    <i>{s.type}</i>
-                    {s.text}
-                  </li>
-                ))}
+          {/* grid areas: the sent words sit above the two arrows, "not sent" below, so both arrows meet the cloud box */}
+          <div className="l-out">
+            <p className="l-wire-lab">Words only</p>
+            <ul className="l-sent" aria-label="Real lines sent in a check of the Zlín sample">
+              {SENT.map((s) => (
+                <li key={s.text}>
+                  <i>{s.type}</i>
+                  {s.text}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="l-wires" aria-hidden="true">
+            <span className="l-wire out"><Arrow /></span>
+            <span className="l-wire back"><Arrow back /></span>
+          </div>
+          <div className="l-back">
+            <p className="l-wire-lab back">A guess</p>
+            <div className="l-notsent">
+              <p>Not sent</p>
+              <ul>
+                <li><I.Cross />the photo</li>
+                <li><I.Cross />its location</li>
+                <li><I.Cross />where each word sits in the photo</li>
               </ul>
-              <Arrow />
-              <div className="l-notsent">
-                <p>Not sent</p>
-                <ul>
-                  <li><I.Cross />the photo</li>
-                  <li><I.Cross />its location</li>
-                  <li><I.Cross />where each word sits in the photo</li>
-                </ul>
-              </div>
-            </div>
-            <div className="l-wire back">
-              <Arrow back />
-              <p className="l-wire-lab">A guess</p>
             </div>
           </div>
 

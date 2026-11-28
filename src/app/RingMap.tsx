@@ -59,7 +59,7 @@ export function RingMap({ reachM, fromM, ghostM, tone = 'risk', known = true, la
   const target = ringR(reachM);
   const start = ringR(fromM ?? 2_000_000);
   const here = levelOfMeters(reachM);
-  const stroke = tone === 'safe' ? 'var(--safe)' : tone === 'neutral' ? 'var(--ink-2)' : 'var(--overprint)';
+  const stroke = tone === 'safe' ? 'var(--safe)' : tone === 'neutral' ? 'var(--rule-strong)' : 'var(--overprint)';
   const wash = tone === 'safe' ? 'var(--safe-wash)' : tone === 'neutral' ? 'transparent' : 'var(--overprint-wash)';
 
   useEffect(() => {
