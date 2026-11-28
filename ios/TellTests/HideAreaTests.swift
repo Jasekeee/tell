@@ -3,11 +3,91 @@ import Foundation
 import Testing
 @testable import Tell
 
-/// The hide bug (Nov 28): "Hide" could cover nearly the whole photo. Cause on iOS: clues without a Vision box fell back to
-/// the model's 3x3 cell (1/9 of the photo) dilated by 1-2 grid cells (about a third of the photo each), Vision boxes were
-/// snapped OUT to the 12x12 grid, every clue group was bounding-boxed (`fillBox`), and a short clue's Vision box was the
-/// union of every matching line anywhere in the photo. Now each area is the clue's own box plus a little padding.
-@Suite("Hide areas")
+/// docs/hide-spec.md golden cases. `hide-cases.json` is a copy of src/app/hide-cases.json (the web's generated cases);
+/// iOS must produce the same numbers for every case in it. Re-copy it when the web regenerates the file.
+@Suite("Hide spec: golden cases shared with the web")
+struct HideSpecTests {
+    struct Cases: Decodable {
+        struct ReadBoxCase: Decodable { var region: String; var rect: [Int]?; var quality: String? }
+        struct HideRectCase: Decodable { var read: [Int]; var step: Int; var rect: [Int] }
+        struct BrushCase: Decodable { var row: Int; var col: Int; var size: Int; var rect: [Int] }
+        struct Shown: Decodable, Equatable { var n: Int; var text: String; var type: String; var reads: [[Int]]; var rough: [Int]?; var hideCells: Int; var areas: [[Int]] }
+        struct Expect: Decodable, Equatable { var shown: [Shown]; var defaultHidden: Int; var hideMore: [Int] }
+        struct PhotoCase: Decodable { var id: String; var clues: [Clue]; var expect: Expect }
+        var grid: Int; var pad: Double; var step: Int; var maxSide: Int
+        var readBox: [ReadBoxCase]; var hideRect: [HideRectCase]; var brushRect: [BrushCase]; var photos: [PhotoCase]
+    }
+
+    static let cases: Cases = {
+        let url = Bundle.allBundles.lazy.compactMap { $0.url(forResource: "hide-cases", withExtension: "json") }.first
+            ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("hide-cases.json")
+        return try! JSONDecoder().decode(Cases.self, from: Data(contentsOf: url))
+    }()
+
+    static func rect(_ a: [Int]) -> Grid.Rect { Grid.Rect(r0: a[0], c0: a[1], r1: a[2], c1: a[3]) }
+
+    /// Same as expectFor in src/app/hide-cases.gen.test.ts.
+    static func expectFor(_ clues: [Clue]) -> Cases.Expect {
+        let shown = shownClues(clues).filter { $0.n != nil }
+        let hidden = defaultHidden(shown)
+        var h = hidden, more: [Int] = []
+        for _ in 0..<3 { h = hideMoreCells(shownClues(clues), clues, h); more.append(h.count) }
+        return Cases.Expect(shown: shown.map { c in
+            Cases.Shown(n: c.n!, text: c.text, type: c.type.rawValue, reads: c.reads.map(\.array), rough: c.rough?.array, hideCells: c.hideCells.count,
+                        areas: Grid.components(Set(c.hideCells)).compactMap(Grid.cellsRect).map(\.array).sorted { ($0[0], $0[1]) < ($1[0], $1[1]) })
+        }, defaultHidden: hidden.count, hideMore: more)
+    }
+
+    @Test("the spec constants") func constants() {
+        let mine: [Int] = [Grid.size, Grid.step, Grid.maxSide]
+        #expect([Self.cases.grid, Self.cases.step, Self.cases.maxSide] == mine)
+        #expect(Self.cases.pad == Grid.pad)
+    }
+
+    @Test("read boxes: every region string") func readBoxes() {
+        #expect(Self.cases.readBox.count >= 49)
+        for c in Self.cases.readBox {
+            let b = Grid.readBox(c.region)
+            #expect(b?.rect.array == c.rect, "\(c.region)")
+            #expect(b?.quality.rawValue == c.quality, "\(c.region)")
+        }
+    }
+
+    @Test("hide rects: padding, Hide-more steps, the cap and edge clipping") func hideRects() {
+        for c in Self.cases.hideRect { #expect(Grid.hideRect(Self.rect(c.read), step: c.step).array == c.rect, "\(c.read) step \(c.step)") }
+    }
+
+    @Test("brush rects") func brushRects() {
+        for c in Self.cases.brushRect { #expect(Grid.brushRect(c.row, c.col, c.size).array == c.rect) }
+    }
+
+    @Test("every photo: numbered clues, reads, areas, default hidden, three Hide-more presses")
+    func photos() {
+        #expect(Self.cases.photos.count >= 2)
+        for p in Self.cases.photos {
+            let got = Self.expectFor(p.clues)
+            #expect(got.shown.count == p.expect.shown.count, "\(p.id) count")
+            for (g, e) in zip(got.shown, p.expect.shown) { #expect(g == e, "\(p.id) #\(e.n)") }
+            #expect(got.defaultHidden == p.expect.defaultHidden, "\(p.id) default")
+            #expect(got.hideMore == p.expect.hideMore, "\(p.id) hide more")
+        }
+    }
+
+    @Test("every real photo hides under 25% by default, and Hide more stays under half the photo, capped after two presses")
+    func bounded() {
+        for p in Self.cases.photos {
+            let e = Self.expectFor(p.clues)
+            #expect(Double(e.defaultHidden) / Double(Grid.size * Grid.size) < 0.25, "\(p.id)")
+            #expect(e.hideMore[2] == e.hideMore[1], "\(p.id)")
+            #expect(Double(e.hideMore[2]) / Double(Grid.size * Grid.size) < 0.5, "\(p.id)")
+        }
+    }
+}
+
+/// The iOS side of the hide bug (Nov 28): clues without a Vision box fell back to the model's 3x3 cell (1/9 of the photo)
+/// dilated by 1-2 grid cells (about a third of the photo each), Vision boxes were snapped OUT to a 12x12 grid, every clue
+/// group was bounding-boxed (`fillBox`), and a short clue's Vision box was the union of every matching line in the photo.
+@Suite("Hide areas on this device (Vision boxes)")
 struct HideAreaTests {
     // Recorded reads (DevFixtures.json: the Nov 25 Nano read of e02, the hand-written door stand-in)
     static let doorFull = [Clue(type: .house_number, text: "27", region: "center", confidence: 0.95),
@@ -28,154 +108,136 @@ struct HideAreaTests {
     }
 
     /// The same steps as the engine: Vision on the photo (on device), place the clues, merge, what the screens show.
-    static func defaultMask(_ sample: Sample, _ full: [Clue], _ tiles: [Clue]) async throws -> (HideMask, [ShownClue]) {
+    static func placed(_ sample: Sample, _ full: [Clue], _ tiles: [Clue]) async throws -> [Clue] {
         let scan = await TextLocator.scan(try load(sample))
-        let shown = shownClues(mergeClues([TextLocator.place(full, scan), TextLocator.place(tiles, scan)]))
-        return (defaultHideMask(shown), shown)
+        return mergeClues([TextLocator.place(full, scan), TextLocator.place(tiles, scan)])
     }
 
-    @Test("the default hidden area is under 25% of the photo on both samples, and covers each placed clue")
+    static func frac(_ cells: Set<Int>) -> Double { Grid.fraction(cells) }
+
+    @Test("with Vision boxes, the default hidden area is under 25% on both samples and covers each clue's text")
     func samplesUnder25() async throws {
         for (sample, full, tiles) in [(Samples.door, Self.doorFull, Self.doorTiles), (Samples.zlin, Self.zlinFull, Self.zlinTiles)] {
-            let (mask, shown) = try await Self.defaultMask(sample, full, tiles)
-            #expect(mask.fraction > 0.01 && mask.fraction < 0.25, "\(sample.id): \(mask.fraction)")
-            for c in shown where c.n != nil && c.fit == .exact {
-                let text = try #require(c.members.compactMap { Grid.exactBox($0.region) }.first)
-                #expect(HideMask.coverage(of: text, by: mask.rects) > 0.98, "\(sample.id) \(c.text) not covered")
+            let clues = try await Self.placed(sample, full, tiles)
+            let shown = shownClues(clues)
+            let hidden = defaultHidden(shown)
+            #expect(Self.frac(hidden) > 0.01 && Self.frac(hidden) < 0.25, "\(sample.id): \(Self.frac(hidden))")
+            for c in shown where c.n != nil {
+                for m in c.members { if let b = Grid.exactBox(m.region) { #expect(Grid.coverage(of: b, by: hidden) == 1, "\(sample.id) \(c.text)") } }
             }
         }
     }
 
-    @Test("Zlín: the street sign snaps to its plate, and the house number plate keeps its street line")
+    @Test("Zlín: the street sign snaps to its blue plate, and the house-number plate keeps the street line printed under it")
     func zlinSnaps() async throws {
-        let (mask, shown) = try await Self.defaultMask(Samples.zlin, Self.zlinFull, Self.zlinTiles)
+        let shown = shownClues(try await Self.placed(Samples.zlin, Self.zlinFull, Self.zlinTiles))
         let sign = try #require(shown.first { $0.type == .street_sign || $0.type == .shop_sign })
-        #expect(sign.fit == .exact)
         // the blue plate is x 0.11-0.50, y 0.38-0.58 of the photo
-        let a = try #require(sign.hideAreas.first)
-        #expect(a.minX < 0.12 && a.maxX > 0.49 && a.minY < 0.39 && a.maxY > 0.57 && a.width < 0.5 && a.height < 0.27, "\(a)")
+        #expect(Grid.coverage(of: CGRect(x: 0.11, y: 0.385, width: 0.38, height: 0.19), by: Set(sign.hideCells)) == 1)
         let num = try #require(shown.first { $0.text == "32" })
-        #expect(num.fit == .exact)
-        // "32" and "REVOLUČNÍ" under it are on one small yellow plate (y 0.34-0.40)
-        #expect(num.hideAreas.contains { $0.minY < 0.345 && $0.maxY > 0.40 && $0.width < 0.1 })
-        #expect(mask.fraction < 0.15)
+        // "32" and "REVOLUČNÍ" under it are on one small yellow plate (x 0.82-0.87, y 0.34-0.40)
+        #expect(Grid.coverage(of: CGRect(x: 0.82, y: 0.345, width: 0.045, height: 0.055), by: Set(num.hideCells)) == 1)
+        #expect(Self.frac(Set(num.hideCells)) < 0.07)
+        #expect(Self.frac(defaultHidden(shown)) < 0.25, "\(shown.filter { $0.n != nil }.map { "\($0.text) \($0.reads) \($0.cellReads)" })")
     }
 
-    @Test("the worst case from the bug report: many clues known only by whole-photo cells hide nothing by default")
+    @Test("door: the stylised gold \"27\" is found by the fast text pass and gets a box on the door, not the whole door")
+    func doorNumberExact() async throws {
+        let shown = shownClues(try await Self.placed(Samples.door, Self.doorFull, Self.doorTiles))
+        let n = try #require(shown.first { $0.text == "27" })
+        #expect(n.members.contains { Grid.exactBox($0.region) != nil })
+        // the number is at x 0.41-0.50, y 0.37-0.47 of the illustration
+        #expect(Grid.coverage(of: CGRect(x: 0.415, y: 0.375, width: 0.08, height: 0.09), by: Set(n.hideCells)) == 1)
+        #expect(Self.frac(Set(n.hideCells)) < 0.08)
+        // and the school badge covers "St Aldwyn's" too, not only "PRIMARY"
+        let school = try #require(shown.first { $0.type == .school_crest })
+        #expect(Grid.coverage(of: CGRect(x: 0.385, y: 0.655, width: 0.1, height: 0.03), by: Set(school.hideCells)) == 1)
+    }
+
+    @Test("the worst case from the bug report: clues known only by whole-photo cells hide nothing by default")
     func coarseCellsAreNotAutoHidden() {
         let clues = ["top-left", "top-right", "center", "left", "bottom-right"].enumerated().map { i, r in
             Clue(type: [.house_number, .street_sign, .shop_sign, .landmark, .license_plate][i], text: ["14b", "Mill Road", "Rossi Pizzeria", "Clock tower", "AB 123 CD"][i], region: r, confidence: 1)
         }
-        let shown = shownClues(clues)
-        #expect(shown.filter { $0.n != nil }.count == 5)
-        #expect(shown.allSatisfy { $0.n == nil || ($0.fit == .none && $0.hideAreas.isEmpty && $0.roughArea != nil) })
-        #expect(defaultHideMask(shown).isEmpty)
-        // before the fix, these defaults covered most of the photo:
-        #expect(OldGrid.fraction(clues) > 0.6)
+        let shown = shownClues(clues).filter { $0.n != nil }
+        #expect(shown.count == 5)
+        #expect(shown.allSatisfy { $0.hideCells.isEmpty && $0.rough != nil })
+        #expect(defaultHidden(shown).isEmpty)
+        let groups = tagGroups(shown)
+        #expect(groups.allSatisfy { $0.rough })
     }
 
-    @Test("closer-look cells are small rough areas, never dilated across the photo")
-    func tileCellsAreSmall() {
-        let clues = (0..<4).map { i in Clue(type: .shop_sign, text: ["Rossi Pizzeria", "Mill Pharmacy", "Kebab King", "Corner Books"][i], region: "r\(i / 2)c\(i % 2)/center", confidence: 1) }
-        let shown = shownClues(clues)
-        #expect(shown.filter { $0.n != nil }.allSatisfy { $0.fit == .rough && $0.hideAreas.count == 1 })
-        let f = defaultHideMask(shown).fraction
-        #expect(f > 0.15 && f < 0.22, "\(f)")   // 4 cells of 1/36 each, plus 18% padding on each side
-        #expect(OldGrid.fraction(clues) > f * 2)
+    @Test("rule 1: a Vision box is added after the reader's own read, never in its place")
+    func refinedReads() {
+        let c = Clue(type: .house_number, text: "32", region: "box:0.82,0.34,0.05,0.06", confidence: 1, modelRegion: "r0c1/bottom-left")
+        let s = shownClues([c])[0]
+        let refined = Grid.readBox(c.region)!.rect, cell = Grid.readBox("r0c1/bottom-left")!.rect
+        #expect(s.reads == [cell, refined])
+        #expect(s.cellReads == [cell])
+        // the unsnapped area is always still covered: a wrong snap can't uncover what the reader saw
+        let unsnapped = shownClues([Clue(type: .house_number, text: "32", region: "r0c1/bottom-left", confidence: 1)])[0]
+        #expect(Set(s.hideCells).isSuperset(of: unsnapped.hideCells))
     }
 
-    @Test("each area is the clue's own box plus about 18% padding (and a small text margin), nothing more")
-    func padding() throws {
-        let b = CGRect(x: 0.4, y: 0.4, width: 0.2, height: 0.08)
-        let a = try #require(HideBox.area(Grid.regionString("box", b)).rect)
-        #expect(a.contains(b))
-        #expect(a.width / b.width >= 1.18 && a.width / b.width < 1.3)
-        #expect(a.height / b.height >= 1.18 && a.height / b.height < 1.5)
-        // a snapped plate gets only a thin rim
-        let p = try #require(HideBox.area(Grid.regionString("sign", b)).rect)
-        #expect(p.width / b.width < 1.1)
-        // a group of two readings of the same sign: two boxes, not their bounding box
-        let far = [Clue(type: .shop_sign, text: "Corner Bakery", region: "box:0.05,0.05,0.1,0.04", confidence: 1),
-                   Clue(type: .shop_sign, text: "CORNER BAKERY", region: "box:0.8,0.85,0.1,0.04", confidence: 0.9)]
-        let s = shownClues(far).filter { $0.n != nil }
-        #expect(s.count == 1 && s[0].hideAreas.count == 2)
-        #expect(defaultHideMask(s).fraction < 0.03)
-    }
-
-    @Test("never more than the chosen clues: unticking one shows exactly its areas, an overlapping clue stays hidden")
-    @MainActor func onlyChosen() {
+    @Test("toggling a clue adds or removes exactly its own cells")
+    @MainActor func toggle() {
         let clues = [Clue(type: .house_number, text: "27", region: "box:0.40,0.40,0.06,0.07", confidence: 1),
-                     Clue(type: .street_sign, text: "Larkspur Lane", region: "box:0.43,0.44,0.2,0.04", confidence: 1),
+                     Clue(type: .street_sign, text: "Larkspur Lane", region: "box:0.70,0.30,0.2,0.04", confidence: 1),
                      Clue(type: .landmark, text: "Old Town Hall", region: "top-left", confidence: 1)]
         let shown = shownClues(clues).filter { $0.n != nil }
         let m = AppModel()
-        m.hidden = defaultHideMask(shown)
-        #expect(Set(m.hidden.clues.keys) == Set(shown.filter { $0.fit != .none }.map(\.id)))
+        m.hidden = defaultHidden(shown)
         let num = shown.first { $0.text == "27" }!, street = shown.first { $0.text == "Larkspur Lane" }!, hall = shown.first { $0.text == "Old Town Hall" }!
+        #expect(m.hidden == Set(num.hideCells + street.hideCells))
         m.toggle(num)
         #expect(!m.isHidden(num) && m.isHidden(street))
-        #expect(m.hidden.rects == street.hideAreas)
-        // the rough one is hidden only if the user ticks it, and then only its own cell
-        #expect(!m.isHidden(hall))
-        m.toggle(hall)
-        #expect(m.hidden.clues[hall.id] == [hall.roughArea!])
-        // undo steps back one change at a time
-        m.undo()
-        #expect(!m.isHidden(hall))
+        #expect(m.hidden == Set(street.hideCells))
+        m.toggle(hall)                       // a rough-only clue has nothing to toggle
+        #expect(m.hidden == Set(street.hideCells))
         m.undo()
         #expect(m.isHidden(num))
         #expect(m.undoStack.isEmpty)
     }
 
-    @Test("brushing paints cells; one stroke is one undo step")
+    @Test("brush: a press on the photo hides, a press on grey shows it again; a stroke fills gaps; one stroke = one undo")
     @MainActor func brushAndUndo() {
         let m = AppModel()
-        m.brushBegan()
-        for i in [0, 1, 2, 14] { m.brush(i, paint: true) }
+        m.brushSize = 8
+        m.brushBegan(row: 10, col: 10)
+        m.brushMoved(row: 10, col: 40)
         m.brushEnded()
-        #expect(m.hidden.cells == [0, 1, 2, 14])
-        #expect(m.hidden.patches.count == 1)   // touching cells are one "Hidden" patch
-        m.brushBegan(); m.brush(1, paint: false); m.brushEnded()
-        #expect(m.hidden.cells == [0, 2, 14])
+        // one continuous strip 8 cells high from col 6 to col 44: no gaps between dabs
+        #expect(m.hidden == Set(Grid.rectCells(Grid.Rect(r0: 6, c0: 6, r1: 14, c1: 44))))
+        #expect(Grid.components(m.hidden).count == 1)
+        m.brushBegan(row: 10, col: 20); m.brushEnded()   // started on grey: eraser
+        #expect(!m.hidden.contains(Grid.index(10, 20)))
         m.undo()
-        #expect(m.hidden.cells == [0, 1, 2, 14])
+        #expect(m.hidden.contains(Grid.index(10, 20)))
         m.undo()
         #expect(m.hidden.isEmpty)
     }
 
-    @Test("Hide more is bounded: two steps at most, never past 15% of the photo for one clue")
-    func hideMoreBounded() throws {
-        let small = [CGRect(x: 0.4, y: 0.4, width: 0.1, height: 0.05)]
-        let s1 = try #require(HideBox.grown(small, step: 1)), s2 = try #require(HideBox.grown(small, step: 2))
-        #expect(HideMask.coverage(of: Grid.unit, by: s1) > HideMask.coverage(of: Grid.unit, by: small))
-        #expect(HideMask.coverage(of: Grid.unit, by: s2) <= HideBox.maxClueShare)
-        #expect(HideBox.grown(small, step: 3) == nil)
-        let big = [CGRect(x: 0.1, y: 0.1, width: 0.4, height: 0.3)]
-        #expect(HideBox.grown(big, step: 1) == nil)   // already 12%: growing would pass 15%
-    }
-
-    @Test("Hide more after a re-check grows only the clues still readable, and adds where Vision found them again")
+    @Test("Hide more after a re-check grows only the clues still readable, and adds where they were read again")
     @MainActor func hideMoreFlow() {
-        let before = [Clue(type: .house_number, text: "27", region: "box:0.40,0.40,0.06,0.07", confidence: 1),
-                      Clue(type: .street_sign, text: "Larkspur Lane", region: "box:0.70,0.30,0.2,0.04", confidence: 1)]
+        let before = [Clue(type: .house_number, text: "27", region: "r0c0/bottom-right", confidence: 1),
+                      Clue(type: .street_sign, text: "Larkspur Lane", region: "r0c1/right", confidence: 1)]
         let afterClues = [Clue(type: .street_sign, text: "Larkspur Lane", region: "box:0.72,0.36,0.2,0.04", confidence: 1)]
         let m = AppModel()
         m.before = analysis(before)
         m.after = analysis(afterClues)
         m.openFix()
         let shown = m.shownBefore.filter { $0.n != nil }
-        let num = shown.first { $0.text == "27" }!, street = shown.first { $0.text == "Larkspur Lane" }!
-        let numAreas = m.hidden.clues[num.id]
-        var last = m.hidden.fraction
-        for _ in 0..<5 {
+        let num = shown.first { $0.text == "27" }!
+        var last = m.hidden.count
+        for _ in 0..<4 {
             m.hideMore()
-            #expect(m.hidden.fraction >= last)
-            last = m.hidden.fraction
+            #expect(m.hidden.count >= last)
+            last = m.hidden.count
         }
-        #expect(m.hidden.clues[num.id] == numAreas)   // "27" was gone after the re-check: untouched
-        #expect(m.growth[street.id] == HideBox.maxGrowSteps)
-        #expect(HideMask.coverage(of: CGRect(x: 0.72, y: 0.36, width: 0.2, height: 0.04), by: m.hidden.rects) > 0.98)
-        #expect(m.hidden.fraction < 0.1, "\(m.hidden.fraction)")
+        #expect(Set(num.hideCells) == Set(Grid.rectCells(Grid.hideRect(num.reads[0]))))
+        #expect(!m.hidden.contains(Grid.index(num.reads[0].r0 - 4, num.reads[0].c0)))   // "27" was gone: not grown
+        #expect(Grid.coverage(of: CGRect(x: 0.72, y: 0.36, width: 0.2, height: 0.04), by: m.hidden) == 1)
+        #expect(Self.frac(m.hidden) < 0.25, "\(Self.frac(m.hidden))")
     }
 
     @MainActor func analysis(_ clues: [Clue]) -> Analysis {
@@ -188,22 +250,23 @@ struct HideAreaTests {
     func compactMatch() throws {
         let lines = [TextLocator.Line(text: "32", box: CGRect(x: 0.82, y: 0.34, width: 0.05, height: 0.04)),
                      TextLocator.Line(text: "Bus 32", box: CGRect(x: 0.02, y: 0.90, width: 0.10, height: 0.04)),
-                     TextLocator.Line(text: "REVOLUČNÍ", box: CGRect(x: 0.815, y: 0.385, width: 0.05, height: 0.015))]
+                     TextLocator.Line(text: "REVOLUČNÍ", box: CGRect(x: 0.815, y: 0.385, width: 0.05, height: 0.015)),
+                     TextLocator.Line(text: "•1", box: CGRect(x: 0.88, y: 0.34, width: 0.02, height: 0.04))]
         let m = try #require(TextLocator.match(for: Clue(type: .house_number, text: "32", region: "", confidence: 1), in: lines))
         #expect(m.box == lines[0].box)
-        // the street line printed under it on the same plate joins the block; the bus sign doesn't
+        // the street line printed under it on the same plate joins the block; the bus sign and the "•1" knob don't
         let block = TextLocator.signBlock(m.box, lines)
-        #expect(block.maxY > 0.399 && block.maxX < 0.9 && block.minY > 0.3)
+        #expect(block.maxY > 0.399 && block.maxX < 0.875 && block.minY > 0.3)
     }
 
-    @Test("a partial match is marked rough, and plates only snap when they are sign-sized")
+    @Test("a partial match is marked part:, and plates only snap when they are sign-sized (not a door)")
     func partialAndPlates() throws {
         let lines = [TextLocator.Line(text: "PRIMARY", box: CGRect(x: 0.394, y: 0.69, width: 0.086, height: 0.023))]
-        let clue = Clue(type: .school_crest, text: "St Aldwyn's Primary", region: "center", confidence: 1)
+        let clue = Clue(type: .school_crest, text: "St Aldwyn's Primary", region: "r1c0/top-right", confidence: 1)
         let m = try #require(TextLocator.match(for: clue, in: lines))
         #expect(m.coverage < 0.6)
-        // no plate: a rough "part:" box; with the crest panel around it: snapped to the panel
-        #expect(TextLocator.place([clue], TextLocator.Scan(lines: lines))[0].region.hasPrefix("part:"))
+        let rough = TextLocator.place([clue], TextLocator.Scan(lines: lines))[0]
+        #expect(rough.region.hasPrefix("part:") && rough.modelRegion == "r1c0/top-right")
         let panel = CGRect(x: 0.366, y: 0.574, width: 0.154, height: 0.155), door = CGRect(x: 0.28, y: 0.05, width: 0.34, height: 0.63)
         let placed = TextLocator.place([clue], TextLocator.Scan(lines: lines, plates: [door, panel]))[0]
         #expect(placed.region.hasPrefix("sign:"))
@@ -211,29 +274,18 @@ struct HideAreaTests {
         #expect(abs(r.minX - panel.minX) < 0.001 && abs(r.height - panel.height) < 0.001)
     }
 
-    @Test("rendered areas are flat grey inside, untouched outside")
-    func renderRects() throws {
+    @Test("rendered cells are flat grey inside, untouched outside, with no seam between runs")
+    func render() throws {
         let ctx = CGContext(data: nil, width: 200, height: 100, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
         ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 200, height: 100))
-        var mask = HideMask()
-        mask.clues["s0"] = [CGRect(x: 0.5, y: 0.5, width: 0.2, height: 0.2)]
-        let out = try #require(Hide.render(ctx.makeImage()!, mask: mask))
-        #expect(HideTests().pixel(out, 120, 60) == (0x5f, 0x63, 0x61) || abs(HideTests().pixel(out, 120, 60).0 - 0x5f) <= 2)
-        #expect(HideTests().pixel(out, 60, 20).0 > 240)
-        #expect(HideTests().pixel(out, 150, 60).0 > 240)
-    }
-}
-
-/// The pre-fix defaults (12x12 grid, dilated, bounding-boxed), kept only to show the regression in numbers.
-enum OldGrid {
-    static func fraction(_ clues: [Clue]) -> Double {
-        var all = Set<Int>()
-        for c in clues where isStrong(c) {
-            let wide: Set<ClueType> = [.street_sign, .shop_sign, .license_plate]
-            let d = Grid.dilate(Grid.clueCells(c.region), 1, wide.contains(c.type) ? 2 : 1)
-            guard let b = Grid.box(d) else { continue }
-            all.formUnion(Grid.cells(in: b))
+        let hidden = Set(Grid.rectCells(Grid.Rect(r0: 48, c0: 48, r1: 68, c1: 68)))
+        let out = try #require(Hide.render(ctx.makeImage()!, hidden: hidden))
+        let t = HideTests()
+        for (x, y) in [(110, 55), (101, 50), (140, 70)] {
+            let (r, g, b) = t.pixel(out, x, y)
+            #expect(abs(r - 0x5f) <= 2 && abs(g - 0x63) <= 2 && abs(b - 0x61) <= 2, "\(x),\(y)")
         }
-        return Double(all.count) / Double(Grid.size * Grid.size)
+        #expect(t.pixel(out, 60, 20).0 > 240)
+        #expect(t.pixel(out, 150, 60).0 > 240)
     }
 }

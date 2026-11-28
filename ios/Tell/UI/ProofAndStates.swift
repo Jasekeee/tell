@@ -42,17 +42,17 @@ struct ProofScreen: View {
                 }
                 (Text("Counted by Tell’s request monitor over \(secs(readMs)) of reading on this device"
                       + devSuffix(deviceSource)
-                      + (monitorSees ? ". It watches requests made through the system’s shared connection (URLSession.shared), which Firebase AI Logic uses on iPhone, and it saw the stranger test’s \(plural(cloudReqs.count, "request")) there" : "")
+                      + (monitorSees ? ". It watches requests made through the system’s shared connection (URLSession.shared), which Firebase AI Logic uses on a phone, and it saw the stranger test’s \(plural(cloudReqs.count, "request")) there" : "")
                       + ". Requests that carried any image data: ")
                  + Text(imageLeaked ? "YES" : "0").bold() + Text("."))
                     .font(T.text(17)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("Your photo was read on this device").font(T.sign(40)).foregroundStyle(T.safe).fixedSize(horizontal: false, vertical: true)
-                Text("Tell’s request monitor only sees requests made through the system’s shared connection (URLSession.shared), and here it didn’t see the stranger test’s own request, so it shows no count rather than a 0 it can’t back up. What Tell can show: both reading steps ran in Apple’s on-device model (marked on_device below), and the only thing sent anywhere was the text listed under “Sent to the cloud”.")
+                Text("Tell’s request monitor only sees requests made through the system’s shared connection (URLSession.shared), and here it didn’t see the stranger test’s own request, so it shows no count rather than a 0 it can’t back up. What Tell can show: both reading steps ran in the phone’s on-device model (marked on_device below), and the only thing sent anywhere was the text listed under “Sent to the cloud”.")
                     .font(T.text(17)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
             }
             #if DEBUG
-            if deviceSource == "stand-in" { DevBar(text: "DEV stand-in reader: no model read the photo in this run. On a real iPhone this row says on_device.") }
+            if deviceSource == "stand-in" { DevBar(text: "DEV stand-in reader: no model read the photo in this run. On a real phone this row says on_device.") }
             if anyDev { DevBar(text: "Dev mode: the stranger-test rows below come from recorded results, so no cloud request was made just now.") }
             #endif
 
@@ -69,7 +69,7 @@ struct ProofScreen: View {
                 Label { Text("Sent to the cloud").font(T.sign(25)) } icon: { Image(systemName: Sym.cloud) }.foregroundStyle(T.water)
                 Text(local
                      ? (last.attack.sentNothing
-                        ? "Nothing in the last check. The cloud couldn’t be reached, so Tell ran the stranger test on this device with Apple’s on-device model. These \(plural(sent.count, "line")) of text stayed here:"
+                        ? "Nothing in the last check. The cloud couldn’t be reached, so Tell ran the stranger test on this device with the phone’s on-device model. These \(plural(sent.count, "line")) of text stayed here:"
                         : "The cloud didn’t answer (for example a daily limit or a refused security check), so Tell ran the stranger test on this device. These \(plural(sent.count, "line")) of text may have reached the cloud first, and nothing else:")
                      : "\(plural(sent.count, "line")) of text, exactly as sent\(runs.count > 1 ? " in the last check (after hiding)" : ""). The numbers match the clues on the result screen:")
                     .font(T.text(17)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
@@ -89,7 +89,7 @@ struct ProofScreen: View {
                             Text(c.type.rawValue).font(T.text(14)).foregroundStyle(T.ink2)
                             Text(c.text).font(T.sign(23)).fixedSize(horizontal: false, vertical: true)
                             ForEach(alsoRead(c), id: \.self) { v in
-                                Text("Vision also read this as “\(v)”").font(T.text(14)).foregroundStyle(T.ink2)
+                                Text("The text recognizer also read this as “\(v)”").font(T.text(14)).foregroundStyle(T.ink2)
                             }
                         }
                         Spacer(minLength: 0)
@@ -102,7 +102,7 @@ struct ProofScreen: View {
                     .font(T.text(15)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
                 if !keptText.isEmpty {
                     Text("Read on this device, not sent").font(T.sign(23)).padding(.top, 8)
-                    Text("Text Vision read where Apple’s model couldn’t (only house numbers and street names from it may be sent), and anything that looks like map coordinates, stays here. These \(plural(keptText.count, "line")) never left this device:")
+                    Text("Text the phone’s text recognition read where its model couldn’t (only house numbers and street names from it may be sent), and anything that looks like map coordinates, stays here. These \(plural(keptText.count, "line")) never left this device:")
                         .font(T.text(15)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
                     ForEach(Array(keptText.enumerated()), id: \.offset) { _, c in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -138,7 +138,7 @@ struct ProofScreen: View {
                 } label: { Text("Show the full request text").font(T.text(17, bold: true)).foregroundStyle(T.ink) }
                 .padding(.top, 8)
                 Text(local
-                     ? "The same text ran on \(last.attack.model) instead: Firebase AI Logic on iPhone has no automatic on-device switch, so Tell makes it. No image, no location."
+                     ? "The same text ran on \(last.attack.model) instead: Firebase AI Logic on this phone has no automatic on-device switch, so Tell makes it. No image, no location."
                      : "Sent as one text part to \(last.attack.model) through Firebase AI Logic, with App Check. No image part, no location, no tools that take a location.")
                     .font(T.text(14)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
             }
@@ -234,18 +234,18 @@ struct StateScreen: View {
             switch kind {
             case .nomodel:
                 icon(Sym.stop, T.overprint, T.overprintWash)
-                H2(t: "This iPhone can’t read photos on the device")
+                H2(t: "This phone can’t read photos on the device")
                 Lede(t: "Tell only reads photos on your device, so we stopped. We won’t upload your photo.", color: T.ink)
-                steps(["Tell needs Apple Intelligence: iPhone 15 Pro, any iPhone 16 or 17, iPhone Air or newer, on iOS 27.",
-                       "Open Settings → Apple Intelligence & Siri and make sure it is on and its model has finished downloading.",
+                steps(["Tell needs a phone with on-device AI (a 2023 Pro model or newer) and the latest system update.",
+                       "Open Settings, turn on the phone’s on-device AI, and wait until its model has finished downloading.",
                        "Then come back and try again."])
                 buttons(primary: ("Try again", model.retry), secondary: ("Back to start", model.home))
                 if let msg { Caption(t: "Details: \(msg)") }
             case .download:
                 icon(Sym.download, T.safe, T.safeWash)
                 H2(t: "The photo reader is still getting ready")
-                Lede(t: "Apple Intelligence is downloading its on-device model. Your photo waits here and isn’t uploaded.", color: T.ink)
-                steps(["Keep the iPhone on Wi-Fi and charging for a few minutes.", "Settings → Apple Intelligence & Siri shows the progress."])
+                Lede(t: "The phone is downloading its on-device AI model. Your photo waits here and isn’t uploaded.", color: T.ink)
+                steps(["Keep the phone connected to the internet and charging for a few minutes.", "The on-device AI section in Settings shows the progress."])
                 buttons(primary: ("Try again", model.retry), secondary: ("Not now", model.home))
             case .limit:
                 icon(Sym.hourglass, T.caution, T.cautionWash)

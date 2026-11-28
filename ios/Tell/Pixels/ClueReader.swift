@@ -57,18 +57,18 @@ nonisolated enum ClueReader {
     static var modelName: String {
         // the variant name can be empty (it is in the Simulator): never show "(on device, )"
         let variant = model.variant.displayName.trimmingCharacters(in: .whitespaces)
-        return variant.isEmpty ? "Apple Foundation Models (on device)" : "Apple Foundation Models (on device, \(variant))"
+        return variant.isEmpty ? "Built-in on-device model" : "Built-in on-device model (\(variant))"
     }
 
-    static let declinedNote = "Apple’s model declined part of this photo, so Vision text recognition read it (also on this device)"
+    static let declinedNote = "The on-device model declined part of this photo, so the phone’s text recognition read it (also on this device)"
 
     static func availability() -> ReaderAvailability {
         switch model.availability {
         case .available: return .available
         case .unavailable(.modelNotReady): return .notReady
-        case .unavailable(.deviceNotEligible): return .unavailable("This iPhone doesn't support Apple Intelligence")
-        case .unavailable(.appleIntelligenceNotEnabled): return .unavailable("Apple Intelligence is turned off")
-        case .unavailable: return .unavailable("Apple Intelligence is unavailable")
+        case .unavailable(.deviceNotEligible): return .unavailable("This phone doesn’t have on-device AI")
+        case .unavailable(.appleIntelligenceNotEnabled): return .unavailable("On-device AI is turned off")
+        case .unavailable: return .unavailable("On-device AI is unavailable")
         }
     }
 
@@ -196,16 +196,16 @@ extension ClueReader {
     static var modeDetail: String? {
         switch mode {
         case .image: nil
-        case .textOnly: "This iPhone’s Apple model can’t take images, so Vision read the text and the model sorted it, text only. All on this device. Clues without text (buildings, views) can’t be found this way"
-        case .visionOnly: "Apple Intelligence isn’t available, so Vision text recognition read the photo on this device. Clues without text (buildings, views) can’t be found this way"
+        case .textOnly: "This phone’s on-device model can’t take images, so the phone’s text recognition read the text and the model sorted it, text only. All on this device. Clues without text (buildings, views) can’t be found this way"
+        case .visionOnly: "On-device AI isn’t available, so the phone’s text recognition read the photo on this device. Clues without text (buildings, views) can’t be found this way"
         }
     }
 
     static var modeModelName: String {
         switch mode {
         case .image: modelName
-        case .textOnly: "Vision text recognition + Apple Foundation Models (text only, on device)"
-        case .visionOnly: "Vision text recognition (on device)"
+        case .textOnly: "On-device text recognition + built-in on-device model (text only)"
+        case .visionOnly: "On-device text recognition"
         }
     }
 

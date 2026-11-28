@@ -167,3 +167,29 @@ extension ScreensUITests {
         shots(app, "17-textonly-proof", pages: 5)
     }
 }
+
+extension ScreensUITests {
+    /// Hide screen: scrolling over the photo never paints; the brush paints only when switched on; Undo removes a stroke.
+    func testBrushAndUndo() {
+        let app = launch(["-devSample", "e02", "-recorded", "YES", "-standIn", "YES", "-devGoTo", "fix"])
+        XCTAssert(app.staticTexts["Hide what gives it away"].waitForExistence(timeout: 120))
+        let check = button(app, startingWith: "Hide ")
+        XCTAssert(check.waitForExistence(timeout: 5))
+        let before = check.label
+        // a swipe over the photo with the brush off scrolls; it must not paint
+        let photo = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.66))
+        photo.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+        sleep(1)
+        XCTAssertEqual(check.label, before, "a scroll painted the photo")
+        app.swipeDown(); app.swipeDown(); sleep(1)
+        app.buttons["Brush"].tap()
+        let a = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.68)), b = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.68))
+        a.press(forDuration: 0.1, thenDragTo: b)
+        sleep(1)
+        XCTAssertNotEqual(check.label, before, "the brush didn't paint")
+        shot("18-brush")
+        app.buttons["Undo"].tap()
+        sleep(1)
+        XCTAssertEqual(check.label, before, "Undo didn't remove the stroke")
+    }
+}

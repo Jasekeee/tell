@@ -23,22 +23,29 @@ func isStrong(_ c: Clue) -> Bool {
         && c.text.range(of: "unreadable|illegible", options: [.regularExpression, .caseInsensitive]) == nil
 }
 
+/// Same as the web's `norm` + `tokens` (src/app/engine.ts): NFD, combining marks removed, lower case, split on anything
+/// that isn't a letter or a number. NFD also splits Hangul syllables into jamo, as on the web.
 private func tokens(_ s: String) -> [String] {
-    s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
-        .lowercased()
+    let scalars = s.decomposedStringWithCanonicalMapping.unicodeScalars.filter { u in
+        switch u.properties.generalCategory { case .nonspacingMark, .spacingMark, .enclosingMark: false; default: true }
+    }
+    return String(String.UnicodeScalarView(scalars)).lowercased()
         .split(whereSeparator: { !($0.isLetter || $0.isNumber) })
         .map(String.init)
 }
 
-/// True if `c` says something the earlier clues did not already say.
+/// Lengths as the web counts them (UTF-16 units of the NFD form), so "스타벅" counts as 7 like in JavaScript.
+private func jsLength(_ s: String) -> Int { s.utf16.count }
+
+/// True if `c` says something the earlier clues did not already say. Mirrors isNewClue in src/app/engine.ts.
 func isNewClue(_ c: Clue, _ seen: [Clue]) -> Bool {
     let t = tokens(c.text)
     let joined = t.joined()
     return !seen.contains { s in
         let st = tokens(s.text)
-        if joined.count < 4 { return t.allSatisfy { st.contains($0) } }
+        if jsLength(joined) < 4 { return t.allSatisfy { st.contains($0) } }
         let sj = st.joined()
-        return sj.contains(joined) || (joined.contains(sj) && sj.count >= 4)
+        return sj.contains(joined) || (joined.contains(sj) && jsLength(sj) >= 4)
     }
 }
 
@@ -50,14 +57,15 @@ struct ShownClue: Identifiable, Hashable {
     var text: String
     var type: ClueType
     var members: [Clue]
-    /// Where the clue is on the photo (its numbered outline), fractions 0...1. nil = not placed.
-    var outline: CGRect?
-    /// The areas hidden by default when this clue is chosen: its own box(es) plus a little padding, nothing more.
-    var hideAreas: [CGRect]
-    /// How sure Tell is that `hideAreas` cover it. `.none` = no default area: the user brushes over it,
-    /// or ticks it to hide `roughArea` (its whole-photo cell).
-    var fit: HideFit
-    var roughArea: CGRect?
+    /// Read boxes used for hiding (closer-look cells, or Vision's better box on this device): one area each,
+    /// never merged into one bounding box.
+    var reads: [Grid.Rect]
+    /// The reader's own closer-look cells of members Vision re-placed: "Hide more" grows these too.
+    var cellReads: [Grid.Rect] = []
+    /// No fine read: the whole-photo 3x3 cell, drawn dashed as "roughly here". Never hidden by default.
+    var rough: Grid.Rect?
+    /// What "Hide" pre-fills: the union of hideRect(read) over `reads`. Empty for a rough-only clue.
+    var hideCells: [Int]
     var why: String
     /// false = text found on this device that was NOT sent to the stranger (a Vision fallback line).
     var sent: Bool { members.contains { $0.isSendable && !CoordinateGuard.looksLikeCoordinates($0.text) } }
@@ -103,25 +111,19 @@ func shownClues(_ clues: [Clue], reasoning: [Reasoning] = []) -> [ShownClue] {
     for c in strong {
         // fold a clue into a longer one that already says the same thing
         // ...or into another reading of the same words (model "REVOLÜN!" and Vision "REVOLUENI")
-        if let gi = groups.firstIndex(where: { !isNewClue(c, [$0[0]]) || sameWords(c.text, $0[0].text) }) { groups[gi].append(c) } else { groups.append([c]) }
+        // (that second rule only for a Vision fallback line, so model-only clues group exactly as hide-spec section 3 says)
+        if let gi = groups.firstIndex(where: { !isNewClue(c, [$0[0]]) || ((c.isVisionFallback || $0[0].isVisionFallback) && sameWords(c.text, $0[0].text)) }) {
+            groups[gi].append(c)
+        } else { groups.append([c]) }
     }
     var out: [ShownClue] = groups.enumerated().map { i, g in
-        // closer-look (tile) reads have a 4x finer position than whole-photo reads: prefer them
-        // exact on-device text boxes beat closer-look cells, which beat whole-photo cells
-        let exact = g.filter { Grid.exactBox($0.region) != nil }
-        let precise = g.filter { $0.region.contains("/") }
-        let placed = !exact.isEmpty ? exact : !precise.isEmpty ? precise : g
+        let (reads, cellReads, rough) = placeReads(g)
         let reason = reasoning.first { !$0.clue.isEmpty && ($0.clue.contains(g[0].text) || g[0].text.contains($0.clue)) }
         let sent = g.contains { $0.isSendable && !CoordinateGuard.looksLikeCoordinates($0.text) }
         let why = CoordinateGuard.looksLikeCoordinates(g[0].text) ? COORDINATES_WHY
-            : !sent ? NOT_SENT_WHY : (reason?.inference).flatMap { $0.isEmpty ? nil : $0 } ?? whyText(g[0].type)
-        // each member's own box, padded: never a bounding box across members, never snapped out to the grid
-        let areas = placed.map { HideBox.area($0.region) }
-        let fit: HideFit = areas.contains { $0.fit == .exact } ? .exact : areas.contains { $0.fit == .rough } ? .rough : .none
-        let hideAreas = HideBox.dedupe(areas.filter { $0.fit != .none }.compactMap(\.rect))
-        return ShownClue(id: "s\(i)", n: i + 1, text: g[0].text, type: g[0].type, members: g, outline: outline(placed),
-                         hideAreas: hideAreas, fit: fit, roughArea: fit == .none ? placed.compactMap { HideBox.roughArea($0.region) }.first : nil,
-                         why: why)
+            : !sent ? NOT_SENT_WHY : (reason?.inference).flatMap { $0.isEmpty ? nil : tidyWhy($0) } ?? whyText(g[0].type)
+        return ShownClue(id: "s\(i)", n: i + 1, text: g[0].text, type: g[0].type, members: g, reads: reads, cellReads: cellReads,
+                         rough: rough, hideCells: Array(Set(reads.flatMap { Grid.rectCells(Grid.hideRect($0)) })).sorted(), why: why)
     }
     // shortest numbers for the most specific things: house numbers and street names first
     let order: [ClueType] = [.house_number, .street_sign, .school_crest, .shop_sign, .landmark, .license_plate]
@@ -130,28 +132,57 @@ func shownClues(_ clues: [Clue], reasoning: [Reasoning] = []) -> [ShownClue] {
         return a != b ? a < b : $0.offset < $1.offset
     }.map(\.element)
     for i in out.indices { out[i].n = i + 1 }
-    let weak = clues.filter { !isStrong($0) }.prefix(4).enumerated().map { i, c in
-        ShownClue(id: "w\(i)", n: nil, text: c.text, type: c.type, members: [c], outline: Grid.rect(c.region), hideAreas: [], fit: .none,
-                  roughArea: nil, why: whyText(c.type))
-    }
+    // don't list a weak read of something already shown as a strong clue ("Zlín-město" twice)
+    let said = out.flatMap(\.members)
+    let weakAll = clues.filter { !isStrong($0) }
+    let weak = weakAll.enumerated().filter { i, c in isNewClue(c, said) && isNewClue(c, Array(weakAll[..<i])) }.map(\.element)
+        .prefix(4).enumerated().map { i, c in
+            ShownClue(id: "w\(i)", n: nil, text: c.text, type: c.type, members: [c], reads: [], rough: nil, hideCells: [], why: whyText(c.type))
+        }
     return out + weak
 }
 
-/// The numbered outline of a clue group: all its placed boxes when they sit together, else the first one.
-private func outline(_ placed: [Clue]) -> CGRect? {
-    let rects = placed.compactMap { Grid.rect($0.region) }
-    guard let first = rects.first else { return nil }
-    let all = rects.dropFirst().reduce(first) { $0.union($1) }
-    let sum = rects.reduce(0) { $0 + TextLocator.area($1) }
-    return TextLocator.area(all) <= 2 * sum ? all : first
+/// The stranger's reasoning often ends with a period; the UI adds its own.
+private func tidyWhy(_ s: String) -> String {
+    s.trimmingCharacters(in: .whitespaces).replacing(/[.\s]+$/, with: "")
 }
 
-/// The areas to hide by default: every numbered clue that has its own area. Clues known only roughly
-/// (a whole-photo cell) are left for the user to brush over or tick.
-func defaultHideMask(_ shown: [ShownClue]) -> HideMask {
-    var m = HideMask()
-    for c in shown where c.n != nil && !c.hideAreas.isEmpty { m.clues[c.id] = c.hideAreas }
-    return m
+private func uniq(_ rs: [Grid.Rect]) -> [Grid.Rect] {
+    var out: [Grid.Rect] = []
+    for r in rs where !out.contains(r) { out.append(r) }
+    return out
+}
+
+/// Read boxes of a clue group (hide-spec sections 3 and 4). Rule 1: Vision's boxes on this device are ADDED after the
+/// reader's own closer-look reads, never in their place, so a wrong snap can only grey out a little extra; it can never
+/// uncover the text the reader saw. `cellReads` = the reader's own fine reads, set only when a box was added.
+private func placeReads(_ g: [Clue]) -> (reads: [Grid.Rect], cellReads: [Grid.Rect], rough: Grid.Rect?) {
+    let isRefined = { (c: Clue) in Grid.exactBox(c.region) != nil }
+    // the reader's own region of every member: its region, or the one Vision replaced (`modelRegion`)
+    let own = g.compactMap { Grid.readBox(isRefined($0) ? ($0.modelRegion ?? "") : $0.region) }
+    let fine = uniq(own.filter { $0.quality == .fine }.map(\.rect))
+    let coarse = uniq(own.filter { $0.quality == .coarse }.map(\.rect))
+    let refined = uniq(g.filter(isRefined).compactMap { Grid.readBox($0.region)?.rect }).filter { !fine.contains($0) }
+    let reads = fine + refined
+    return (reads, refined.isEmpty ? [] : fine, reads.isEmpty ? coarse.first : nil)
+}
+
+/// What "Hide" pre-fills: the union of every numbered clue's own areas. Rough-only clues add nothing (brush them).
+func defaultHidden(_ shown: [ShownClue]) -> Set<Int> {
+    Set(shown.filter { $0.n != nil }.flatMap(\.hideCells))
+}
+
+/// "Hide more" after a re-check (hide-spec section 5): grow by one step only the areas of clues the re-check could still
+/// read, and add the default areas of every numbered clue the re-check found (it may have read one in a new place).
+/// Bounded: each area stops at MAX_SIDE. Never removes anything (what the user brushed stays).
+func hideMoreCells(_ before: [ShownClue], _ afterClues: [Clue], _ hidden: Set<Int>) -> Set<Int> {
+    let still = stillReadable(before, afterClues)
+    var out = hidden
+    for c in before where still.contains(c.id) {
+        for r in uniq(c.reads + c.cellReads) { out.formUnion(Grid.rectCells(Grid.growRect(r, hidden))) }
+    }
+    for c in shownClues(afterClues) where c.n != nil { out.formUnion(c.hideCells) }
+    return out
 }
 
 struct TagGroup: Hashable {
@@ -159,20 +190,35 @@ struct TagGroup: Hashable {
     var nums: [Int]
     /// true = tags at the box's top-right instead of top-left
     var atRight: Bool
+    /// Dashed: only roughly here (a whole-photo read), not what Hide covers.
+    var rough = false
 }
 
-/// One outline per place on the photo. Outlines that overlap or nearly touch (a number plate and the street line printed
-/// on it, a district line inside its street sign) share one outline and one row of number tags, so tags never pile up.
+/// The outlines on the photo: exactly what "Hide" pre-fills, one outline per connected area of a clue (a clue read in two
+/// far-apart places gets two outlines), its number on the first (Vision's box first, then top-most). A rough-only clue
+/// gets its dashed whole-photo cell. Outlines that overlap or nearly touch then share one outline and one row of tags,
+/// so tags never pile up on a small plate.
 func tagGroups(_ shown: [ShownClue]) -> [TagGroup] {
     var groups: [TagGroup] = []
     for c in shown {
-        guard let n = c.n, let box = c.outline else { continue }
-        groups.append(TagGroup(box: box, nums: [n], atRight: false))
+        guard let n = c.n else { continue }
+        let refined = c.members.compactMap { Grid.exactBox($0.region) != nil ? Grid.readBox($0.region)?.rect : nil }
+        let areas = Grid.components(Set(c.hideCells)).compactMap(Grid.cellsRect)
+            .sorted { a, b in
+                let pa = refined.contains { a.overlaps($0) }, pb = refined.contains { b.overlaps($0) }
+                return pa != pb ? pa : (a.r0, a.c0) < (b.r0, b.c0)
+            }
+        if !areas.isEmpty {
+            for (k, r) in areas.enumerated() { groups.append(TagGroup(box: r.unit, nums: k == 0 ? [n] : [], atRight: false)) }
+        } else if let r = c.rough {
+            groups.append(TagGroup(box: r.unit, nums: [n], atRight: false, rough: true))
+        }
     }
     var merged = true
     while merged {
         merged = false
-        outer: for i in groups.indices { for j in groups.indices where j > i && groups[i].box.insetBy(dx: -0.02, dy: -0.02).intersects(groups[j].box) {
+        outer: for i in groups.indices { for j in groups.indices where j > i && groups[i].rough == groups[j].rough
+            && groups[i].box.insetBy(dx: -0.01, dy: -0.01).intersects(groups[j].box) {
             groups[i].box = groups[i].box.union(groups[j].box)
             groups[i].nums = (groups[i].nums + groups[j].nums).sorted()
             groups.remove(at: j)

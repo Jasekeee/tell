@@ -31,12 +31,10 @@ final class AppModel {
     var photo: Photo?
     var before: Analysis?
     var after: Analysis?
-    /// What is hidden: the chosen clues' own areas plus anything brushed by hand.
-    var hidden = HideMask()
-    /// Earlier masks, newest last, for Undo.
-    private(set) var undoStack: [HideMask] = []
-    /// How many "Hide more" steps each clue has had (bounded by HideBox.maxGrowSteps).
-    private(set) var growth: [String: Int] = [:]
+    /// What is hidden: cells of the 96x96 mask (hide-spec section 1). Nothing else is stored.
+    var hidden: Set<Int> = []
+    /// Earlier masks, newest last, for Undo (up to 60, lost when leaving the Fix screen).
+    private(set) var undoStack: [Set<Int>] = []
     /// What the last "Hide more" did, shown on the Fix screen.
     var hideNote: String?
     /// The photo as it will be posted (hidden parts painted grey), after a re-check.
@@ -76,9 +74,8 @@ final class AppModel {
         photo = p
         before = nil
         after = nil
-        hidden = HideMask()
+        hidden = []
         undoStack = []
-        growth = [:]
         hideNote = nil
         hiddenImage = nil
         partialClues = nil
@@ -109,7 +106,7 @@ final class AppModel {
         go(.reading(phase))
         var input = PhotoInput(upright: image, gps: p.gps, sampleId: p.sample?.id)
         if phase == .after {
-            input.hiddenMask = hidden
+            input.hiddenCells = hidden
             input.original = p.upright
         }
         do {
@@ -139,34 +136,36 @@ final class AppModel {
         }
     }
 
-    // ---------- hiding ----------
-    /// The default: each numbered clue's own box plus a little padding. Clues known only roughly are left
-    /// for the user to brush over (or tick), so the default never turns into a huge grey area.
+    // ---------- hiding (docs/hide-spec.md) ----------
+    /// The default: the union of each numbered clue's own areas. Rough-only clues add nothing: the user brushes them.
     func openFix() {
-        setMask(defaultHideMask(shownBefore))
+        setMask(defaultHidden(shownBefore))
         go(.fix)
     }
 
     func hideFoundAfterError() {
-        setMask(defaultHideMask(shownClues(partialClues ?? [])))
+        setMask(defaultHidden(shownClues(partialClues ?? [])))
         go(.fix)
     }
 
-    private func setMask(_ m: HideMask) {
+    private func setMask(_ m: Set<Int>) {
         hidden = m
         undoStack = []
-        growth = [:]
         hideNote = nil
     }
 
     /// Every change goes through here, so Undo can step back.
-    func edit(_ change: (inout HideMask) -> Void) {
+    func edit(_ change: (inout Set<Int>) -> Void) {
         var next = hidden
         change(&next)
         guard next != hidden else { return }
-        undoStack.append(hidden)
-        if undoStack.count > 60 { undoStack.removeFirst() }
+        pushUndo(hidden)
         hidden = next
+    }
+
+    private func pushUndo(_ m: Set<Int>) {
+        undoStack.append(m)
+        if undoStack.count > 60 { undoStack.removeFirst() }
     }
 
     func undo() {
@@ -174,72 +173,77 @@ final class AppModel {
         hidden = m
     }
 
-    func isHidden(_ c: ShownClue) -> Bool { hidden.hides(c.id) }
+    /// The checkbox is on when all of the clue's cells are hidden.
+    func isHidden(_ c: ShownClue) -> Bool { !c.hideCells.isEmpty && c.hideCells.allSatisfy(hidden.contains) }
 
-    /// Tick or untick one clue. Unticking shows exactly that clue's areas again, nothing else.
+    /// Toggling adds or removes exactly the clue's own cells.
     func toggle(_ c: ShownClue) {
-        edit { m in
-            if m.hides(c.id) { m.clues[c.id] = nil } else {
-                let areas = !c.hideAreas.isEmpty ? c.hideAreas : c.roughArea.map { [$0] } ?? []
-                if !areas.isEmpty { m.clues[c.id] = areas }
+        guard !c.hideCells.isEmpty else { return }
+        let on = isHidden(c)
+        edit { m in if on { m.subtract(c.hideCells) } else { m.formUnion(c.hideCells) } }
+    }
+
+    // ---------- the brush (hide-spec section 6) ----------
+    /// Small = 8 cells (1/12 of the photo per side), Large = 16.
+    var brushSize = 8
+    private var strokeBase: Set<Int>?
+    private var strokeErases = false
+    private var lastDab: (row: Int, col: Int)?
+
+    /// A press starts one stroke: on a hidden cell it shows the photo again (eraser), otherwise it hides.
+    func brushBegan(row: Int, col: Int) {
+        strokeBase = hidden
+        strokeErases = hidden.contains(Grid.index(row, col))
+        lastDab = nil
+        brushMoved(row: row, col: col)
+    }
+
+    /// While dragging, the gap since the last event is filled in steps of size/2 cells.
+    func brushMoved(row: Int, col: Int) {
+        guard strokeBase != nil else { return }
+        var points = [(row, col)]
+        if let last = lastDab {
+            let d = max(abs(row - last.row), abs(col - last.col)), stepN = max(1, brushSize / 2)
+            if d > stepN {
+                points = (1...(d / stepN)).map { k in (last.row + (row - last.row) * k * stepN / d, last.col + (col - last.col) * k * stepN / d) } + points
             }
         }
-    }
-
-    /// One brush stroke: cells painted (or wiped) while the finger moves. One stroke = one Undo step.
-    private var strokeBase: HideMask?
-    func brushBegan() { strokeBase = hidden }
-    func brush(_ cell: Int, paint: Bool) {
-        if paint { hidden.cells.insert(cell) } else { hidden.cells.remove(cell) }
-    }
-    func brushEnded() {
-        if let base = strokeBase, base != hidden {
-            undoStack.append(base)
-            if undoStack.count > 60 { undoStack.removeFirst() }
+        for (r, c) in points {
+            let cells = Grid.rectCells(Grid.brushRect(r, c, brushSize))
+            if strokeErases { hidden.subtract(cells) } else { hidden.formUnion(cells) }
         }
-        strokeBase = nil
+        lastDab = (row, col)
     }
 
-    func showEverything() { edit { $0 = HideMask() } }
+    /// One stroke = one Undo step.
+    func brushEnded() {
+        if let base = strokeBase, base != hidden { pushUndo(base) }
+        strokeBase = nil
+        lastDab = nil
+    }
 
-    /// "Hide more" after a re-check, bounded: for each clue the re-check could still read,
-    /// 1. if Vision found it again, hide exactly where it was found;
-    /// 2. grow the clue's own areas by one step, at most `HideBox.maxGrowSteps` times and never past
-    ///    `HideBox.maxClueShare` of the photo. Clues Tell only knows roughly are left for the user to brush.
+    func showEverything() { edit { $0 = [] } }
+
+    /// "Hide more" after a re-check (hide-spec section 5): grows only the areas of clues still readable, one step each,
+    /// never past 1/3 of the photo per side; adds where the re-check read a clue again; never removes anything.
     func hideMore() {
         guard let after else { return go(.fix) }
-        let shown = shownBefore
-        let still = stillReadable(shown, after.clues)
-        let strongAfter = after.clues.filter(isStrong)
-        var grownCount = 0, maxed = 0, brushOnly = 0
-        edit { m in
-            for c in shown where still.contains(c.id) {
-                let again = strongAfter.filter { a in c.members.contains { !isNewClue(a, [$0]) || !isNewClue($0, [a]) } }
-                let found = again.map { HideBox.area($0.region) }.filter { $0.fit == .exact }.compactMap(\.rect)
-                var rects = m.clues[c.id] ?? []
-                let step = growth[c.id, default: 0] + 1
-                if !c.hideAreas.isEmpty, m.hides(c.id), let bigger = HideBox.grown(c.hideAreas, step: step) {
-                    rects = bigger + rects   // the smaller areas inside `bigger` are dropped by dedupe
-                    growth[c.id] = step
-                    grownCount += 1
-                } else if !c.hideAreas.isEmpty && m.hides(c.id) {
-                    maxed += 1
-                }
-                if c.hideAreas.isEmpty && found.isEmpty { brushOnly += 1 }
-                rects += found
-                if !rects.isEmpty { m.clues[c.id] = HideBox.dedupe(rects) }
-            }
-        }
+        let before = shownBefore
+        let still = stillReadable(before, after.clues)
+        let next = hideMoreCells(before, after.clues, hidden)
+        let roughOnly = before.filter { still.contains($0.id) && $0.reads.isEmpty }.count
+        let grew = next.count > hidden.count
+        edit { $0 = next }
         var note: [String] = []
-        if grownCount > 0 { note.append("Tell made the hidden area a little bigger around \(plural(grownCount, "clue")) that could still be read.") }
-        if maxed > 0 { note.append("\(plural(maxed, "area")) can’t grow any further.") }
-        if brushOnly > 0 || maxed > 0 || grownCount == 0 { note.append("Brush over anything still showing.") }
+        if grew { note.append("Tell made the hidden area a little bigger around what could still be read.") }
+        else if !still.isEmpty { note.append("The hidden areas can’t grow any further.") }
+        if roughOnly > 0 || !grew { note.append("Brush over anything still showing.") }
         hideNote = note.joined(separator: " ")
         go(.fix)
     }
 
     func recheck() {
-        guard let p = photo, let img = Hide.render(p.upright, mask: hidden) else { return }
+        guard let p = photo, let img = Hide.render(p.upright, hidden: hidden) else { return }
         hiddenImage = UIImage(cgImage: img)
         saved = false
         Task { await run(p, phase: .after, image: img) }
@@ -253,7 +257,7 @@ final class AppModel {
     }
 
     func save() {
-        guard let p = photo, let img = Hide.render(p.upright, mask: hidden), let jpeg = Hide.jpegWithoutMetadata(img) else { return }
+        guard let p = photo, let img = Hide.render(p.upright, hidden: hidden), let jpeg = Hide.jpegWithoutMetadata(img) else { return }
         Task {
             do {
                 try await SaveCopy.toPhotos(jpeg)
@@ -274,6 +278,14 @@ final class AppModel {
 
     private func devAdvance() {
         guard let goal = DevFlags.goTo else { return }
+        // let the screen just reached render first: two screen changes in one run-loop turn render only the first
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(700))
+            devAdvance(goal)
+        }
+    }
+
+    private func devAdvance(_ goal: String) {
         switch (screen, goal) {
         case (.result, "fix"): openFix()
         case (.result, "after"): openFix(); recheck()

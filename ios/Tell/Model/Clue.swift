@@ -21,6 +21,9 @@ struct Clue: Codable, Hashable, Sendable {
     /// Apple's model declined that part of the photo. Those may hold private text (names, messages, phone numbers),
     /// so only lines that strictly look like a location are ever sent (see `isSendable`).
     var origin: ClueOrigin? = nil
+    /// The reader's own cell when Vision on this device gave `region` a better box. "Hide more" also grows this one,
+    /// so a wrong snap can't keep the real text visible (hide-spec section 4, `cellReads`). Never sent.
+    var modelRegion: String? = nil
 
     var isVisionFallback: Bool { origin == .visionFallback }
     /// May this clue's text go to the cloud stranger? Model-found clues: yes (same as the web app).

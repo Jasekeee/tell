@@ -31,7 +31,7 @@ nonisolated struct LocalGuess {
 nonisolated enum LocalStranger {
     /// Apple's on-device model only. The explicit type is the point: no cloud model fits here.
     static var model: SystemLanguageModel { SystemLanguageModel.default }
-    static var modelName: String { "Apple Foundation Models (on device)" }
+    static var modelName: String { "Built-in on-device model" }
     static var isAvailable: Bool { model.availability == .available }
 
     /// Runs the stranger on this device with exactly the request's text.

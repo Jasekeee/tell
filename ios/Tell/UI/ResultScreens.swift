@@ -59,7 +59,7 @@ struct LocalStrangerNotice: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: Sym.device).font(.system(size: 18, weight: .semibold)).foregroundStyle(T.ink)
                 (Text(a.sentNothing ? "The cloud couldn’t be reached, so this stranger ran on your device." : "The cloud didn’t answer, so this stranger ran on your device.").bold()
-                 + Text(" Tell switched the text-only test to Apple’s on-device model. It knows far less about the world than the cloud stranger, so treat this as a weaker test and check again when you’re online."))
+                 + Text(" Tell switched the text-only test to the phone’s on-device model. It knows far less about the world than the cloud stranger, so treat this as a weaker test and check again when you’re online."))
                     .font(T.text(16)).fixedSize(horizontal: false, vertical: true)
             }
             .padding(14)
@@ -233,59 +233,55 @@ struct FixScreen: View {
     @Bindable var model: AppModel
     var photo: Photo
     @State private var pointAt: String?
+    /// Off by default on the phone: a drag over the photo then scrolls the page instead of painting it.
+    @State private var brushOn = false
 
     var body: some View {
         let shown = model.before != nil ? model.shownBefore : shownClues(model.partialClues ?? [])
         let strong = shown.filter { $0.n != nil }
-        let parts = model.hidden.patches.count
+        let parts = Grid.components(model.hidden).count
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 10) {
                 H2(t: "Hide what gives it away")
                 Lede(t: "Then Tell reads the photo again and reruns the stranger test, so you see the real difference.")
             }
-            PhotoView(image: photo.display, alt: photo.alt, tags: tagGroups(shown), mask: model.hidden,
-                      brush: .init(began: model.brushBegan, paint: model.brush, ended: model.brushEnded),
-                      highlight: strong.first { $0.id == pointAt }?.outline)
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Caption(t: "Brush over the photo to hide more; brush over your own grey again to wipe it. Untick a clue to show it. Hidden parts are flat grey, with no colour or texture left.")
-                Spacer(minLength: 0)
-                Button { model.undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
-                    .tellButton(.quiet).disabled(model.undoStack.isEmpty).fixedSize()
+            PhotoView(image: photo.display, alt: photo.alt, tags: tagGroups(shown), hidden: model.hidden,
+                      brush: .init(began: { model.brushBegan(row: $0, col: $1) }, moved: { model.brushMoved(row: $0, col: $1) }, ended: model.brushEnded),
+                      brushOn: brushOn, highlight: strong.first { $0.id == pointAt }.flatMap { c in c.rough?.unit })
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Button { brushOn.toggle() } label: {
+                        Label(brushOn ? "Brush on" : "Brush", systemImage: brushOn ? "paintbrush.pointed.fill" : "paintbrush.pointed")
+                            .chip(on: brushOn)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(brushOn ? .isSelected : [])
+                    .accessibilityHint("Drag over the photo to hide parts of it")
+                    HStack(spacing: 0) {
+                        ForEach([(8, "Small"), (16, "Large")], id: \.0) { size, name in
+                            Button { model.brushSize = size } label: { Text(name).chip(on: model.brushSize == size, joined: true) }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("\(name) brush")
+                                .accessibilityAddTraits(model.brushSize == size ? .isSelected : [])
+                        }
+                    }
+                    .overlay(Capsule().strokeBorder(T.ruleStrong, lineWidth: 1.5))
+                    Spacer(minLength: 0)
+                    Button { model.undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                        .tellButton(.quiet).disabled(model.undoStack.isEmpty).fixedSize()
+                        .accessibilityLabel("Undo the last change")
+                }
+                Caption(t: brushOn ? "Drag over the photo to paint grey; start on grey to show the photo again. Turn the brush off to scroll."
+                        : "Tap the photo to hide a square (tap grey to show it again), or turn on the brush and drag. Hidden parts are flat grey, with no colour or texture left.")
             }
             if let note = model.hideNote { Caption(t: note) }
             VStack(spacing: 0) {
                 ForEach(Array(strong.enumerated()), id: \.element.id) { i, c in
                     if i > 0 { Rectangle().fill(T.rule).frame(height: 1) }
-                    let on = model.isHidden(c)
-                    Button {
-                        withAnimation(.easeOut(duration: 0.15)) { model.toggle(c) }
-                        pointAt = c.fit == .exact ? nil : c.id
-                    } label: {
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: on ? "checkmark.square.fill" : "square").font(.system(size: 26)).foregroundStyle(T.ink)
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    Tag(n: c.n ?? 0)
-                                    Text(c.text).font(T.sign(25)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                                }
-                                Text("\(typeName(c.type)). \(c.why).").font(T.text(15)).foregroundStyle(T.ink2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                                if let hint = fitHint(c, on: on) {
-                                    Label { Text(hint) } icon: { Image(systemName: "hand.draw") }
-                                        .font(T.text(15, bold: true)).foregroundStyle(T.ink).multilineTextAlignment(.leading)
-                                        .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-                                }
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.vertical, 12)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                    .accessibilityHint(on ? "Shows it again" : "Hides it")
+                    if c.hideCells.isEmpty { roughRow(c) } else { clueRow(c) }
                 }
                 if strong.isEmpty {
-                    Text("No strong clues were found. You can still hide parts of the photo by brushing over it.").font(T.text(15)).foregroundStyle(T.ink2).padding(.vertical, 8)
+                    Text("No strong clues were found. You can still hide parts of the photo by tapping or brushing over it.").font(T.text(15)).foregroundStyle(T.ink2).padding(.vertical, 8)
                 }
             }
             .sheet()
@@ -304,14 +300,64 @@ struct FixScreen: View {
         }
     }
 
-    /// What to tell the user when Tell can't be sure its box covers the clue.
-    private func fitHint(_ c: ShownClue, on: Bool) -> String? {
-        switch c.fit {
-        case .exact: nil
-        case .rough: "Rough spot. Check the photo and brush over anything still showing."
-        case .none: on ? "Tell hid the whole rough area. Brush instead if you want less hidden."
-            : "Tell only knows roughly where this is (the dashed box). Brush over it on the photo."
+    private func clueRow(_ c: ShownClue) -> some View {
+        let on = model.isHidden(c)
+        return Button {
+            withAnimation(.easeOut(duration: 0.15)) { model.toggle(c) }
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: on ? "checkmark.square.fill" : "square").font(.system(size: 26)).foregroundStyle(T.ink)
+                clueText(c, hint: nil)
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityHint(on ? "Shows it again" : "Hides it")
+    }
+
+    /// No box to hide by default: no checkbox, the user brushes (hide-spec section 3). Tapping points at the dashed box.
+    private func roughRow(_ c: ShownClue) -> some View {
+        Button { pointAt = pointAt == c.id ? nil : c.id } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "hand.draw").font(.system(size: 22)).foregroundStyle(T.ink).frame(width: 26)
+                clueText(c, hint: c.rough != nil ? "Tell only knows roughly where this is (the dashed box). Brush over it."
+                         : "Tell doesn’t know where this is in the photo. Brush over it.")
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(c.rough != nil ? "Points at the rough area on the photo" : "")
+    }
+
+    private func clueText(_ c: ShownClue, hint: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Tag(n: c.n ?? 0)
+                Text(c.text).font(T.sign(25)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            }
+            Text("\(typeName(c.type)). \(c.why).").font(T.text(15)).foregroundStyle(T.ink2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            if let hint {
+                Text(hint).font(T.text(15, bold: true)).foregroundStyle(T.ink).multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+            }
+        }
+    }
+}
+
+private extension View {
+    /// A toggle chip (brush on/off, brush size).
+    func chip(on: Bool, joined: Bool = false) -> some View {
+        font(T.text(15, bold: true))
+            .foregroundStyle(on ? T.paper : T.ink)
+            .padding(.horizontal, 14).frame(minHeight: 44)
+            .background(on ? T.ink : Color.clear, in: Capsule())
+            .overlay(Capsule().strokeBorder(T.ruleStrong, lineWidth: on || joined ? 0 : 1.5))
+            .contentShape(Capsule())
     }
 }
 
@@ -336,7 +382,7 @@ struct AfterScreen: View {
             DevNotice(a: after.attack)
             LocalStrangerNotice(a: after.attack)
             IncompleteNotice(parts: after.incompleteParts)
-            PhotoView(image: model.hiddenImage ?? photo.display, alt: photo.alt + ", with parts hidden", mask: model.hidden, labelsOnly: model.hiddenImage != nil)
+            PhotoView(image: model.hiddenImage ?? photo.display, alt: photo.alt + ", with parts hidden", hidden: model.hidden, labelsOnly: model.hiddenImage != nil)
             VStack(alignment: .leading, spacing: 20) {
                 Verdict(a: after.attack, strong: remaining, prevM: before.attack.distanceM, after: true, incomplete: after.incomplete)
                 if let m0, let m1 {

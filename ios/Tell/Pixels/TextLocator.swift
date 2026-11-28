@@ -24,16 +24,20 @@ nonisolated enum TextLocator {
     static func scan(_ image: CGImage) async -> Scan {
         let img = ImagePrep.fit(image, maxSide: 2048)
         async let l = lines(fitted: img)
+        async let quick = lines(fitted: img, fast: true)
         async let p = plates(fitted: img)
-        return Scan(lines: await l, plates: await p)
+        // The accurate pass sometimes misreads big stylised text (the door's gold "27" came back as a Korean syllable,
+        // "St Aldwyn's" not at all). The fast pass reads them; its extra lines are only used to place clues, never sent.
+        let auto = await l, extra = await quick
+        return Scan(lines: auto + extra.filter { x in !auto.contains { $0.text == x.text } }, plates: await p)
     }
 
     /// Every line of text Vision can read in the upright photo.
     static func lines(_ image: CGImage) async -> [Line] { await lines(fitted: ImagePrep.fit(image, maxSide: 2048)) }
 
-    private static func lines(fitted img: CGImage) async -> [Line] {
+    private static func lines(fitted img: CGImage, fast: Bool = false) async -> [Line] {
         var req = RecognizeTextRequest()
-        req.recognitionLevel = .accurate
+        req.recognitionLevel = fast ? .fast : .accurate
         req.usesLanguageCorrection = false
         req.automaticallyDetectsLanguage = true
         guard let obs = try? await req.perform(on: img, orientation: .up) else { return [] }
@@ -121,7 +125,7 @@ nonisolated enum TextLocator {
         let gapX = max(0, max(a.minX, b.minX) - min(a.maxX, b.maxX))
         let overlapX = max(0, min(a.maxX, b.maxX) - max(a.minX, b.minX))
         let stacked = gapY <= 1.0 * h && overlapX > 0.3 * min(a.width, b.width)
-        let inline = gapX <= 1.2 * h && abs(a.midY - b.midY) <= 0.5 * H
+        let inline = gapX <= 1.2 * h && abs(a.midY - b.midY) <= 0.5 * H && H / h <= 1.6
         return stacked || inline
     }
 
@@ -129,7 +133,8 @@ nonisolated enum TextLocator {
     /// as long as the sign block stays compact (at most 4x the matched text).
     static func signBlock(_ box: CGRect, _ lines: [Line]) -> CGRect {
         var block = box
-        var rest = lines.filter { $0.box != box && !box.contains($0.box) }
+        // real words only: a door knob read as "•1" is not part of the sign
+        var rest = lines.filter { $0.box != box && !box.contains($0.box) && key($0.text).count >= 2 }
         var grew = true
         while grew {
             grew = false
@@ -147,7 +152,7 @@ nonisolated enum TextLocator {
         let limit: CGFloat = partial ? 16 : 6
         return plates.filter { p in
             let inside = area(p.intersection(text)) >= 0.9 * area(text)
-            return inside && area(p) <= limit * area(text) && area(p) <= 0.2 && p.width < 0.9 && p.height < 0.9
+            return inside && area(p) <= limit * area(text) && area(p) <= 0.1 && p.width < 0.6 && p.height < 0.6   // a door or a window is not a sign
         }.min { area($0) < area($1) }
     }
 
@@ -164,6 +169,7 @@ nonisolated enum TextLocator {
             let partial = m.coverage < 0.6
             let block = partial ? m.box : signBlock(m.box, scan.lines)
             var out = c
+            if Grid.exactBox(c.region) == nil { out.modelRegion = c.region }
             if let p = plate(around: block, scan.plates, partial: partial) {
                 out.region = Grid.regionString("sign", p.union(block))
             } else {

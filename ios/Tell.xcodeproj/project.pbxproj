@@ -38,6 +38,7 @@
 		9B4D51012403F3A8733FDFEA /* ProofAndStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 914880CB8C717514FD59F6C4 /* ProofAndStates.swift */; };
 		A324F051E515E21CE24A124E /* DevFixtures.json in Resources */ = {isa = PBXBuildFile; fileRef = FD7756F064D886CA8EDD4388 /* DevFixtures.json */; };
 		A4547AFC6B84C2CB5429ED3E /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = 27DDE5937B807D03DBCB5FDC /* FirebaseAILogic */; };
+		AC44B3A517F0A4F4BCA374F2 /* hide-cases.json in Resources */ = {isa = PBXBuildFile; fileRef = 1A232DBA75E5C48CD4370D27 /* hide-cases.json */; };
 		B0A09147BE1537B6BC00DC07 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = A20BE3014FCCD03CAD27FE62 /* FirebaseAppCheck */; };
 		B312E16C78AFB1228586A4DD /* PrivacyGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83B9725AAD98500068D49CBF /* PrivacyGuardTests.swift */; };
 		C4466C14185B29ED42FC49DB /* Clue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A682F3D4B4EDAD2B367D3ED /* Clue.swift */; };
@@ -75,6 +76,7 @@
 		023207C74674F5AC5EFD4395 /* ClueView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClueView.swift; sourceTree = "<group>"; };
 		05529B7FD16015A561C24069 /* ModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelTests.swift; sourceTree = "<group>"; };
 		16C48FB1DF5699799C2DD508 /* TellTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TellTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1A232DBA75E5C48CD4370D27 /* hide-cases.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "hide-cases.json"; sourceTree = "<group>"; };
 		1A682F3D4B4EDAD2B367D3ED /* Clue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clue.swift; sourceTree = "<group>"; };
 		1BB91F81B15DDDC3BFD83F19 /* zlin-street-sign.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "zlin-street-sign.jpg"; sourceTree = "<group>"; };
 		1E8AAB8FE58FA2E44C5156C6 /* RingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingView.swift; sourceTree = "<group>"; };
@@ -291,6 +293,7 @@
 		FD8E71BFD54C62D4C9E9BE76 /* TellTests */ = {
 			isa = PBXGroup;
 			children = (
+				1A232DBA75E5C48CD4370D27 /* hide-cases.json */,
 				7E1938C843FD0D242112CC30 /* HideAreaTests.swift */,
 				C7EC348E61BBEC5C3A14AA24 /* HybridAndSafetyTests.swift */,
 				05529B7FD16015A561C24069 /* ModelTests.swift */,
@@ -308,6 +311,7 @@
 			buildConfigurationList = 029BB2F8A347C495A7490ED3 /* Build configuration list for PBXNativeTarget "TellTests" */;
 			buildPhases = (
 				7AC318E45932B7F397BB3DA9 /* Sources */,
+				F272C9ED1F297151A2E396A9 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -424,6 +428,14 @@
 				1CADAE428D09FFC46074F4AA /* OFL-Barlow.txt in Resources */,
 				6B21837144BCBCF95E2A2EA8 /* front-door.jpg in Resources */,
 				1DEB41BDB3B3EF7927DED66E /* zlin-street-sign.jpg in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F272C9ED1F297151A2E396A9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC44B3A517F0A4F4BCA374F2 /* hide-cases.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

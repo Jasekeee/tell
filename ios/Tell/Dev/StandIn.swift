@@ -86,13 +86,13 @@ enum DevStandIn {
     )
 
     private static func visible(_ clues: [Clue], _ input: PhotoInput) async -> [Clue] {
-        guard !input.hiddenMask.isEmpty else { return clues }
+        guard !input.hiddenCells.isEmpty else { return clues }
         // where each recorded clue really is: Vision on the photo before hiding (same as the real path), else its cell
         let scan = await TextLocator.scan(input.original ?? input.upright)
         return clues.filter { c in
             let placed = TextLocator.place([c], scan)[0]
             guard let r = Grid.rect(placed.region) else { return true }
-            return HideMask.coverage(of: r, by: input.hiddenMask.rects) < 0.5
+            return Grid.coverage(of: r, by: input.hiddenCells) < 0.5
         }
     }
 }

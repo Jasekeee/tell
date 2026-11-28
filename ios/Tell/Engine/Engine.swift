@@ -88,7 +88,7 @@ struct PhotoInput: @unchecked Sendable {
     let sampleId: String?
     /// What is already painted grey in `upright` (after hiding), and the photo before hiding.
     /// Only the DEBUG stand-in reader looks at these (to decide which recorded clues are still "seen").
-    var hiddenMask = HideMask()
+    var hiddenCells: Set<Int> = []
     var original: CGImage?
 }
 
@@ -111,7 +111,7 @@ extension Attack {
 
 @MainActor
 enum Engine {
-    nonisolated static let deviceModelName = "Apple Foundation Models (on device)"
+    nonisolated static let deviceModelName = "Built-in on-device model"
 
     /// The whole check. `onUpdate` streams step progress and clues found so far.
     static func analyze(_ input: PhotoInput, phase: Analysis.Phase,
@@ -143,7 +143,7 @@ enum Engine {
         run.found = mergeClues([full.clues])
         run.steps[0].status = .done
         run.steps[0].source = reader.source
-        run.steps[0].model = reader.modelName + (lines.isEmpty || ClueReader.mode != .image ? "" : " + Vision text boxes")
+        run.steps[0].model = reader.modelName + (lines.isEmpty || ClueReader.mode != .image ? "" : " + on-device text boxes")
         run.steps[0].detail = full.note ?? ClueReader.modeDetail
         var incompleteParts = full.incomplete
         run.steps[0].ms = full.ms

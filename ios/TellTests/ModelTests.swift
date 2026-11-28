@@ -30,8 +30,8 @@ struct RegionTests {
     func clue(_ t: String, _ type: ClueType = .street_sign) -> Clue { Clue(type: type, text: t, region: "center", confidence: 1) }
 
     @Test func cells() {
-        #expect(Grid.clueCells("center").count == 16)
-        #expect(Grid.clueCells("r1c1/bottom-right") == [10 * G + 10, 10 * G + 11, 11 * G + 10, 11 * G + 11])
+        #expect(Grid.clueCells("center").count == 32 * 32)
+        #expect(Grid.readBox("r1c1/bottom-right")?.rect == Grid.Rect(r0: 80, c0: 80, r1: 96, c1: 96))
         #expect(Grid.clueCells("somewhere").isEmpty)
     }
     @Test func newClues() {
@@ -60,7 +60,7 @@ struct RegionTests {
         let s = shownClues(clues)
         #expect(s.map(\.text) == ["27", "LARKSPUR LANE", "Potted shrub"])
         #expect(s.map(\.n) == [1, 2, nil])
-        #expect(!s[0].hideAreas.isEmpty)
+        #expect(!s[0].hideCells.isEmpty)
         #expect(stillReadable(s, [clues[0]]) == [s[1].id])
     }
     @Test func merge() {
@@ -110,7 +110,7 @@ struct HideTests {
     @Test("hidden cells are flat grey, top-left cell 0 is at the top-left")
     func greyFill() throws {
         let img = image(240, 120)
-        let out = try #require(Hide.render(img, hidden: [0]))
+        let out = try #require(Hide.render(img, hidden: Set(Grid.rectCells(Grid.Rect(r0: 0, c0: 0, r1: 12, c1: 12)))))
         let (r, g, b) = pixel(out, 5, 3)          // inside cell 0 (top-left)
         #expect(abs(r - 0x5f) <= 2 && abs(g - 0x63) <= 2 && abs(b - 0x61) <= 2)
         let (r2, _, _) = pixel(out, 5, 115)       // bottom-left stays red
@@ -149,10 +149,9 @@ struct TextLocatorTests {
         #expect(TextLocator.box(for: clue("12", .house_number), in: lines) == nil) // "127b" must not match "12"
     }
     @Test func boxCells() {
-        let cells = Grid.clueCells("box:0.4400,0.4200,0.0600,0.0700")
-        #expect(cells == [Grid.index(5, 5)])
-        let a = HideBox.area("box:0.4400,0.4200,0.0600,0.0700")
-        #expect(a.fit == .exact && a.rect!.contains(CGRect(x: 0.44, y: 0.42, width: 0.06, height: 0.07)))
+        let b = Grid.readBox("box:0.4400,0.4200,0.0600,0.0700")
+        #expect(b?.rect == Grid.Rect(r0: 40, c0: 42, r1: 48, c1: 48) && b?.quality == .fine)
+        #expect(Grid.hideRect(b!.rect) == Grid.Rect(r0: 39, c0: 41, r1: 49, c1: 49))   // + 18 % per side, at least 1 cell
         #expect(Grid.clueCells("box:nonsense").isEmpty)
     }
 }

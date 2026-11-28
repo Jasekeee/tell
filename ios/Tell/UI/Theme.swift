@@ -33,12 +33,16 @@ enum T {
     static let hidden = c(0x4a524e, 0x3a423e)
     static let onHidden = Color.white
 
-    // type: Barlow Semi Condensed for signs/headlines, Atkinson Hyperlegible for text (both SIL OFL)
+    // type: Barlow Semi Condensed (SIL OFL) for signs/headlines, SF Pro (system, Dynamic Type) for text
     static func sign(_ size: CGFloat, _ weight: Font.Weight = .semibold, relativeTo: Font.TextStyle = .title) -> Font {
         .custom(weight == .medium ? "BarlowSemiCondensed-Medium" : "BarlowSemiCondensed-SemiBold", size: size, relativeTo: relativeTo)
     }
-    static func text(_ size: CGFloat = 17, bold: Bool = false, relativeTo: Font.TextStyle = .body) -> Font {
-        .custom(bold ? "AtkinsonHyperlegible-Bold" : "AtkinsonHyperlegible-Regular", size: size, relativeTo: relativeTo)
+    /// Body text: SF Pro through Dynamic Type text styles (design/tokens.json: "SF Pro on iOS for all body text"),
+    /// so it follows the user's text size. Sizes map to the nearest style: 19+ title3, 17 body, 16 callout,
+    /// 14-15 subheadline (15, the iOS minimum for secondary text), 13 footnote, smaller caption.
+    static func text(_ size: CGFloat = 17, bold: Bool = false, relativeTo: Font.TextStyle? = nil) -> Font {
+        let style: Font.TextStyle = size >= 19 ? .title3 : size >= 17 ? .body : size >= 16 ? .callout : size >= 14 ? .subheadline : size >= 13 ? .footnote : .caption
+        return .system(style, design: .default, weight: bold ? .semibold : .regular)
     }
     static let code = Font.system(size: 13, design: .monospaced)
 

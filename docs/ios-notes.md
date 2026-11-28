@@ -124,3 +124,27 @@ let r = try await model.generateContent(prompt)
 - **Request monitor scope:** `NetWatch` only sees requests made through `URLSession.shared` (Firebase AI Logic uses it on a device;
   the Simulator uses a private ephemeral session it can't see). The proof page shows a count only when it saw the stranger's own request.
 - Missing `GoogleService-Info.plist` → `NotConfiguredError` → a calm "not set up" screen (no crash).
+
+## Hide areas (Nov 28: the "Hide covers nearly the whole photo" bug)
+- **Root cause on iOS** (before `e306c41`): clues without a Vision box fell back to the model's 3x3 cell dilated by 1–2 cells of
+  a 12x12 grid (a whole-photo read became 6x8 cells = 33% of the photo), Vision's exact boxes were snapped OUT to that grid, every
+  clue group was bounding-boxed (`fillBox`), and `TextLocator.box` unioned every matching line anywhere in the photo (a second
+  "32" stretched the box across the photo). Measured with the recorded reads: door 27.8%, Zlín 41.7%, five coarse clues 82.6%.
+- **Now iOS follows `docs/hide-spec.md` exactly** (`Regions.swift`, `ClueView.swift`): 96x96 cell mask, `hideRect` = read + 18% per
+  side, whole-photo reads hide nothing by default (dashed "roughly here", brush it), union of areas (never a bounding box),
+  "Hide more" derived from the mask (+4 cells per side per press, max 32 per side), `brushRect` Small 8 / Large 16, one Undo step
+  per stroke, "Hidden" label per 4-connected patch at least 7x3 cells. `HideSpecTests` checks every case in
+  `ios/TellTests/hide-cases.json` (a copy of `src/app/hide-cases.json`; **re-copy it whenever the web regenerates it**).
+- **Grouping parity:** `isNewClue` mirrors the web's `norm`/`tokens` (NFD, marks removed, lengths in UTF-16 units: NFD splits
+  Hangul into jamo, so "스타벅" counts 7 like in JavaScript). iOS's extra `sameWords` folding only applies when one side is a Vision
+  fallback line, so model-only clues group exactly as the spec says (it differed on e05 and e06 before).
+- **iOS snapping = Vision on the device** (spec section 4, rule 1: only ever adds). `TextLocator.scan` runs an accurate and a fast
+  `RecognizeTextRequest` plus `DetectRectanglesRequest`. The fast pass is needed: the accurate pass read the door's gold "27" as a
+  Korean syllable and missed "St Aldwyn's". A clue's text gets one compact box (never a union of far-apart matches); lines printed on
+  the same plate join it ("32" + "REVOLUČNÍ"), ignoring junk like a door knob read as "•1"; a detected rectangle that holds the text,
+  is at most 6x its area (16x for a partial match) and at most 10% of the photo becomes the box ("sign:"), so a door is never a sign.
+  The model's own cell is kept in `Clue.modelRegion`; `reads` = own fine reads + Vision boxes, `cellReads` = own fine reads.
+  Default hidden with Vision: door 17.4%, Zlín 23.0% (web with its colour snap: 23.1%).
+- **Brush on the phone is off by default** (the web's is on): with it on, a drag over the photo paints instead of scrolling the
+  page, and the UI walkthrough's swipe painted a grey column. Off: a tap dabs once, a drag scrolls. `testBrushAndUndo` covers it.
+- `-devGoTo` needed a 0.7 s delay: two screen changes in one run-loop turn rendered only the first (it silently stayed on Result).

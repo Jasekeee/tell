@@ -261,7 +261,7 @@ struct StepList: View {
     }
     private func whereText(_ s: Step) -> String {
         var t = s.whereRan == .device ? "On this device"
-            : s.source == "on_device" ? "On this device: the cloud didn’t answer, so Tell ran the stranger on Apple’s on-device model (text only)"
+            : s.source == "on_device" ? "On this device: the cloud didn’t answer, so Tell ran the stranger on the phone’s on-device model (text only)"
             : "Cloud, text only" + (s.note != nil && s.status != .error ? ": \(s.note!)" : "")
         if s.status == .skipped, let n = s.note { t += ". \(n)" }
         return t
@@ -280,6 +280,7 @@ struct Dot: View {
         }
     }
     @State private var spin = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         switch status {
         case .done: Circle().fill(T.safe)
@@ -289,7 +290,9 @@ struct Dot: View {
         case .running:
             Circle().trim(from: 0, to: 0.75).stroke(T.ink, lineWidth: 2.5).padding(1.25)
                 .rotationEffect(.degrees(spin ? 360 : 0))
-                .onAppear { withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { spin = true } }
+                // Reduce Motion: a still three-quarter ring instead of a spinning one
+                .onAppear { if !reduceMotion { withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { spin = true } } }
+                .accessibilityLabel("Running")
         }
     }
 }
