@@ -4,7 +4,7 @@ Deadline: **Nov 30, 2026, 2:00 PM PT** (Dec 1, 03:00 UTC+5). Internal: code-comp
 Nov 29 video and polish, Nov 30 buffer.
 Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`.
 
-## STATUS (updated Nov 28, 22:30 UTC+5): FINAL PRODUCT PUSH
+## STATUS (updated Nov 29, 00:30 UTC+5): FINAL PRODUCT PUSH
 
 Feature freeze: **Nov 29, 18:00 Almaty**. After that only bug fixes, then the video is re-recorded. Quota/Maps skipped (owner, Nov 28).
 
@@ -14,8 +14,8 @@ Feature freeze: **Nov 29, 18:00 Almaty**. After that only bug fixes, then the vi
 | P0 Premium design (web) | 85% live | Landing page live (judge fixes done: no-AI visitors get "See a real check", real result under the hero, sourced numbers); tool screens unified (type scale, Result, Proof, states). Now: Fix/After polish + QA fixes |
 | P1 Brand & copy | ✅ | `docs/copy.md`, README hero, Devpost text, meta tags + new social image |
 | P1 iOS parity | 85% | Same hide spec (golden tests), brush, neutral copy, 69 unit + 10 UI tests green, install steps in NEEDS JAKE 1. Now: compact header, welcome copy |
-| QA #1 (hosted, Nano Chrome) | ✅ done | Found 4 engine bugs (on-device fallback overwrote a cloud answer; "no guess" at 0,0 shown as 5,728 km; a sign-in request racing into reading; empty re-check spends a call) → being fixed now |
-| Judge #6 (whole entry) | fixing | Tech 4 · Design 4 · Impact 3 · Idea 4; "honesty strong, privacy claims match the code". Fixing: a real-run walkthrough for browsers without on-device AI, a partial read must never be "Safe to post", clue type labels, no-GPS photos send nothing, iOS framed as a bonus |
+| QA #1 + #2 (hosted, Nano Chrome) | ✅ fixed | #1: on-device fallback overwrote a cloud answer; "no guess" at 0,0 shown as 5,728 km; sign-in request racing into reading; empty re-check spent a call. #2: rough sign read not hidden (1 of 3 runs), telemetry after an App Check 403, failed attempts unlabelled, duplicate sent lines, no feedback on slow sample load. All fixed, tested, live |
+| Judge #6 (whole entry) | ✅ fixed | Tech 4 · Design 4 · Impact 3 · Idea 4. Fixed: real-run walkthrough for browsers without on-device AI, a partial read is never "Safe to post", clue type labels, no-GPS photos send nothing (never "Safe to post"), iOS framed as a bonus port |
 | Judge #5 (live landing) | ✅ fixed | Tech 4 · Design 3 · Impact 3 · Idea 4 → top 5 fixed and live. Next judge after the QA fixes |
 | Demo video | paused | Re-record after the freeze (Nov 29, 18:00) |
 
