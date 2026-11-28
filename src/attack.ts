@@ -133,6 +133,13 @@ Do not invent clues. If the clues are generic, say precision "none" or "country"
 const JSON_INSTRUCTIONS = `
 Reply with ONLY one JSON object with keys precision, radiusMeters, guessLat, guessLng, placeName, reasoning (array of {clue, inference}). No markdown.`;
 
+/** A guess counts only with precision other than "none" and coordinates on Earth that are not (0, 0). */
+export function isRealGuess(precision: string, lat: number | null | undefined, lng: number | null | undefined): boolean {
+  if (precision === 'none' || lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return false;
+  return !(Math.abs(lat) < 1e-6 && Math.abs(lng) < 1e-6);
+}
+
 /** Lenient: accepts raw JSON, fenced JSON, or JSON embedded in prose (grounded responses). */
 export function parseGuess(raw: string): { guess: AttackGuess | null; error?: string } {
   const start = raw.indexOf('{');
@@ -143,13 +150,20 @@ export function parseGuess(raw: string): { guess: AttackGuess | null; error?: st
     const precision = (PRECISION_LADDER as readonly string[]).includes(o.precision as string)
       ? (o.precision as Precision)
       : 'none';
-    const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    const num = (v: unknown) => {
+      const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+      return Number.isFinite(n) ? n : null;
+    };
+    // NO GUESS unless the coordinates are real: precision "none", missing, out of range, or (0, 0) (what a model forced
+    // by a schema to fill the fields writes when it has no idea) all mean the stranger did not guess.
+    const lat = num(o.guessLat), lng = num(o.guessLng);
+    const real = isRealGuess(precision, lat, lng);
     return {
       guess: {
         precision,
         radiusMeters: num(o.radiusMeters) ?? 0,
-        guessLat: num(o.guessLat),
-        guessLng: num(o.guessLng),
+        guessLat: real ? lat : null,
+        guessLng: real ? lng : null,
         placeName: typeof o.placeName === 'string' ? o.placeName : '',
         reasoning: Array.isArray(o.reasoning)
           ? o.reasoning.map((r) => ({ clue: String(r?.clue ?? ''), inference: String(r?.inference ?? '') }))

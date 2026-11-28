@@ -30,7 +30,24 @@ describe('device verifies the cloud', () => {
   it('treats "no guess" on a GPS photo as the safest outcome', () => {
     expect(isFar(attack({ guessed: false, claimedPrecision: 'none' }))).toBe(true);
   });
-  it('measures coordinates even when the model claims "none"', () => {
+  it('never measures a "no guess" as a distance: precision none, missing coordinates or 0,0 (QA Nov 28: 5728 km)', async () => {
+    const { parseGuess, isRealGuess } = await import('../attack');
+    const g = (o: object) => parseGuess(JSON.stringify({ radiusMeters: 1, placeName: '', reasoning: [], ...o })).guess!;
+    expect(g({ precision: 'none', guessLat: 0, guessLng: 0 }).guessLat).toBeNull();
+    expect(g({ precision: 'none', guessLat: 49.2, guessLng: 17.6 }).guessLat).toBeNull();
+    expect(g({ precision: 'city', guessLat: 0, guessLng: 0 }).guessLat).toBeNull();
+    expect(g({ precision: 'city', guessLat: 123, guessLng: 17 }).guessLat).toBeNull();
+    expect(g({ precision: 'city' }).guessLat).toBeNull();
+    expect(g({ precision: 'bogus', guessLat: 49.2, guessLng: 17.6 }).guessLat).toBeNull(); // unknown precision = none
+    expect(g({ precision: 'city', guessLat: '49.2', guessLng: '17.6' })).toMatchObject({ guessLat: 49.2, guessLng: 17.6 });
+    expect(g({ precision: 'street', guessLat: 0.5, guessLng: 0 }).guessLat).toBe(0.5); // the Gulf of Guinea is a place
+    expect(isRealGuess('door', 49.2, 17.6)).toBe(true);
+    // with GPS, "no guess" is the safest outcome and has no level ring distance
+    const a = attack({ guessed: false, claimedPrecision: 'none', distanceM: null });
+    expect(isFar(a)).toBe(true);
+    expect(measuredLevel(a)).toBe('none');
+  });
+  it('uses a measured distance when there is one, whatever the model claims', () => {
     const a = attack({ guessed: true, claimedPrecision: 'none', distanceM: 40 });
     expect(isFar(a)).toBe(false);
     expect(measuredLevel(a)).toBe('street');

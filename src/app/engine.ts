@@ -13,7 +13,7 @@
  * - Every request that leaves the page is logged (netwatch) so the proof page can show it.
  */
 import { extract, mergeClues, type CallResult, type Clue } from '../extract';
-import { buildPrompt, looksLikeCoordinates, runAttacker, sendableClues, type Precision } from '../attack';
+import { buildPrompt, isRealGuess, looksLikeCoordinates, runAttacker, sendableClues, type Precision } from '../attack';
 import { getAttackerConfig } from '../config';
 import { haversineMeters } from '../geo';
 import type { Gps } from '../exif';
@@ -206,12 +206,14 @@ async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
     if (!r.guess) throw new Error(`The stranger test answered in an unexpected format (${r.parseError ?? 'no JSON'}).`);
     const g = r.guess;
     const onDevice = r.inferenceSource === 'on_device';
-    const distanceM = gps && g.guessLat != null && g.guessLng != null ? Math.round(haversineMeters(gps, { lat: g.guessLat, lng: g.guessLng })) : null;
+    // NO GUESS (precision "none", no coordinates, or 0,0) is never measured as a distance (parseGuess drops them too)
+    const real = isRealGuess(g.precision, g.guessLat, g.guessLng);
+    const distanceM = gps && real ? Math.round(haversineMeters(gps, { lat: g.guessLat!, lng: g.guessLng! })) : null;
     // From here on the guessed coordinates are gone: only the distance and the level remain.
     return {
       gpsKnown: gps != null,
-      // based only on whether coordinates came back, never on the model's own "none" claim
-      guessed: g.guessLat != null && g.guessLng != null,
+      // a guess = real coordinates AND a precision other than "none" (QA Nov 28: "none" with 0,0 showed 5728 km)
+      guessed: real,
       claimedPrecision: g.precision,
       claimedRadiusM: g.radiusMeters,
       distanceM,
