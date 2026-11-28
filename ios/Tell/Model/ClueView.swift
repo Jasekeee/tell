@@ -19,7 +19,7 @@ let STRONG_TYPES: Set<ClueType> = [.house_number, .street_sign, .shop_sign, .sch
 /// stranger can't use them, but the photo still gives the place away. They always count and block "Safe to post".
 func isStrong(_ c: Clue) -> Bool {
     if CoordinateGuard.looksLikeCoordinates(c.text) { return true }
-    return (STRONG_TYPES.contains(c.type) || c.isVisionFallback) && c.confidence >= TellSettings.strongMinConfidence
+    return (STRONG_TYPES.contains(displayType(c)) || c.isVisionFallback) && c.confidence >= TellSettings.strongMinConfidence
         && c.text.range(of: "unreadable|illegible", options: [.regularExpression, .caseInsensitive]) == nil
 }
 
@@ -129,11 +129,12 @@ func shownClues(_ clues: [Clue], reasoning: [Reasoning] = []) -> [ShownClue] {
     }
     var out: [ShownClue] = groups.enumerated().map { i, g in
         let (reads, cellReads, rough) = placeReads(g)
+        let type = groupType(g)
         let reason = reasoning.first { !$0.clue.isEmpty && ($0.clue.contains(g[0].text) || g[0].text.contains($0.clue)) }
         let sent = g.contains { $0.isSendable && !CoordinateGuard.looksLikeCoordinates($0.text) }
         let why = CoordinateGuard.looksLikeCoordinates(g[0].text) ? COORDINATES_WHY
-            : !sent ? NOT_SENT_WHY : (reason?.inference).flatMap { $0.isEmpty ? nil : tidyWhy($0) } ?? whyText(g[0].type)
-        return ShownClue(id: "s\(i)", n: i + 1, text: g[0].text, type: g[0].type, members: g, reads: reads, cellReads: cellReads,
+            : !sent ? NOT_SENT_WHY : (reason?.inference).flatMap { $0.isEmpty ? nil : tidyWhy($0) } ?? whyFor(type, g[0].text)
+        return ShownClue(id: "s\(i)", n: i + 1, text: g[0].text, type: type, members: g, reads: reads, cellReads: cellReads,
                          rough: rough, hideCells: Array(Set(reads.flatMap { Grid.rectCells(Grid.hideRect($0)) })).sorted(), why: why)
     }
     // shortest numbers for the most specific things: house numbers and street names first
@@ -145,6 +146,7 @@ func shownClues(_ clues: [Clue], reasoning: [Reasoning] = []) -> [ShownClue] {
     for i in out.indices { out[i].n = i + 1 }
     // clean shapes, within the 25 % budget (hide-spec section 3)
     for (k, cells) in Grid.tidyWithin(out.map(\.hideCells)).enumerated() { out[k].hideCells = cells }
+    roughWithin(&out)
     // a weak read whose words contain a strong clue's words, or are contained in them ("32 REVOLUCI" and the house
     // number "32"), is that clue: it folds into its members (the proof page numbers it the same). It adds no hide area.
     let weakAll = clues.filter { !isStrong($0) }
@@ -160,10 +162,60 @@ func shownClues(_ clues: [Clue], reasoning: [Reasoning] = []) -> [ShownClue] {
     let unfolded = weakAll.filter { !folded.contains($0) }
     let weak = unfolded.enumerated().filter { i, c in isNewClue(c, said) && isNewClue(c, Array(unfolded[..<i])) }.map(\.element)
         .prefix(4).enumerated().map { i, c in
-            ShownClue(id: "w\(i)", n: nil, text: c.text, type: c.type, members: [c], reads: [], rough: nil, hideCells: [], why: whyText(c.type))
+            ShownClue(id: "w\(i)", n: nil, text: c.text, type: displayType(c), members: [c], reads: [], rough: nil, hideCells: [], why: whyFor(displayType(c), c.text))
         }
     return out + weak
 }
+
+/// A strong clue read only on the whole photo is pre-hidden with its bare 3x3 cell (no padding, 1/9 of the photo, never
+/// grown), in display order, while all clues together stay <= 25 % of the photo; otherwise it keeps no area (dashed, brush
+/// hint). Mirrors roughWithin in src/app/clueview.ts.
+private func roughWithin(_ out: inout [ShownClue]) {
+    var all = Set(out.flatMap(\.hideCells))
+    for k in out.indices {
+        guard out[k].n != nil, out[k].hideCells.isEmpty, let r = out[k].rough else { continue }
+        let cells = Grid.rectCells(r)
+        guard Double(all.union(cells).count) <= Grid.defaultMax * Double(Grid.size * Grid.size) else { continue }
+        out[k].hideCells = cells
+        all.formUnion(cells)
+    }
+}
+
+/// A number with one to three words, or one to three words with a number ("32 REVOLUČNÍ", "Rue du Port 205"): a house
+/// number with its street, whatever type the reader gave it. 1-3 digits only, so a year ("Since 1932") is not.
+private let houseLike: [String] = [
+    #"^\s*(№|no\.?|nr\.?|#)?\s*\d{1,3}\s?\p{L}?(\s*[/-]\s*\d{1,3}\p{L}?)?(\s+[\p{L}][\p{L}\p{M}.'’-]*){1,3}\s*$"#,
+    #"^\s*([\p{L}][\p{L}\p{M}.'’-]*\s+){1,3}(№|no\.?|nr\.?|#)?\s*\d{1,3}\s?\p{L}?(\s*[/-]\s*\d{1,3}\p{L}?)?\s*$"#,
+]
+
+/// The type a clue is shown as: the reader's type, except "other"/"landmark" text that reads as a house number + street.
+/// Mirrors displayType in src/app/engine.ts.
+func displayType(_ c: Clue) -> ClueType {
+    (c.type == .other || c.type == .landmark) && houseLike.contains { c.text.range(of: $0, options: [.regularExpression, .caseInsensitive]) != nil } ? .house_number : c.type
+}
+
+/// The most specific type in a group: a house number beats the street it's on, a street sign beats a "shop sign" read.
+private let typeRank: [ClueType] = [.house_number, .street_sign, .school_crest, .license_plate, .shop_sign, .landmark, .window_view, .architecture, .vegetation, .other]
+private func groupType(_ g: [Clue]) -> ClueType {
+    g.map(displayType).min { (typeRank.firstIndex(of: $0) ?? 99) < (typeRank.firstIndex(of: $1) ?? 99) } ?? .other
+}
+
+/// Words that make a sign a street name (as on the web). CJK: by character.
+private let streetNameWords: Set<String> = Set(("street st str road rd avenue ave av lane ln drive dr boulevard blvd way place pl square sq court ct close crescent terrace row highway hwy " +
+    "ulice ul ulica trida namesti nabrezi rue chemin allee strasse weg gasse platz calle avenida paseo plaza via viale piazza corso rua praca " +
+    "caddesi sokak cad sk utca ut ter katu gatan vagen vej gade straat laan plein steeg " +
+    "улица ул проспект пр переулок пер шоссе бульвар площадь набережная вулиця кошеси кошесi даңгылы").split(separator: " ").map(String.init))
+private func isStreetName(_ text: String) -> Bool {
+    tokens(text).contains { streetNameWords.contains($0) } || text.range(of: "[路街道通]|대로|길", options: .regularExpression) != nil
+}
+
+/// Why a clue matters, fitted to what it says: a sign without a street word ("Zlín-město") names an area, not a street.
+func whyFor(_ type: ClueType, _ text: String) -> String {
+    type == .street_sign && !isStreetName(text) ? "Names a street or an area that can be looked up" : whyText(type)
+}
+
+/// typeName for one raw clue (a reading-screen line or a sent line), consistent with the result screen.
+func clueTypeName(_ c: Clue) -> String { typeName(displayType(c)) }
 
 /// The stranger's reasoning often ends with a period; the UI adds its own.
 private func tidyWhy(_ s: String) -> String {

@@ -175,17 +175,20 @@ struct HideAreaTests {
         #expect(Grid.coverage(of: CGRect(x: 0.385, y: 0.655, width: 0.1, height: 0.03), by: Set(school.hideCells)) == 1)
     }
 
-    @Test("the worst case from the bug report: clues known only by whole-photo cells hide nothing by default")
-    func coarseCellsAreNotAutoHidden() {
+    @Test("the worst case from the bug report: five clues known only by whole-photo cells stay within 25%")
+    func coarseCellsWithinBudget() {
         let clues = ["top-left", "top-right", "center", "left", "bottom-right"].enumerated().map { i, r in
             Clue(type: [.house_number, .street_sign, .shop_sign, .landmark, .license_plate][i], text: ["14b", "Mill Road", "Rossi Pizzeria", "Clock tower", "AB 123 CD"][i], region: r, confidence: 1)
         }
         let shown = shownClues(clues).filter { $0.n != nil }
         #expect(shown.count == 5)
-        #expect(shown.allSatisfy { $0.hideCells.isEmpty && $0.rough != nil })
-        #expect(defaultHidden(shown).isEmpty)
+        // in display order, each gets its bare cell (no padding) while the total stays <= 25%: two of them; the rest are dashed
+        let hidden = shown.filter { !$0.hideCells.isEmpty }
+        #expect(hidden.count == 2)
+        #expect(hidden.allSatisfy { Set($0.hideCells) == Set(Grid.rectCells($0.rough!)) })
+        #expect(Self.frac(defaultHidden(shown)) <= 0.25)
         let groups = tagGroups(shown)
-        #expect(groups.allSatisfy { $0.rough })
+        #expect(groups.filter { $0.rough }.count == 3 && groups.filter { !$0.rough }.count == 2)
     }
 
     @Test("rule 1: a Vision box is added after the reader's own read, never in its place")
@@ -209,13 +212,15 @@ struct HideAreaTests {
         let m = AppModel()
         m.hidden = defaultHidden(shown)
         let num = shown.first { $0.text == "27" }!, street = shown.first { $0.text == "Larkspur Lane" }!, hall = shown.first { $0.text == "Old Town Hall" }!
-        #expect(m.hidden == Set(num.hideCells + street.hideCells))
+        // the rough-only clue is pre-hidden with its bare whole-photo cell (within the 25 % budget)
+        #expect(Set(hall.hideCells) == Set(Grid.rectCells(hall.rough!)))
+        #expect(m.hidden == Set(num.hideCells + street.hideCells + hall.hideCells))
         m.toggle(num)
-        #expect(!m.isHidden(num) && m.isHidden(street))
+        #expect(!m.isHidden(num) && m.isHidden(street) && m.isHidden(hall))
+        #expect(m.hidden == Set(street.hideCells + hall.hideCells))
+        m.toggle(hall)
         #expect(m.hidden == Set(street.hideCells))
-        m.toggle(hall)                       // a rough-only clue has nothing to toggle
-        #expect(m.hidden == Set(street.hideCells))
-        m.undo()
+        m.undo(); m.undo()
         #expect(m.isHidden(num))
         #expect(m.undoStack.isEmpty)
     }
