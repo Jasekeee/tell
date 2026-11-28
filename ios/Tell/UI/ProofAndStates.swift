@@ -61,13 +61,21 @@ struct ProofScreen: View {
                 kept("The photo itself, \(photo.width) × \(photo.height) pixels")
                 kept(photo.gps != nil ? "Its location data (GPS), used only to measure the distance" : "Its location data: this photo has none")
                 if let d = last.attack.distanceM { kept("The distance, \(fmtDistance(d).n) \(fmtDistance(d).u), measured here") }
-                kept("Where the stranger guessed: used once to measure the distance, then dropped. Never shown, never stored.")
+                if last.attack.skipped == .noGps {
+                    kept("The clues Tell found: \(plural(runs[0].clues.count, "line")) of text, never sent")
+                } else {
+                    kept("Where the stranger guessed: used once to measure the distance, then dropped. Never shown, never stored.")
+                }
             }
             .sheet()
 
             VStack(alignment: .leading, spacing: 12) {
                 Label { Text("Sent to the cloud").font(T.sign(25)) } icon: { Image(systemName: Sym.cloud) }.foregroundStyle(T.water)
-                Text(local
+                Text(last.attack.skipped == .noGps
+                     ? "Nothing. This photo has no location data, so Tell didn’t ask the stranger."
+                     : last.attack.skipped == .nothingToSend
+                     ? "Nothing in the last check: no line of text was left to send, so Tell didn’t ask the stranger."
+                     : local
                      ? (last.attack.sentNothing
                         ? "Nothing in the last check. The cloud couldn’t be reached, so Tell ran the stranger test on this device with the phone’s on-device model. These \(plural(sent.count, "line")) of text stayed here:"
                         : "The cloud didn’t answer (for example a daily limit or a refused security check), so Tell ran the stranger test on this device. These \(plural(sent.count, "line")) of text may have reached the cloud first, and nothing else:")
@@ -97,7 +105,7 @@ struct ProofScreen: View {
                     .padding(.horizontal, 14).padding(.vertical, 10)
                     .background(T.sunken, in: RoundedRectangle(cornerRadius: T.rControl))
                 }
-                if sent.isEmpty { Text("(no clues)").font(T.text(17)) }
+                if sent.isEmpty && last.attack.skipped == nil { Text("(no clues)").font(T.text(17)) }
                 Text("Not sent: the photo, any part of it, where each clue is in the photo, the photo’s location, or anything about this phone.")
                     .font(T.text(15)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
                 if !keptText.isEmpty {
@@ -120,6 +128,10 @@ struct ProofScreen: View {
                 ForEach(runs, id: \.phase) { r in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(runs.count > 1 ? (r.phase == .after ? "After hiding" : "Before hiding") : "Stranger test").font(T.text(15, bold: true)).foregroundStyle(T.ink2)
+                        if let why = r.attack.skipped {
+                            Text(why == .noGps ? "Not asked: no location data, so there was nothing to measure." : "Not asked: nothing readable was left to send.")
+                                .font(T.text(17)).fixedSize(horizontal: false, vertical: true)
+                        } else {
                         (Text(r.attack.onDevice ? "The on-device stranger thought: " : "The stranger thought: ") + Text("\(r.attack.claimedPrecision.name) level").bold()
                          + Text((photo.gps != nil && r.attack.claimedPrecision != .none ? ", within about \(fmtDistance(r.attack.claimedRadiusM).n) \(fmtDistance(r.attack.claimedRadiusM).u)" : "")
                                 + (photo.gps != nil && r.attack.claimedPrecision != .none && r.attack.claimedRadiusM > ringMeters(r.attack.claimedPrecision) * 1.5
@@ -128,9 +140,11 @@ struct ProofScreen: View {
                             .font(T.text(17)).fixedSize(horizontal: false, vertical: true)
                         measured(r.attack).font(T.text(17)).fixedSize(horizontal: false, vertical: true)
                         MapsSourcesView(m: r.attack.maps, compact: true)
+                        }
                     }
                     .padding(.top, 6)
                 }
+                if last.attack.skipped == nil {
                 DisclosureGroup(isExpanded: $showPrompt) {
                     Text(last.attack.sentPrompt).font(T.code).textSelection(.enabled)
                         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
@@ -141,6 +155,7 @@ struct ProofScreen: View {
                      ? "The same text ran on \(last.attack.model) instead: Firebase AI Logic on this phone has no automatic on-device switch, so Tell makes it. No image, no location."
                      : "Sent as one text part to \(last.attack.model) through Firebase AI Logic, with App Check. No image part, no location, no tools that take a location.")
                     .font(T.text(14)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
+                }
             }
             .sheet()
 
@@ -152,10 +167,10 @@ struct ProofScreen: View {
                             HStack(alignment: .firstTextBaseline) {
                                 Text((r.phase == .after ? "After hiding: " : "") + s.what).font(T.text(17, bold: true)).fixedSize(horizontal: false, vertical: true)
                                 Spacer()
-                                Text(s.status == .done ? secs(s.ms) : s.status.rawValue).font(T.text(15)).foregroundStyle(T.ink2).monospacedDigit()
+                                Text(s.status == .done ? secs(s.ms) : s.status == .skipped ? "Skipped" : s.status.rawValue).font(T.text(15)).foregroundStyle(T.ink2).monospacedDigit()
                             }
                             HStack(spacing: 8) {
-                                if let src = s.source { SourceBadge(source: src) } else { Text(s.status == .skipped ? "not run" : "…").font(T.text(15)).foregroundStyle(T.ink2) }
+                                if let src = s.source, src != "none" { SourceBadge(source: src) } else { Text(s.status == .skipped ? "not run" : "…").font(T.text(15)).foregroundStyle(T.ink2) }
                                 if let m = s.model { Text(m).font(T.text(14)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true) }
                             }
                             if let n = s.note, s.status != .done { Caption(t: n) }

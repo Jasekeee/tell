@@ -289,7 +289,7 @@ struct StepList: View {
                             .font(T.text(17, bold: s.status != .waiting))
                             .foregroundStyle(s.status == .waiting ? T.ink2 : T.ink)
                         HStack(spacing: 6) {
-                            Image(systemName: s.whereRan == .device || s.source == "on_device" ? Sym.device : Sym.cloud).font(.system(size: 13))
+                            Image(systemName: s.whereRan == .device || s.source == "on_device" || s.source == "none" ? Sym.device : Sym.cloud).font(.system(size: 13))
                             Text(whereText(s)).font(T.text(15))
                         }
                         .foregroundStyle(T.ink2)
@@ -304,6 +304,10 @@ struct StepList: View {
         }
     }
     private func whereText(_ s: Step) -> String {
+        // the stranger wasn't asked (no location data, or nothing left): nothing went to the cloud
+        if s.source == "none" {
+            return s.model == "none (no location data)" ? "Not needed: no location data to check against" : "Not sent: nothing readable was left"
+        }
         var t = s.whereRan == .device ? "On this device"
             : s.source == "on_device" ? "On this device: the cloud didn’t answer, so Tell ran the stranger on the phone’s on-device model (text only)"
             : "Cloud, text only" + (s.note != nil && s.status != .error ? ": \(s.note!)" : "")

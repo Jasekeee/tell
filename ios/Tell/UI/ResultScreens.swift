@@ -16,7 +16,15 @@ struct Verdict: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if a.gpsKnown && a.distanceM == nil {
+            if a.skipped == .nothingToSend && a.gpsKnown {
+                // nothing readable left: the stranger wasn't asked, there is nothing for it to go on
+                pre(after ? "Now there is nothing left to read" : "Tell found nothing a stranger could read")
+                big("No guess", color: okColor, level: true)
+                (Text("No words are left for a stranger to go on, so nothing was sent"
+                      + (prevM.map { ". Before, its guess landed \(fmtDistance($0).n) \(fmtDistance($0).u) away." } ?? "."))
+                 + (strong > 0 ? Text(" But ") + Text(plural(strong, "clue")).bold() + Text(" can still be read.") : Text("")))
+                    .post()
+            } else if a.gpsKnown && a.distanceM == nil {
                 pre(after ? "Now the stranger can’t place it at all" : "The stranger couldn’t place this photo")
                 big("No guess", color: okColor, level: true)
                 (Text("From the words \(after ? "left" : "found") in it, the stranger couldn’t make any guess at where it was taken"
@@ -37,6 +45,22 @@ struct Verdict: View {
                  + (far && strong > 0 ? Text(" The stranger was wrong this time, but ") + Text(plural(strong, "clue")).bold()
                     + Text(" can still be read, and a stranger with better tools could use \(strong == 1 ? "it" : "them").") : Text("")))
                     .post()
+            } else if a.skipped == .noGps {
+                // no location data: the stranger wasn't asked, nothing was sent, nothing could be measured (A-NOGPS-SKIP)
+                pre(after ? "After hiding, the reader on this device can still see" : "On this device Tell found")
+                big(strong == 0 ? (after ? "No clues left" : "No strong clues") : plural(strong, "clue"), color: strong == 0 ? T.ink : T.overprint, level: true)
+                if strong > 0 { Text("that a stranger can read and look up.").post() }
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("Can’t measure").font(T.text(14, bold: true)).foregroundStyle(T.ink)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .overlay(Capsule().strokeBorder(T.ruleStrong, lineWidth: 1.5))
+                    Text("No location data, so nothing was sent and nothing could be measured.").font(T.text(17, bold: true))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .padding(.top, 6)
+                Text("Tell checks a stranger’s guess against the photo’s own location. Without it there’s nothing to check, so it doesn’t ask. You can still hide what it found.")
+                    .font(T.text(15)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
             } else {
                 pre(after ? "After hiding, the reader on this device can still see" : "Tell can’t measure this photo: it has no location data to check the stranger’s guess against. On this device it found")
                 big(strong == 0 ? (after ? "No clues left" : "No strong clues") : plural(strong, "clue"), color: strong == 0 ? okColor : T.overprint, level: true)
@@ -208,9 +232,13 @@ struct SentStrip: View {
     var body: some View {
         let n = a.cluesSent.count
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: a.onDevice ? Sym.device : Sym.cloud).foregroundStyle(a.onDevice ? T.ink : T.water)
+            Image(systemName: a.onDevice || a.skipped != nil ? Sym.device : Sym.cloud).foregroundStyle(a.onDevice || a.skipped != nil ? T.ink : T.water)
             Group {
-                if a.onDevice && a.sentNothing {
+                if a.skipped == .noGps {
+                    Text("Nothing was sent. The photo, its clues and everything else ") + Text("stayed on this device").bold() + Text(".")
+                } else if a.skipped == .nothingToSend {
+                    Text("Nothing was sent: no clues were left to send. The photo and its location ") + Text("stayed on this device").bold() + Text(".")
+                } else if a.onDevice && a.sentNothing {
                     Text("The stranger ran on this device: ") + Text("nothing was sent").bold() + Text(".")
                 } else if a.onDevice {
                     Text("The stranger answered on this device. At most ") + Text("\(plural(n, "line")) of text").bold()
@@ -377,6 +405,8 @@ struct AfterScreen: View {
         // safe = nothing strong left on the device, a far guess (with GPS), the CLOUD stranger, and a complete read
         let safe = safeToPost(after, remaining: remaining)
         let local = after.attack.onDevice
+        // no GPS and nothing strong left: re-checking can't add a measurement, so saving is the next step (never "safe")
+        let doneNoGps = !safe && remaining == 0 && after.attack.skipped == .noGps
         VStack(alignment: .leading, spacing: 22) {
             StandInNotice(steps: after.steps)
             DevNotice(a: after.attack)
@@ -394,12 +424,14 @@ struct AfterScreen: View {
                 MapsSourcesView(m: after.attack.maps)
                 VStack(alignment: .leading, spacing: 4) {
                     let headline = safe ? "Safe to post"
+                        : doneNoGps ? "No strong clues left"
                         : remaining == 0 && after.withheld > 0 ? "Coordinates still readable"
                         : after.incomplete ? "Tell couldn’t read part of this photo"
                         : remaining == 0 && local ? "Check again online"
                         : after.attack.isFar != false ? "Clues still readable" : "Still close"
-                    H3(t: headline, color: safe ? T.safe : remaining == 0 && after.withheld > 0 ? T.overprint : (after.incomplete || (remaining == 0 && local)) ? T.ink : T.overprint)
+                    H3(t: headline, color: safe ? T.safe : doneNoGps ? T.ink : remaining == 0 && after.withheld > 0 ? T.overprint : (after.incomplete || (remaining == 0 && local)) ? T.ink : T.overprint)
                     Text(safe ? "Judged from the words in the photo. Faces, a well-known view or your caption can still give a place away."
+                         : doneNoGps ? "Your device found no strong clue left to read. Nothing was sent: this photo has no location data, so Tell can’t measure how close a stranger could get. Tell checks words and signs only: faces, a well-known view or your caption can still give a place away."
                          : remaining > 0 ? "\(plural(remaining, "clue")) can still be read. Hide a little more around \(remaining == 1 ? "it" : "them")."
                          : after.withheld > 0 ? "Numbers that read like map coordinates are still visible. They were kept on this device, but anyone who sees the photo can read them. Hide them too."
                          : after.incomplete ? "Not read: \(after.incompleteParts.joined(separator: ", ")). Hide that part too, then check again."
@@ -410,11 +442,14 @@ struct AfterScreen: View {
                 VStack(spacing: 12) {
                     if safe {
                         Button { model.save() } label: { Label("Save cleaned photo", systemImage: Sym.download) }.tellButton(.safe)
+                    } else if doneNoGps {
+                        Button { model.save() } label: { Label("Save with these parts hidden", systemImage: Sym.download) }.tellButton(.primary)
+                        Button { model.hideMore() } label: { Label("Hide more", systemImage: Sym.hide) }.tellButton(.ghost)
                     } else {
                         Button { model.hideMore() } label: { Label("Hide more", systemImage: Sym.hide) }.tellButton(.risk)
                     }
                     Button("See what was sent") { model.go(.proof(back: .after)) }.tellButton(.ghost)
-                    if !safe { Button("Save it anyway") { model.save() }.tellButton(.quiet) }
+                    if !safe && !doneNoGps { Button("Save it anyway") { model.save() }.tellButton(.quiet) }
                 }
                 Caption(t: (model.saved ? "Saved to your photos. " : "") + "The saved copy has the hidden parts filled with grey and all its location data removed.")
                 if let e = model.saveError { Caption(t: e) }

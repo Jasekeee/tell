@@ -21,7 +21,7 @@ struct Sample: Identifiable, Hashable, Sendable {
 enum Samples {
     static let door = Sample(
         id: "door", file: "front-door", title: "First day of school",
-        blurb: "A front door, a house number, a school bag. Tap to check it.",
+        blurb: "A front door, a house number, a school bag. No location data, so nothing is sent: you’ll see the clues but no distance.",
         alt: "Illustration: a teal front door numbered 27, a Larkspur Lane street plate, and a yellow school backpack with a St Aldwyn’s Primary crest on the step",
         credit: "Sample illustration made for Tell. The house, street and school are fictional.",
         gps: nil, pixelSize: (1600, 1200))

@@ -54,6 +54,19 @@ struct Attack: Sendable {
     var maps: MapsAnswer?
     /// The on-device stranger answered and no cloud attempt could have delivered the text.
     var sentNothing: Bool = false
+    /// The stranger was not asked at all, and why. Nothing was sent (source "none").
+    var skipped: Skip? = nil
+
+    enum Skip: String, Sendable {
+        /// The photo has no location data: the device couldn't measure a guess, and the stranger's own claim is never
+        /// shown as the result, so the call would buy nothing. Nothing leaves the device.
+        case noGps = "no_gps"
+        /// Hiding left no line of text to send.
+        case nothingToSend = "nothing_to_send"
+    }
+
+    static let noGpsNote = "No location data, so nothing was sent and nothing could be measured"
+    static let nothingToSendNote = "Nothing readable was left, so nothing was sent"
 
     enum Origin: Sendable { case live, recorded, synthetic }
 
@@ -114,7 +127,8 @@ enum Engine {
     nonisolated static let deviceModelName = "Built-in on-device model"
 
     /// The whole check. `onUpdate` streams step progress and clues found so far.
-    static func analyze(_ input: PhotoInput, phase: Analysis.Phase,
+    /// `reader` is only ever replaced by tests (it is still a device reader: pixels never leave the phone).
+    static func analyze(_ input: PhotoInput, phase: Analysis.Phase, reader: DeviceReader? = nil,
                         onUpdate: @escaping @MainActor ([Step], [Clue]) -> Void) async throws -> Analysis {
         let T0 = Date()
         let logStart = NetWatch.shared.count
@@ -128,7 +142,7 @@ enum Engine {
         var deviceWindows: [(Date, Date)] = []
         var cloudWindows: [(Date, Date)] = []
         let emit = { onUpdate(run.steps, run.found) }
-        let reader = DeviceReader.current
+        let reader = reader ?? DeviceReader.current
 
         // 1. whole photo, on device (plus Vision's exact text boxes, also on device, to place the clues)
         run.steps[0].status = .running
@@ -147,7 +161,7 @@ enum Engine {
         run.steps[0].detail = full.note ?? ClueReader.modeDetail
         var incompleteParts = full.incomplete
         run.steps[0].ms = full.ms
-        run.steps[0].note = plural(full.clues.count, "clue")
+        run.steps[0].note = plural(full.clues.count, "clue") + (full.incomplete.isEmpty ? "" : "; this pass couldn’t be read completely")
         emit()
 
         // 2. stranger test #1 starts now, while 3. the closer look runs on the device
@@ -178,7 +192,7 @@ enum Engine {
             run.steps[1].detail = tiles.note ?? ClueReader.modeDetail
             incompleteParts += tiles.incomplete
             run.steps[1].ms = tiles.ms
-            run.steps[1].note = plural(tiles.clues.count, "clue")
+            run.steps[1].note = plural(tiles.clues.count, "clue") + (tiles.incomplete.isEmpty ? "" : "; \(tiles.incomplete.count) of 4 parts couldn’t be read")
         } catch {
             tilesError = error
             incompleteParts.append("the closer look at 4 parts")
@@ -193,11 +207,12 @@ enum Engine {
         var result: Attack
         do {
             result = try await a1Task.value
-            run.steps[2].status = .done
+            run.steps[2].status = result.skipped == nil ? .done : .skipped
             run.steps[2].source = result.source
             run.steps[2].model = result.model
             run.steps[2].ms = result.latencyMs
-            cloudWindows.append((c0, Date()))
+            if let why = result.skipped { run.steps[2].note = why == .noGps ? Attack.noGpsNote : Attack.nothingToSendNote }
+            if result.skipped == nil { cloudWindows.append((c0, Date())) }
         } catch {
             run.steps[2].status = .error
             run.steps[2].note = error.localizedDescription
@@ -208,7 +223,10 @@ enum Engine {
 
         // 4. re-test only if the closer look found strong clues the first pass didn't have
         let fresh = merged.filter { $0.isSendable && isStrong($0) && isNewClue($0, full.clues) }
-        if !fresh.isEmpty && TellSettings.retestOnNewClues {
+        if result.skipped == .noGps {
+            run.steps[3].status = .skipped
+            run.steps[3].note = Attack.noGpsNote
+        } else if !fresh.isEmpty && TellSettings.retestOnNewClues {
             run.steps[3].what = "Stranger test with \(plural(fresh.count, "new clue"))"
             run.steps[3].status = .running
             run.steps[3].note = plural(merged.count, "line") + " of text"
@@ -246,10 +264,22 @@ enum Engine {
     enum Which { case full, merged }
 
     private static func strangerTest(_ clues: [Clue], input: PhotoInput, which: Which, phase: Analysis.Phase) async throws -> Attack {
+        // no location data: nothing to measure the guess against, so the stranger isn't asked and nothing leaves the device
+        if input.gps == nil { return skippedAttack(gps: nil, .noGps) }
+        // nothing readable left (after hiding): don't spend a (daily-limited) call on "(no clues)"
+        if StrangerRequest.outgoing(clues).isEmpty { return skippedAttack(gps: input.gps, .nothingToSend) }
         #if DEBUG
         if DevFlags.recordedStranger { return try await DevRecorded.attack(clues, input: input, which: which, phase: phase) }
         #endif
         return try await liveAttack(clues, gps: input.gps)
+    }
+
+    /// No stranger asked, nothing sent. Mirrors skippedAttack in src/app/engine.ts. With GPS and nothing to send, there
+    /// is no guess, so the device-measured result is "no guess" (that is how a fully hidden photo reaches "Safe to post").
+    nonisolated static func skippedAttack(gps: Gps?, _ why: Attack.Skip) -> Attack {
+        Attack(claimedPrecision: .none, claimedRadiusM: 0, distanceM: nil, gpsKnown: gps != nil, guessed: false, reasoning: [],
+               model: why == .noGps ? "none (no location data)" : "none (nothing to send)", latencyMs: 0, source: "none",
+               sentPrompt: "", cluesSent: [], origin: .live, grounding: .none, maps: nil, sentNothing: true, skipped: why)
     }
 
     /// The real stranger test. Measures the distance on the device, then forgets the guessed coordinates.

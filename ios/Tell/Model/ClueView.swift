@@ -331,12 +331,15 @@ func stillReadable(_ before: [ShownClue], _ afterClues: [Clue]) -> Set<String> {
 // ---------- what may look safe (one place, tested) ----------
 /// "Safe to post" needs all of: nothing strong left on the device, a far guess (or none) with GPS, the CLOUD stranger
 /// (the on-device fallback is a weaker test), and a complete read (a part that failed to read proves nothing).
+/// It also needs a MEASURED result: GPS known and the guess far away or no guess (`isFar == true`). Without GPS Tell can't
+/// measure, so it is never safe (mirrors safeToPost in src/app/engine.ts).
 func safeToPost(_ after: Analysis, remaining: Int) -> Bool {
-    remaining == 0 && after.attack.isFar != false && !after.attack.onDevice && !after.incomplete && after.withheld == 0
+    remaining == 0 && after.attack.isFar == true && !after.attack.onDevice && !after.incomplete && after.withheld == 0
 }
 
-/// The green "far away" / "no guess" / "no clues" look. Never for the on-device stranger or an incomplete read.
-func looksSafe(_ a: Attack, incomplete: Bool) -> Bool { !a.onDevice && !incomplete }
+/// The green "far away" / "no guess" / "no clues" look. Never for the on-device stranger, an incomplete read, or a photo
+/// without location data (nothing was measured).
+func looksSafe(_ a: Attack, incomplete: Bool) -> Bool { !a.onDevice && !incomplete && a.gpsKnown }
 
 /// Two readings of the same words? Folded forms within 2 edits, or most tokens shared ("REVOLÜN!" / "REVOLUENI").
 func sameWords(_ a: String, _ b: String) -> Bool {
