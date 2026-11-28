@@ -1,9 +1,10 @@
 /**
  * Snap a hide area to the sign it sits on, on this device, from the photo's own pixels (no model, no network).
  * Most location text is printed on a plate of one strong colour (blue street signs, yellow house-number plates,
- * green road signs). If Nano's closer-look cell holds enough of one strong colour, we flood-fill that colour
- * nearby and, when the result looks like a plate (compact, not a whole wall), use its edges as the clue's box.
- * Otherwise nothing changes and the padded cell stays. Exact rules: docs/hide-spec.md, "Snapping".
+ * green road signs). If Nano's closer-look cell (or, for signs and house numbers, a box near it) holds enough of one
+ * strong colour, we flood-fill that colour and, when the result looks like a plate (compact, solid, with letters,
+ * not a wall), add the plate's area to the clue. Snapping only ever ADDS: Nano's own areas always stay hidden, so a
+ * wrong snap cannot uncover the real text. Exact rules: docs/hide-spec.md, "Snapping".
  */
 import { GRID, hideRect, rectCells, sameRect, type Rect } from './regions';
 import type { ShownClue } from './clueview';
@@ -66,45 +67,54 @@ function hsv(d: Uint8ClampedArray, i: number) {
   return { h: h * 60, s: max ? c / max : 0, v: max / 255, r, g, b };
 }
 
-/** The plate under a fine read, as a rect in cells, or null when there is no clear plate. */
-export function snapRead(px: Pixels, read: Rect): Rect | null {
-  const n = px.n, res = n / GRID;
-  const S = { y0: read.r0 * res, x0: read.c0 * res, y1: read.r1 * res, x1: read.c1 * res };
-  // 1. seeds: strongly coloured samples inside the read cell, grouped by hue (12 bins of 30 degrees)
+interface Box { y0: number; x0: number; y1: number; x1: number } // in samples, end-exclusive
+const toSamples = (r: Rect, res: number): Box => ({ y0: r.r0 * res, x0: r.c0 * res, y1: r.r1 * res, x1: r.c1 * res });
+/** The flood-fill window around a box: 2 read-widths to each side (signs are wide), 1 read-height up and down. */
+const windowOf = (b: Rect, w: number, h: number, res: number): Box =>
+  toSamples({ r0: Math.max(0, b.r0 - h), c0: Math.max(0, b.c0 - 2 * w), r1: Math.min(GRID, b.r1 + h), c1: Math.min(GRID, b.c1 + 2 * w) }, res);
+
+/** Strongly coloured samples inside a box, in 12 hue bins of 30 degrees. */
+function seedBins(px: Pixels, S: Box): number[][] {
+  const n = px.n;
   const bins: number[][] = Array.from({ length: 12 }, () => []);
   for (let y = S.y0; y < S.y1; y++)
     for (let x = S.x0; x < S.x1; x++) {
       const p = hsv(px.data, y * n + x);
       if (p.s >= SNAP.seedSat && p.v >= SNAP.seedVal) bins[Math.floor(p.h / 30) % 12].push(y * n + x);
     }
-  let best = 0;
-  for (let k = 1; k < 12; k++) if (bins[k].length > bins[best].length) best = k;
-  const seeds = bins[best];
-  if (seeds.length < SNAP.seedShare * (S.y1 - S.y0) * (S.x1 - S.x0)) return null;
+  return bins;
+}
+function meanRGB(px: Pixels, seeds: number[]): [number, number, number] {
   let mr = 0, mg = 0, mb = 0;
   for (const i of seeds) {
     mr += px.data[i * 4];
     mg += px.data[i * 4 + 1];
     mb += px.data[i * 4 + 2];
   }
-  mr /= seeds.length;
-  mg /= seeds.length;
-  mb /= seeds.length;
-  // 2. flood fill (4-neighbour) inside a window: 2 read-widths to each side (signs are wide), 1 read-height up and down
-  const w = read.c1 - read.c0, h = read.r1 - read.r0;
-  const W = { y0: Math.max(0, read.r0 - h) * res, x0: Math.max(0, read.c0 - 2 * w) * res, y1: Math.min(GRID, read.r1 + h) * res, x1: Math.min(GRID, read.c1 + 2 * w) * res };
+  return [mr / seeds.length, mg / seeds.length, mb / seeds.length];
+}
+
+/**
+ * Flood-fill (4-neighbour) from `seeds` inside window W, accepting samples close to colour C, then test whether the
+ * blob is a plate. Returns the plate (in cells) or null, plus the samples the fill took (so a caller can skip them).
+ */
+function fillPlate(px: Pixels, seeds: number[], C: [number, number, number], W: Box): { plate: Rect | null; filled: number[] } {
+  const n = px.n, res = n / GRID;
   const ok = (i: number) => {
     const p = hsv(px.data, i);
-    return p.s >= SNAP.fillSat && Math.hypot(p.r - mr, p.g - mg, p.b - mb) <= SNAP.fillDist;
+    return p.s >= SNAP.fillSat && Math.hypot(p.r - C[0], p.g - C[1], p.b - C[2]) <= SNAP.fillDist;
   };
+  const inBlob = new Uint8Array(n * n);
   const seen = new Uint8Array(n * n);
   const stack = [...seeds];
   for (const i of seeds) seen[i] = 1;
-  let count = 0, y0 = n, x0 = n, y1 = -1, x1 = -1;
+  const filled: number[] = [];
+  let y0 = n, x0 = n, y1 = -1, x1 = -1;
   while (stack.length) {
     const i = stack.pop()!;
     const y = Math.floor(i / n), x = i % n;
-    count++;
+    inBlob[i] = 1;
+    filled.push(i);
     if (y < y0) y0 = y;
     if (y > y1) y1 = y;
     if (x < x0) x0 = x;
@@ -117,18 +127,19 @@ export function snapRead(px: Pixels, read: Rect): Rect | null {
       if (ok(j)) stack.push(j);
     }
   }
+  const count = filled.length;
   y1++;
   x1++;
-  // 3. is it a plate? Not cut off by the window (that is a wall or an awning), compact, mostly one colour, small
+  // is it a plate? Not cut off by the window (that is a wall or an awning), compact, mostly one colour, small
   const cut = (y0 === W.y0 && W.y0 > 0) || (x0 === W.x0 && W.x0 > 0) || (y1 === W.y1 && W.y1 < n) || (x1 === W.x1 && W.x1 < n);
   const area = (y1 - y0) * (x1 - x0);
-  if (cut || count < SNAP.minSamples || count / area < SNAP.minFill || area > SNAP.maxShare * n * n) return null;
-  // 4. solid, with letters: the samples inside the box that are not plate and can't reach the box edge are the
-  //    letters (enclosed holes). A sky patch between branches has its holes open to the outside.
+  if (cut || count < SNAP.minSamples || count / area < SNAP.minFill || area > SNAP.maxShare * n * n) return { plate: null, filled };
+  // solid, with letters: the samples inside the box that are not plate and can't reach the box edge are the
+  // letters (enclosed holes). A sky patch between branches has its holes open to the outside.
   const bw = x1 - x0, bh = y1 - y0;
   const outside = new Uint8Array(bw * bh);
   const st: number[] = [];
-  const isPlate = (x: number, y: number) => seen[y * n + x] === 1 && ok(y * n + x);
+  const isPlate = (x: number, y: number) => inBlob[y * n + x] === 1;
   for (let x = 0; x < bw; x++) for (const y of [0, bh - 1]) if (!isPlate(x0 + x, y0 + y) && !outside[y * bw + x]) { outside[y * bw + x] = 1; st.push(y * bw + x); }
   for (let y = 0; y < bh; y++) for (const x of [0, bw - 1]) if (!isPlate(x0 + x, y0 + y) && !outside[y * bw + x]) { outside[y * bw + x] = 1; st.push(y * bw + x); }
   while (st.length) {
@@ -145,27 +156,73 @@ export function snapRead(px: Pixels, read: Rect): Rect | null {
   let open = 0;
   for (let k = 0; k < outside.length; k++) open += outside[k];
   const enclosed = area - count - open;
-  if ((count + enclosed) / area < SNAP.minSolid || enclosed / area < SNAP.minText) return null;
-  return { r0: Math.floor(y0 / res), c0: Math.floor(x0 / res), r1: Math.ceil(y1 / res), c1: Math.ceil(x1 / res) };
+  if ((count + enclosed) / area < SNAP.minSolid || enclosed / area < SNAP.minText) return { plate: null, filled };
+  return { plate: { r0: Math.floor(y0 / res), c0: Math.floor(x0 / res), r1: Math.ceil(y1 / res), c1: Math.ceil(x1 / res) }, filled };
 }
 
-const overlaps = (a: Rect, b: Rect) => a.r0 < b.r1 && b.r0 < a.r1 && a.c0 < b.c1 && b.c0 < a.c1;
+/** The plate under a fine read, as a rect in cells, or null when there is no clear plate. */
+export function snapRead(px: Pixels, read: Rect): Rect | null {
+  const res = px.n / GRID;
+  const S = toSamples(read, res);
+  // seeds: the fullest hue bin inside the read cell, if it holds enough of the cell
+  const bins = seedBins(px, S);
+  let best = 0;
+  for (let k = 1; k < 12; k++) if (bins[k].length > bins[best].length) best = k;
+  const seeds = bins[best];
+  if (seeds.length < SNAP.seedShare * (S.y1 - S.y0) * (S.x1 - S.x0)) return null;
+  return fillPlate(px, seeds, meanRGB(px, seeds), windowOf(read, read.c1 - read.c0, read.r1 - read.r0, res)).plate;
+}
 
 /**
- * The clues with each fine read replaced by its plate where one was found (same padding rules after that).
- * A read that found no plate but overlaps a plate of the same clue is dropped: it was part of that sign.
- * `cellReads` keeps Nano's own cells, so "Hide more" can still grow there if a snap was wrong.
+ * Every plate near a read: probe boxes of the read's size, at half-size steps, with their top-left corner within
+ * 2 read-widths sideways and 1 read-height up or down of the read's (so together they cover the read grown by
+ * 2 read-widths left and right and 1 read-height up and down: Nano's cell is most often off sideways). Each probe
+ * is tested exactly like a read (snapRead), so a plate is found when one probe sits mostly on it.
+ */
+export function platesNear(px: Pixels, read: Rect): Rect[] {
+  const w = read.c1 - read.c0, h = read.r1 - read.r0;
+  const sh = Math.max(1, Math.floor(h / 2)), sw = Math.max(1, Math.floor(w / 2));
+  const out: Rect[] = [];
+  for (let r0 = read.r0 - h; r0 <= read.r0 + h; r0 += sh)
+    for (let c0 = read.c0 - 2 * w; c0 <= read.c0 + 2 * w; c0 += sw) {
+      if (r0 < 0 || c0 < 0 || r0 + h > GRID || c0 + w > GRID) continue;
+      const plate = snapRead(px, { r0, c0, r1: r0 + h, c1: c0 + w });
+      if (plate && !out.some((o) => sameRect(o, plate))) out.push(plate);
+    }
+  return out;
+}
+
+/** Clue types printed on plates: the ones worth a neighbourhood search when Nano's cell holds no plate. */
+const PLATE_TYPES = new Set<ShownClue['type']>(['house_number', 'street_sign', 'shop_sign']);
+const overlaps = (a: Rect, b: Rect) => a.r0 < b.r1 && b.r0 < a.r1 && a.c0 < b.c1 && b.c0 < a.c1;
+const centre = (r: Rect) => [(r.r0 + r.r1) / 2, (r.c0 + r.c1) / 2];
+const dist = (a: Rect, b: Rect) => Math.hypot(centre(a)[0] - centre(b)[0], centre(a)[1] - centre(b)[1]);
+
+/**
+ * Snapping only ADDS coverage: each clue keeps every one of Nano's own read areas, and gains the area of the plate
+ * it sits on, so a wrong snap can never uncover the real text.
+ * 1. Own plate: a read whose cell holds a plate (snapRead) adds that plate.
+ * 2. Nearby plate: a house number / street sign / shop sign none of whose reads found a plate gets the nearest plate
+ *    in the neighbourhood of its reads (centre distance), skipping plates another clue already claimed in step 1
+ *    (the street sign's plate is not the house number's).
+ * `cellReads` = Nano's own cells; `reads` = those cells followed by the plates.
  */
 export function snapShown(shown: ShownClue[], px: Pixels | null | undefined): ShownClue[] {
   if (!px || !SNAP_ON) return shown;
-  return shown.map((c) => {
+  const own = shown.map((c) => c.reads.map((r) => snapRead(px, r)).filter((p) => p != null));
+  const claimed = own.flat();
+  return shown.map((c, k) => {
     if (!c.reads.length) return c;
-    const found = c.reads.map((r) => ({ r, p: snapRead(px, r) }));
-    const plates = found.flatMap((x) => (x.p ? [x.p] : []));
+    let plates = own[k];
+    if (!plates.length && PLATE_TYPES.has(c.type)) {
+      const near = c.reads
+        .flatMap((r) => platesNear(px, r).map((p) => ({ p, d: dist(p, r) })))
+        .filter(({ p }) => !claimed.some((q) => overlaps(p, q)))
+        .sort((a, b) => a.d - b.d);
+      plates = near.length ? [near[0].p] : [];
+    }
     if (!plates.length) return c;
-    const reads = found
-      .flatMap((x) => (x.p ? [x.p] : plates.some((p) => overlaps(p, x.r)) ? [] : [x.r]))
-      .filter((r, i, all) => all.findIndex((o) => sameRect(o, r)) === i);
+    const reads = [...c.reads, ...plates].filter((r, i, all) => all.findIndex((o) => sameRect(o, r)) === i);
     return { ...c, reads, cellReads: c.reads, hideCells: [...new Set(reads.flatMap((r) => rectCells(hideRect(r))))] };
   });
 }

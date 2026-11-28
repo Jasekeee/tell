@@ -20,6 +20,8 @@ export interface PhotoViewProps {
 const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
 /** A "Hidden" label only where it fits (a brushed dab smaller than this gets the fill alone). */
 const LABEL_MIN_W = 7 / GRID, LABEL_MIN_H = 3 / GRID;
+/** A box this short gets its number tag above it, so the tag doesn't cover the small sign it marks. */
+const SMALL_H = 0.14;
 
 export function PhotoView({ src, alt, tags = [], hidden, labelsOnly, children, scan = null }: PhotoViewProps) {
   const fill = hidden ?? new Set<number>();
@@ -47,7 +49,7 @@ export function PhotoView({ src, alt, tags = [], hidden, labelsOnly, children, s
         </span>
       ))}
       {tags.map((g, k) => (
-        <div key={k} className={`region${g.rough ? ' rough' : ''}`} style={{ left: pct(g.box.x), top: pct(g.box.y), width: pct(g.box.w), height: pct(g.box.h) }}>
+        <div key={k} className={`region${g.rough ? ' rough' : ''}${g.box.h < SMALL_H && g.box.y > SMALL_H ? ' small' : ''}`} style={{ left: pct(g.box.x), top: pct(g.box.y), width: pct(g.box.w), height: pct(g.box.h) }}>
           {g.nums.length > 0 && (
             <span className="tags" style={g.atBottom ? { left: 'auto', right: 3 } : undefined}>
               {g.nums.map((n) => (

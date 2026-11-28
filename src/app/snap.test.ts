@@ -63,12 +63,23 @@ describe('snapped clues', () => {
     { type: 'street_sign' as const, text: 'Trída Tomáše Bati', region: 'r0c0/bottom-left', confidence: 1 },
     { type: 'street_sign' as const, text: 'Zlín-město', region: 'r1c0/top', confidence: 0.9 },
   ];
-  it('one sign read in two cells becomes one area: the plate plus 18 %', () => {
-    const [c] = snapShown(shownClues(clues), sign());
-    expect(c.reads).toEqual([{ r0: 37, c0: 10, r1: 56, c1: 47 }]);
-    expect(c.cellReads).toHaveLength(2);
-    expect(c.hideCells).toEqual(rectCells(hideRect({ r0: 37, c0: 10, r1: 56, c1: 47 })));
-    expect(rectCells({ r0: 37, c0: 10, r1: 56, c1: 47 }).every((i) => c.hideCells.includes(i))).toBe(true);
+  it('a sign read in two cells keeps both cell areas and gains the whole plate (plus 18 %)', () => {
+    const shown = shownClues(clues);
+    const [c] = snapShown(shown, sign());
+    expect(c.reads).toEqual([...shown[0].reads, { r0: 37, c0: 10, r1: 56, c1: 47 }]);
+    expect(c.cellReads).toEqual(shown[0].reads);
+    expect(c.hideCells.length).toBe(new Set([...shown[0].hideCells, ...rectCells(hideRect({ r0: 37, c0: 10, r1: 56, c1: 47 }))]).size);
+  });
+  it('finds the house-number plate next to a wrong Nano cell, and leaves the street sign to its own clue (the Zlín "32")', () => {
+    const px = sign().fill({ r0: 32, c0: 77, r1: 39, c1: 85 }, YELLOW).fill({ r0: 34, c0: 79, r1: 37, c1: 83 }, [20, 20, 20]);
+    const all = [...clues, { type: 'house_number' as const, text: '32', region: 'r0c1/bottom-left', confidence: 1 }];
+    const snapped = snapShown(shownClues(all), px);
+    const n32 = snapped.find((c) => c.text === '32')!;
+    expect(n32.reads).toEqual([{ r0: 32, c0: 48, r1: 48, c1: 64 }, { r0: 32, c0: 77, r1: 39, c1: 85 }]);
+  });
+  it('a sign type with no plate nearby gains nothing', () => {
+    const shown = shownClues([{ type: 'house_number', text: '32', region: 'r1c1/bottom-right', confidence: 1 }]);
+    expect(snapShown(shown, sign())[0]).toBe(shown[0]);
   });
   it('no pixels: nothing changes', () => {
     const shown = shownClues(clues);
@@ -79,5 +90,37 @@ describe('snapped clues', () => {
     const hidden = new Set(c.hideCells);
     const more = hideMoreCells([c], clues, hidden);
     for (const r of c.cellReads!) expect(rectCells(r).every((i) => more.has(i))).toBe(true);
+  });
+});
+
+describe('snapping only ever adds coverage (security: a wrong snap must not uncover the real text)', async () => {
+  const cases = (await import('./hide-cases.json')).default as unknown as { photos: { id: string; clues: Parameters<typeof shownClues>[0] }[] };
+  // synthetic photos with plates of several colours all over, so snaps (right and wrong) happen everywhere
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+  const busy = () => {
+    const px = canvas(GREY);
+    for (let k = 0; k < 40; k++) {
+      const r0 = Math.floor(rnd() * 90), c0 = Math.floor(rnd() * 90), h = 3 + Math.floor(rnd() * 12), w = 3 + Math.floor(rnd() * 30);
+      px.fill({ r0, c0, r1: Math.min(96, r0 + h), c1: Math.min(96, c0 + w) }, [BLUE, YELLOW, SKY, [200, 40, 40] as RGB, [30, 140, 60] as RGB][k % 5]);
+      if (h > 4 && w > 4) px.fill({ r0: r0 + 2, c0: c0 + 2, r1: Math.min(96, r0 + 4), c1: Math.min(96, c0 + 4) }, WHITE);
+    }
+    return px;
+  };
+  const photos = [sign(), busy(), busy(), busy()];
+  it('for every fixture photo, snapped hideCells contain the unsnapped ones', () => {
+    let grew = 0;
+    for (const p of cases.photos)
+      for (const px of photos) {
+        const shown = shownClues(p.clues);
+        const snapped = snapShown(shown, px);
+        shown.forEach((c, i) => {
+          const s = new Set(snapped[i].hideCells);
+          expect(c.hideCells.every((cell) => s.has(cell)), `${p.id} ${c.text}`).toBe(true);
+          expect(c.reads.every((r) => snapped[i].reads.includes(r)), `${p.id} ${c.text}`).toBe(true);
+          if (s.size > c.hideCells.length) grew++;
+        });
+      }
+    expect(grew).toBeGreaterThan(0); // the synthetic photos really do trigger snaps
   });
 });

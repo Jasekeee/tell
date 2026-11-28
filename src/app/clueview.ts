@@ -121,7 +121,11 @@ export function tagGroups(shown: ShownClue[]): TagGroup[] {
     if (c.n == null) continue;
     // draw exactly what "Hide" pre-fills: one outline per connected area (a clue read in two far-apart places
     // gets two outlines, never one box spanning both). The number goes on the first area.
-    const areas = components(new Set(c.hideCells)).map(cellsBox).filter((b) => b != null).sort((a, b) => a.y - b.y || a.x - b.x);
+    // a plate found on the photo (snap.ts) is where the clue really is: its outline gets the number first
+    const plates = c.cellReads ? c.reads.filter((r) => !c.cellReads!.some((o) => sameRect(o, r))) : [];
+    const onPlate = (b: Box) => plates.some((r) => { const p = rectBox(r); return p.x >= b.x - 1e-9 && p.y >= b.y - 1e-9 && p.x + p.w <= b.x + b.w + 1e-9 && p.y + p.h <= b.y + b.h + 1e-9; });
+    const areas = components(new Set(c.hideCells)).map(cellsBox).filter((b) => b != null)
+      .sort((a, b) => Number(onPlate(b)) - Number(onPlate(a)) || a.y - b.y || a.x - b.x);
     if (areas.length) areas.forEach((b, k) => add(b, k === 0 ? c.n : null, false));
     else if (c.rough) add(rectBox(c.rough), c.n, true);
   }
