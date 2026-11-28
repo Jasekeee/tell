@@ -28,18 +28,21 @@ export function Landing({ onFile, onSample, onNoModel }: LandingProps) {
   useEffect(() => {
     checkReader().then(setReader);
   }, []);
-  // Hold the hero words (not the ring) until the reader status and the fonts are known, capped at 450 ms,
-  // so the notice or the font swap never shifts the layout after the first paint.
-  const [ready, setReady] = useState(false);
+  // Without a LanguageModel the status is known at once, so the hero paints straight away. Only when the API exists
+  // (its answer is async) do the hero words wait for it, capped at 300 ms, so the buttons never swap after paint.
+  const [ready, setReady] = useState(() => reader !== null);
   useEffect(() => {
-    const cap = setTimeout(() => setReady(true), 450);
-    Promise.all([checkReader(), document.fonts?.ready]).then(() => setReady(true), () => setReady(true));
+    if (ready) return;
+    const cap = setTimeout(() => setReady(true), 300);
+    checkReader().then(() => setReady(true), () => setReady(true));
     return () => clearTimeout(cap);
-  }, []);
+  }, [ready]);
   const [door, zlin] = SAMPLES;
-  // warm the HTTP cache so both samples also work after going offline (the airplane-mode demo)
+  // warm the HTTP cache so both samples also work after going offline (the airplane-mode demo); after load, when idle
   useEffect(() => {
-    for (const s of SAMPLES) new Image().src = s.src;
+    const warm = () => { for (const s of SAMPLES) new Image().src = s.src; };
+    const t = setTimeout(warm, 1500);
+    return () => clearTimeout(t);
   }, []);
 
   return (
@@ -49,7 +52,7 @@ export function Landing({ onFile, onSample, onNoModel }: LandingProps) {
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
         <HowItWorks />
         <Verifies />
-        <Privacy zlin={zlin} />
+        <Privacy />
         <Results />
         <WhoFor door={door} onSample={onSample} />
         <Faq />
@@ -61,40 +64,54 @@ export function Landing({ onFile, onSample, onNoModel }: LandingProps) {
 
 // ---------- hero ----------
 function Hero({ reader, ready, onPick, onSample, onNoModel }: { reader: ReaderState | null; ready: boolean; onPick: () => void; onSample: () => void; onNoModel: () => void }) {
+  const noModel = reader === 'unavailable';
   return (
     <section className="l-hero" aria-labelledby="l-h1">
       <ContourField />
       <div className="l-wrap l-hero-grid">
         <div className="l-hero-copy" data-ready={ready}>
-          {reader === 'unavailable' && (
-            <p className="nomodel-bar" role="note">
-              <I.Stop />
-              <span>
-                This browser has no built-in AI, so Tell can’t read photos here. It won’t upload them instead.{' '}
-                <button className="linklike" onClick={onNoModel}>See how to turn it on, and what a check looks like</button>
-              </span>
-            </p>
-          )}
           <h1 className="l-h1" id="l-h1">
             See how close a stranger could get <span className="l-nb">before you post.</span>
           </h1>
           <p className="l-lede">
             House numbers, street signs, a school name on a backpack. Tell finds them on your device, lets a stranger guess the place from those words alone, and shows you how close it got. Then it helps you hide them.
           </p>
-          <div className="l-cta">
-            <button className="btn primary l-btn" onClick={onPick}>
-              <I.PhotoIcon />
-              Check a photo
-            </button>
-            <button className="btn ghost l-btn" onClick={onSample}>
-              Try a sample photo
-            </button>
-          </div>
+          {noModel ? (
+            <div className="l-cta">
+              <button className="btn primary l-btn" onClick={onNoModel}>
+                <I.PhotoIcon />
+                See a real check
+              </button>
+              <button className="btn ghost l-btn" onClick={onSample}>
+                Try a sample photo
+              </button>
+              <button className="btn quiet l-quiet" onClick={onPick}>
+                Check a photo
+              </button>
+            </div>
+          ) : (
+            <div className="l-cta">
+              <button className="btn primary l-btn" onClick={onPick}>
+                <I.PhotoIcon />
+                Check a photo
+              </button>
+              <button className="btn ghost l-btn" onClick={onSample}>
+                Try a sample photo
+              </button>
+            </div>
+          )}
           <div className="l-trust">
-            <p className="l-assure">
-              <I.Device />
-              <span>Your photo never leaves this device.</span>
-            </p>
+            {noModel ? (
+              <p className="l-assure calm" role="note">
+                <I.Stop />
+                <span>This browser has no built-in AI, so Tell can’t read photos here. It won’t upload them instead.</span>
+              </p>
+            ) : (
+              <p className="l-assure">
+                <I.Device />
+                <span>Your photo never leaves this device.</span>
+              </p>
+            )}
             <p className="l-cta-note">The sample is a real public street photo from Zlín, Czechia, with a known camera location, so you see a real measured distance.</p>
             {(reader === 'downloadable' || reader === 'downloading') && (
               <p className="l-note" role="note">
@@ -112,6 +129,22 @@ function Hero({ reader, ready, onPick, onSample, onNoModel }: { reader: ReaderSt
           <RingMap reachM={7} fromM={2_000_000} label="A circle shrinking from country size down to a single front door" caption={null} durationMs={2600} />
           <p className="l-ring-cap">From a few words in a photo, a stranger can go from a whole country to one front door. Each ring is ten times closer.</p>
         </div>
+      </div>
+      <div className="l-wrap">
+        <figure className="l-shot">
+          <img
+            src="/landing/real-check-293m-1440.jpg"
+            srcSet="/landing/real-check-293m-800.jpg 800w, /landing/real-check-293m-1440.jpg 1440w"
+            sizes="(max-width: 980px) 100vw, 1200px"
+            width={1440}
+            height={720}
+            alt="Tell’s result screen: numbered clue boxes on the Zlín street sign and house number, and the stranger’s best guess landed 293 metres from where the photo was taken, measured on the device"
+            loading="lazy"
+          />
+          <figcaption>
+            <b>A real check, Nov 28, 2026.</b> The browser’s built-in AI read the Zlín sample on the device. The cloud stranger got only the words, and its guess landed 293 m away, measured on the device.
+          </figcaption>
+        </figure>
       </div>
     </section>
   );
@@ -184,19 +217,19 @@ const STEPS = [
     where: 'device' as const,
     label: 'On your device',
     title: 'Tell reads your photo',
-    body: 'Your browser’s built-in AI looks for anything a stranger could look up: house numbers, street and shop signs, school names, number plates, landmarks. It reads the whole photo, then takes a closer look at four parts. All of it happens on this device.',
+    body: 'Your browser’s built-in AI looks for anything a stranger could look up: house numbers, street and shop signs, school names, number plates, landmarks. All of it happens on this device.',
   },
   {
     where: 'cloud' as const,
     label: 'In the cloud, words only',
     title: 'A stranger tries to find the place',
-    body: 'Only the words go to a large model in the cloud, which plays a stranger and guesses where the photo was taken. It gets no photo, no location and no idea where in the picture each word was. You can read every line that was sent.',
+    body: 'Only the words go to a large model in the cloud, which plays a stranger and guesses where the photo was taken. It gets no photo, no location and no idea where in the picture each word was.',
   },
   {
     where: 'device' as const,
     label: 'Back on your device',
     title: 'Your device checks the answer',
-    body: 'Your device compares the stranger’s guess with the photo’s own location data and shows the real distance. The cloud never learns how close it got. Then hide what gives it away, and Tell runs the whole check again.',
+    body: 'Your device compares the stranger’s guess with the photo’s own location data and shows the real distance. Then hide what gives it away, and Tell runs the whole check again.',
   },
 ];
 
@@ -211,12 +244,7 @@ function HowItWorks() {
         <ol className="l-course">
           {STEPS.map((s, i) => (
             <li key={i} className={`l-control ${s.where}`}>
-              <span className="l-ctl" aria-hidden="true">
-                <svg viewBox="0 0 48 48">
-                  <circle cx="24" cy="24" r="19" />
-                </svg>
-                <b>{i + 1}</b>
-              </span>
+              <span className="l-ctl" aria-hidden="true">{i + 1}</span>
               <span className={`l-where ${s.where}`}>
                 {s.where === 'cloud' ? <I.Cloud /> : <I.Device />}
                 {s.label}
@@ -232,6 +260,19 @@ function HowItWorks() {
 }
 
 // ---------- the device checks the cloud ----------
+/** results/REPORT.md Finding 3, clues from the whole photo + close-ups (what Tell sends): every "street" or "door" claim. */
+const CLAIMS = [
+  { said: 'door', m: 154 },
+  { said: 'street', m: 313 },
+  { said: 'street', m: 786 },
+  { said: 'street', m: 830 },
+  { said: 'street', m: 1_193 },
+  { said: 'street', m: 2_132_000 },
+] as const;
+/** 1 m (0%) to 10,000 km (100%) */
+const vpos = (m: number) => `${(Math.log10(m) / 7) * 100}%`;
+const fmtM = (m: number) => (m >= 1000 ? `${(m / 1000).toLocaleString('en-US', { maximumFractionDigits: m >= 10_000 ? 0 : 1 })} km` : `${m} m`);
+
 function Verifies() {
   return (
     <section className="l-sec l-band l-ver" aria-labelledby="l-ver-h">
@@ -239,14 +280,42 @@ function Verifies() {
         <div className="l-ver-copy">
           <h2 className="l-h2" id="l-ver-h">We don’t take the cloud’s word for it.</h2>
           <p className="l-sub">
-            Ask a model how sure it is and it will often say “street level”. So Tell never shows what the stranger <em>claims</em>. Your device holds the truth (where the photo was really taken), so your device does the grading. Every distance you see was measured on your device.
+            Ask a model how sure it is and it will often say “street level”. So Tell never shows what the stranger <em>claims</em>. Your device knows where the photo was really taken, so your device does the grading.
           </p>
         </div>
-        <div className="l-ver-proof">
-          <p className="l-big">6 of 6</p>
-          <p className="l-ver-cap">times our stranger claimed “street” or “door” level in our evaluation, it was wrong. None landed within 100 m. One “street-level” guess was 2,132 km away.</p>
-          <p className="l-source">Evaluation, Nov 25, 2026: 12 public photos, no map search.</p>
-        </div>
+        <figure className="l-ver-proof">
+          <p className="l-ver-head">
+            <span className="l-big">6 of 6</span>
+            <span>times the stranger claimed “street” or “door” level, the device measured it wrong. None landed within 100 m.</span>
+          </p>
+          <table className="l-claims">
+            <caption className="sr-only">Each claim: the level the stranger said, and how far its guess really was, measured on the device</caption>
+            <thead>
+              <tr>
+                <th scope="col">It said</th>
+                <th scope="col">Measured on the device</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CLAIMS.map((c, i) => (
+                <tr key={i}>
+                  <th scope="row">{c.said === 'door' ? 'Door' : 'Street'}<span className="sr-only"> level</span></th>
+                  <td>
+                    <span className="l-claim-track" aria-hidden="true">
+                      <span className="l-claim-said" style={{ width: vpos(c.said === 'door' ? 10 : 100) }} />
+                      <span className="l-claim-dot" style={{ left: vpos(c.m) }} />
+                    </span>
+                    <span className="l-claim-m" style={{ left: vpos(c.m) }}>{fmtM(c.m)}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="l-claims-key" aria-hidden="true">
+            <span className="said" /> what it claimed <span className="dot" /> where its guess really was <span className="axis">1 m to 10,000 km</span>
+          </p>
+          <figcaption className="l-source">Evaluation, Nov 25, 2026: the cloud stranger without map search, on the 10 public photos where its guess could be measured.</figcaption>
+        </figure>
       </div>
     </section>
   );
@@ -259,16 +328,9 @@ const SENT = [
   { type: 'street sign', text: 'Třída Tomáše Bati' },
   { type: 'street sign', text: 'REVOLUČNÍ' },
 ];
-const GUARANTEES = [
-  { h: 'No model, no reading.', p: 'If your browser has no on-device model, Tell stops and tells you. It never quietly sends the photo to the cloud instead.' },
-  { h: 'Every answer is checked for where it came from.', p: 'A reading result that didn’t come from this device is thrown away.' },
-  { h: 'Count the requests yourself.', p: 'After every check, “See what was sent” shows how many network requests left the page while your photo was being read, the exact text sent to the stranger, and where each step ran.' },
-  { h: 'Built not to find other people.', p: 'Tell never shows where the stranger guessed. A photo without location data (probably not yours) gets the clue list and the hide tool, but no distance and no place.' },
-];
-
-function Privacy({ zlin }: { zlin: Sample }) {
+function Privacy() {
   const items: { icon: ReactNode; text: string }[] = [
-    { icon: <img src={zlin.src} alt="" width={64} height={48} />, text: 'Your photo' },
+    { icon: <img src="/landing/zlin-thumb.jpg" alt="" width={64} height={48} />, text: 'Your photo' },
     { icon: <I.Pin />, text: 'Its location data' },
     { icon: <I.Eye />, text: 'Reads the clues' },
     { icon: <I.Here />, text: 'Measures the distance' },
@@ -340,14 +402,6 @@ function Privacy({ zlin }: { zlin: Sample }) {
             <b>The cloud never learns how close it got.</b> The three lines on the arrow are real: they were sent in a check of the Zlín sample on Nov 28, 2026.
           </figcaption>
         </figure>
-        <ul className="l-guarantees">
-          {GUARANTEES.map((g) => (
-            <li key={g.h}>
-              <h3 className="l-h4">{g.h}</h3>
-              <p>{g.p}</p>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );
@@ -356,16 +410,7 @@ function Privacy({ zlin }: { zlin: Sample }) {
 const Arrow = ({ back }: { back?: boolean }) => <span className={`l-arrow${back ? ' back' : ''}`} aria-hidden="true" />;
 
 // ---------- real results ----------
-// Sources: README.md "Measured live on the Zlín sample" table, results/REPORT.md, public/run/nov28/.
-const CLOUD_RUNS_M = [157, 246, 293, 337, 352];
-const NANO_RUNS_M = [11_000, 69_000, 103_000, 132_000, 166_000];
-/** Position on the scale bar, 10 m (0%) to 1,000 km (100%), one decade per segment. */
-const pos = (m: number) => `${((Math.log10(m) - 1) / 5) * 100}%`;
-const TICKS = [
-  { m: 10, t: '10 m' }, { m: 100, t: '100 m' }, { m: 1_000, t: '1 km' }, { m: 10_000, t: '10 km' }, { m: 100_000, t: '100 km' }, { m: 1_000_000, t: '1,000 km' },
-];
-const SEGS = ['Street', 'District', 'City', 'Region', 'Country'];
-
+// Sources: README.md "Measured live on the Zlín sample" table and Evaluation section, results/REPORT.md, public/run/nov28/.
 function Results() {
   return (
     <section className="l-sec l-results" aria-labelledby="l-res-h">
@@ -374,43 +419,19 @@ function Results() {
           <h2 className="l-h2" id="l-res-h">Real runs, real numbers</h2>
           <p className="l-sub">Measured on the device, on a public street photo from Zlín, Czechia, and on 22 public photos from 20 countries.</p>
         </div>
-
-        <div className="l-headline-nums">
-          <div className="risk">
-            <p className="l-big">293<small>m</small></p>
-            <p>How close the cloud stranger got to where the Zlín photo was taken, from the words alone. Measured on the device, Nov 28.</p>
-            <p className="l-range"><b>157–352 m</b> across five online runs on the same photo, Nov 26–28 (246, 157, 352, 337 and 293 m).</p>
-          </div>
-          <div className="safe">
-            <p className="l-big">No guess</p>
-            <p>After hiding four clues with grey, the stranger couldn’t place the same photo at all. Result: Safe to post.</p>
-            <p className="l-range">Nov 28, the same run.</p>
-          </div>
-        </div>
-
-        <figure className="l-scale">
-          <div className="l-scale-track" aria-hidden="true">
-            <div className="l-marks risk" style={{ left: pos(CLOUD_RUNS_M[0]), width: `calc(${pos(CLOUD_RUNS_M.at(-1)!)} - ${pos(CLOUD_RUNS_M[0])})` }}>
-              <span className="l-marks-lab">Online</span>
-            </div>
-            {CLOUD_RUNS_M.map((m) => <span key={m} className={`l-tick risk${m === 293 ? ' key' : ''}`} style={{ left: pos(m) }} />)}
-            <div className="l-marks weak" style={{ left: pos(NANO_RUNS_M[0]), width: `calc(${pos(NANO_RUNS_M.at(-1)!)} - ${pos(NANO_RUNS_M[0])})` }}>
-              <span className="l-marks-lab">Offline</span>
-            </div>
-            {NANO_RUNS_M.map((m) => <span key={m} className="l-tick weak" style={{ left: pos(m) }} />)}
-            <div className="l-bar">
-              {SEGS.map((s) => <span key={s}>{s}</span>)}
-            </div>
-            {TICKS.map((t, i) => (
-              <span key={t.m} className={`l-tlab${i === 0 ? ' first' : i === TICKS.length - 1 ? ' last' : ''}`} style={{ left: pos(t.m) }}>{t.t}</span>
-            ))}
-          </div>
-          <figcaption className="l-figcap">
-            Where each guess landed on the Zlín photo, measured on the device. Online, the cloud stranger: 157–352 m in five runs. Offline, a weaker stranger ran on the device instead: 11–166 km in five runs.
-          </figcaption>
-        </figure>
-
         <dl className="l-ledger">
+          <div>
+            <dt className="l-num risk">293<small> m</small></dt>
+            <dd>How close the cloud stranger got to where the Zlín photo was taken, from the words alone. Measured on the device, Nov 28. <b>157–352 m</b> across five online runs, Nov 26–28.</dd>
+          </div>
+          <div>
+            <dt className="l-num safe">No guess</dt>
+            <dd>After hiding four clues with grey, the stranger couldn’t place the same photo at all. Result: Safe to post. Nov 28, 1 run.</dd>
+          </div>
+          <div>
+            <dt className="l-num">4<small> of 12</small></dt>
+            <dd>Of the cloud stranger’s guesses on public photos in our evaluation landed within 1 km of the camera. It has no map search, so a determined person could do better.</dd>
+          </div>
           <div>
             <dt className="l-num safe">0</dt>
             <dd>Network requests while the photo was being read, in all 44 reading runs of our evaluation (22 photos, whole photo and close-ups).</dd>
@@ -423,13 +444,9 @@ function Results() {
             <dt className="l-num">77<small>%</small></dt>
             <dd>Of the street names and house numbers in our door and street photos, read correctly on the device (20 of 26).</dd>
           </div>
-          <div>
-            <dt className="l-num">166<small> km</small></dt>
-            <dd>Offline, a weaker stranger ran on the device instead (text only). It was clearly labelled, and Tell didn’t call the photo safe. Nov 28.</dd>
-          </div>
         </dl>
         <p className="l-note-line">
-          Our stranger has no map search, so a real one could do better. Treat a far guess as a good sign, not a guarantee.{' '}
+          Treat a far guess as a good sign, not a guarantee.{' '}
           <a href={`${REPO_URL}#evaluation-phase-0-nov-25`} target="_blank" rel="noopener noreferrer">The full evaluation, failures included, is on GitHub.</a>
         </p>
       </div>
@@ -439,37 +456,36 @@ function Results() {
 
 // ---------- who it's for ----------
 const WHO = [
-  { title: 'Parents', body: 'The first-day-of-school photo by the front door has a house number, a street sign and a school name in it. Check it before the whole class sees it.', clues: ['house number', 'street sign', 'school name'] },
-  { title: 'Sellers and renters', body: 'A listing photo can show the house number, the view from the window or the shop across the street. Show the room, not the address.', clues: ['house number', 'window view', 'shop sign'] },
-  { title: 'Anyone posting from home', body: 'A balcony, a parcel label, the sign at the corner. If a stranger could find your door from it, Tell will tell you, and help you hide it.', clues: ['balcony', 'parcel label', 'corner sign'] },
+  { title: 'Parents', clues: ['house number', 'street sign', 'school crest'] },
+  { title: 'Sellers and renters', clues: ['house number', 'window view', 'shop sign'] },
+  { title: 'Anyone posting from home', clues: ['street sign', 'landmark', 'plate'] },
 ];
 
 function WhoFor({ door, onSample }: { door: Sample; onSample: (s: Sample) => void }) {
   return (
     <section className="l-sec l-who" aria-labelledby="l-who-h">
-      <div className="l-wrap">
-        <h2 className="l-h2" id="l-who-h">For anyone who posts from home</h2>
-        <ul className="l-who-list">
-          {WHO.map((w) => (
-            <li key={w.title}>
-              <h3 className="l-h3">{w.title}</h3>
-              <p>{w.body}</p>
-              <p className="l-clues">
-                <span className="sr-only">What can give it away: </span>
-                {w.clues.map((c) => <span key={c} className="l-clue">{c}</span>)}
-              </p>
-              {w.title === 'Parents' && (
-                <button className="sample-card l-sample" onClick={() => onSample(door)}>
-                  <img src={door.src} alt="" width={150} height={112} />
-                  <span>
-                    <b>{door.title}</b>
-                    <span>A front door, a house number, a school bag. No location data, so you’ll see the clues but no distance.</span>
-                  </span>
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+      <div className="l-wrap l-who-grid">
+        <div>
+          <h2 className="l-h2" id="l-who-h">For anyone who posts from home</h2>
+          <ul className="l-who-list">
+            {WHO.map((w) => (
+              <li key={w.title}>
+                <h3 className="l-h4">{w.title}</h3>
+                <p className="l-clues">
+                  <span className="sr-only">What can give it away: </span>
+                  {w.clues.map((c) => <span key={c} className="l-clue">{c}</span>)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <button className="sample-card l-sample" onClick={() => onSample(door)}>
+          <img src={door.src} alt="" width={150} height={112} loading="lazy" />
+          <span>
+            <b>{door.title}</b>
+            <span>A front door, a house number, a school bag. No location data, so you’ll see the clues but no distance.</span>
+          </span>
+        </button>
       </div>
     </section>
   );
@@ -479,7 +495,7 @@ function WhoFor({ door, onSample }: { door: Sample; onSample: (s: Sample) => voi
 const FAQ: { q: string; a: ReactNode }[] = [
   {
     q: 'Is my photo uploaded?',
-    a: 'No. Your photo is read by the AI built into your browser, on your device. The only thing that goes online is the short list of words Tell found, like “house number: 32”, and you can read every line after the check (“See what was sent”). The photo, its location data and where each word sits in the picture stay on your device.',
+    a: 'No. Your photo is read by the AI built into your browser, on your device, and a reading result that didn’t come from this device is thrown away. The only thing that goes online is the short list of words Tell found, like “house number: 32”, and you can read every line after the check (“See what was sent”). The photo, its location data and where each word sits in the picture stay on your device. When the page opens it loads a bot check (so the free cloud stranger isn’t abused). Settings load on your first click. While your photo is being read, Tell makes no requests at all.',
   },
   {
     q: 'Why not just remove the location data?',
@@ -489,7 +505,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
     q: 'What if my browser has no on-device AI?',
     a: (
       <>
-        Then Tell stops and tells you, and your photo stays where it is. It never falls back to uploading. Today Tell needs Chrome 139 or newer on a Mac, Windows or Linux computer, with two settings turned on: “Prompt API for Gemini Nano with Multimodal Input” in <code>chrome://flags</code>, and “On-device AI” in <code>chrome://settings/system</code>. The first time, Tell asks you to download the model.
+        Then Tell stops and tells you, and your photo stays where it is. It never falls back to uploading. Today Tell needs Chrome 139 or newer on a desktop or laptop computer, with two settings turned on: “Prompt API for Gemini Nano with Multimodal Input” in <code>chrome://flags</code>, and “On-device AI” in <code>chrome://settings/system</code>. The first time, Tell asks you to download the model.
       </>
     ),
   },
@@ -518,10 +534,13 @@ function Faq() {
         <h2 className="l-h2" id="l-faq-h">Questions</h2>
         <div className="l-faq-list">
           {FAQ.map((f) => (
-            <div key={f.q} className="l-qa">
-              <h3 className="l-h4">{f.q}</h3>
+            <details key={f.q} className="l-qa">
+              <summary>
+                <h3 className="l-h4">{f.q}</h3>
+                <span className="l-qa-mark" aria-hidden="true" />
+              </summary>
               <p>{f.a}</p>
-            </div>
+            </details>
           ))}
         </div>
       </div>

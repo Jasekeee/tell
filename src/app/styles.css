@@ -95,6 +95,11 @@
   :root { --d-ring: 0ms; --d-ui: 0ms; --d-fast: 0ms; }
 }
 
+/* Atkinson Hyperlegible's zero is slashed (a legibility feature for letters, but "1Ø0 m" reads oddly in numbers).
+   These faces replace only U+0030 with a plain system zero; they're declared after the bundled faces, so they win. */
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; unicode-range: U+0030; src: local('Helvetica Neue'), local('HelveticaNeue'), local('Segoe UI'), local('Arial'), local('Roboto'); }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 700; unicode-range: U+0030; src: local('Helvetica Neue Bold'), local('HelveticaNeue-Bold'), local('Segoe UI Bold'), local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'); }
+
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -128,7 +133,17 @@ a { color: var(--water); }
 .pill.device svg { color: var(--safe); }
 .pill.cloud svg { color: var(--water); }
 .pill.dev { border-color: var(--caution); color: var(--caution); background: var(--caution-wash); }
-@media (max-width: 720px) { .pill { height: 34px; font-size: var(--t-xs); } }
+.pill-short { display: none; }
+@media (max-width: 720px) {
+  .bar { flex-wrap: nowrap; gap: 6px; padding-block: 10px; }
+  .brand { font-size: 26px; padding-right: 6px; }
+  .brand svg { width: 26px; height: 26px; }
+  .pill { height: 32px; padding: 0 10px 0 8px; gap: 5px; font-size: var(--t-xs); }
+  .pill svg { width: 17px; height: 17px; }
+  .pill-long { display: none; }
+  .pill-short { display: inline; }
+  .pill.dev { max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 29px; }
+}
 
 /* ---------- buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 24px; border-radius: var(--r-control); border: 1.5px solid transparent; font: 700 var(--t-m)/1.1 var(--font-text); cursor: pointer; text-decoration: none; transition: transform var(--d-fast) var(--ease-out), background var(--d-fast); }

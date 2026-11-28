@@ -258,7 +258,7 @@ export default function TellApp() {
 
   return (
     <div className={`app${drag ? ' drop-active' : ''}`}>
-      <Bar onHome={home} />
+      <Bar onHome={home} pills={screen.k !== 'welcome'} />
       {body}
     </div>
   );
@@ -280,7 +280,10 @@ function imageSize(url: string): Promise<{ w: number; h: number }> {
 }
 
 // ---------- shared ----------
-function Bar({ onHome }: { onHome: () => void }) {
+/** The top bar. The trust pills appear on the tool screens only: the landing says the same thing in its own words,
+ * and in a browser without on-device AI "Photo read on this device" would contradict "can't read photos here". */
+function Bar({ onHome, pills }: { onHome: () => void; pills: boolean }) {
+  const dev = [FIXTURE_ATTACKER && 'recorded results', MOCK_DEVICE && 'stand-in reader'].filter(Boolean).join(', ');
   return (
     <header className="bar">
       <button className="brand" onClick={onHome} aria-label="Tell, start again">
@@ -288,16 +291,21 @@ function Bar({ onHome }: { onHome: () => void }) {
         Tell
       </button>
       <span className="spacer" />
-      {FIXTURE_ATTACKER && <span className="pill dev" title="Dev mode: no cloud calls. Add ?live=1 for real ones.">Dev: recorded results</span>}
-      {MOCK_DEVICE && <span className="pill dev">Dev: stand-in reader</span>}
-      <span className="pill device">
-        <I.Device />
-        Photo read on this device
-      </span>
-      <span className="pill cloud">
-        <I.Cloud />
-        Stranger test: text only
-      </span>
+      {dev && <span className="pill dev" title="Dev mode only. Add ?live=1 for real cloud calls.">Dev: {dev}</span>}
+      {pills && (
+        <>
+          <span className="pill device">
+            <I.Device />
+            <span className="pill-long">Photo read on this device</span>
+            <span className="pill-short">On device</span>
+          </span>
+          <span className="pill cloud">
+            <I.Cloud />
+            <span className="pill-long">Stranger test: text only</span>
+            <span className="pill-short">Text only</span>
+          </span>
+        </>
+      )}
     </header>
   );
 }
@@ -930,7 +938,7 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
         <h1 className="h2" id="st-h">This browser can’t read photos on the device</h1>
         <p className="lede">Tell only reads photos on your device, so we stopped. We won’t upload your photo.</p>
         <ol>
-          <li>Use Chrome 139 or newer on a Mac, Windows or Linux computer.</li>
+          <li>Use Chrome 139 or newer on a desktop or laptop computer.</li>
           <li>Open chrome://flags, turn on “Prompt API for Gemini Nano with Multimodal Input”, and restart Chrome.</li>
           <li>In chrome://settings/system, turn on “On-device AI”.</li>
         </ol>
