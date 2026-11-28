@@ -53,8 +53,9 @@ func isNewClue(_ c: Clue, _ seen: [Clue]) -> Bool {
     let joined = t.joined()
     return !seen.contains { s in
         let st = tokens(s.text)
-        if jsLength(joined) < 4 { return t.allSatisfy { st.contains($0) } }
         let sj = st.joined()
+        // short: every word already said, or the same characters split differently ("92 a" and "92a")
+        if jsLength(joined) < 4 { return t.allSatisfy { st.contains($0) } || joined == sj }
         return sj.contains(joined) || (joined.contains(sj) && jsLength(sj) >= 4)
     }
 }
@@ -218,17 +219,26 @@ struct TagGroup: Hashable {
 
 /// Outlines this alike are drawn as one.
 let sameIoU = 0.6
-private func iou(_ a: CGRect, _ b: CGRect) -> Double {
+/// An outline at least this much inside another (share of the smaller one's area) is drawn as part of it.
+let insideShare = 0.5
+private func inter(_ a: CGRect, _ b: CGRect) -> Double {
     let i = a.intersection(b)
-    guard !i.isNull, i.width > 0, i.height > 0 else { return 0 }
-    let x = Double(i.width * i.height)
-    return x / (Double(a.width * a.height + b.width * b.height) - x)
+    return i.isNull || i.width <= 0 || i.height <= 0 ? 0 : Double(i.width * i.height)
+}
+private func iou(_ a: CGRect, _ b: CGRect) -> Double {
+    let i = inter(a, b)
+    return i > 0 ? i / (Double(a.width * a.height + b.width * b.height) - i) : 0
+}
+/// Two outlines are drawn as one when nearly the same (IoU) or when the smaller is mostly inside the larger.
+/// Display only: what is hidden doesn't change.
+private func alike(_ a: CGRect, _ b: CGRect) -> Bool {
+    iou(a, b) >= sameIoU || inter(a, b) >= insideShare * Double(min(a.width * a.height, b.width * b.height)) - 1e-12
 }
 
 /// The outlines on the photo: exactly what "Hide" pre-fills, one outline per connected area of a clue (a clue read in two
 /// far-apart places gets two outlines), its number on the first (Vision's box first, then top-most). A rough-only clue
-/// gets its dashed whole-photo cell. Two outlines with IoU >= 0.6 (two clues on one sign) share one outline and one row
-/// of tags (hide-spec section 7).
+/// gets its dashed whole-photo cell. Two outlines with IoU >= 0.6, or the smaller at least half inside the larger (two clues
+/// on one sign), share one outline and one row of tags (hide-spec section 7).
 func tagGroups(_ shown: [ShownClue]) -> [TagGroup] {
     var groups: [TagGroup] = []
     for c in shown {
@@ -241,7 +251,7 @@ func tagGroups(_ shown: [ShownClue]) -> [TagGroup] {
             }
         // two clues on the same sign (IoU >= 0.6): one outline around both, their tags side by side
         func add(_ box: CGRect, _ num: Int?, rough: Bool) {
-            if let k = groups.firstIndex(where: { $0.rough == rough && iou($0.box, box) >= sameIoU }) {
+            if let k = groups.firstIndex(where: { $0.rough == rough && alike($0.box, box) }) {
                 if let num, !groups[k].nums.contains(num) { groups[k].nums.append(num) }
                 groups[k].box = groups[k].box.union(box)
             } else {

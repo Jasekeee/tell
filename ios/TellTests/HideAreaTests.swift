@@ -16,7 +16,8 @@ struct HideSpecTests {
         struct Expect: Decodable, Equatable { var shown: [Shown]; var outlines: [Outline]; var lowRisk: [String]; var defaultHidden: Int; var hideMore: [Int] }
         struct PhotoCase: Decodable { var id: String; var clues: [Clue]; var expect: Expect }
         var grid: Int; var pad: Double; var step: Int; var maxSide: Int
-        var readBox: [ReadBoxCase]; var hideRect: [HideRectCase]; var brushRect: [BrushCase]; var photos: [PhotoCase]
+        struct OutlineCase: Decodable { struct Out: Decodable, Equatable { var rect: [Int]; var nums: [Int] }; var name: String; var areas: [[Int]]; var outlines: [Out] }
+        var readBox: [ReadBoxCase]; var hideRect: [HideRectCase]; var brushRect: [BrushCase]; var outlineCases: [OutlineCase]; var photos: [PhotoCase]
     }
 
     static let cases: Cases = {
@@ -63,6 +64,20 @@ struct HideSpecTests {
 
     @Test("brush rects") func brushRects() {
         for c in Self.cases.brushRect { #expect(Grid.brushRect(c.row, c.col, c.size).array == c.rect) }
+    }
+
+    @Test("outline merging (display only): alike or mostly inside another")
+    func outlineCases() {
+        #expect(!Self.cases.outlineCases.isEmpty)
+        for c in Self.cases.outlineCases {
+            let shown = c.areas.enumerated().map { i, a in
+                ShownClue(id: "s\(i)", n: i + 1, text: "clue \(i)", type: .shop_sign, members: [], reads: [Self.rect(a)], rough: nil,
+                          hideCells: Grid.rectCells(Self.rect(a)), why: "")
+            }
+            let g = CGFloat(Grid.size)
+            let got = tagGroups(shown).map { Cases.OutlineCase.Out(rect: [$0.box.minY, $0.box.minX, $0.box.maxY, $0.box.maxX].map { Int(($0 * g).rounded()) }, nums: $0.nums) }
+            #expect(got == c.outlines, "\(c.name)")
+        }
     }
 
     @Test("every photo: numbered clues, reads, areas, default hidden, three Hide-more presses")
