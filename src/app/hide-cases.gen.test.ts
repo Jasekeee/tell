@@ -47,12 +47,12 @@ it.skipIf(!process.env.GEN_HIDE_CASES)('writes hide-cases.json', () => {
   const photos: { id: string; source: string; clues: Clue[] }[] = [];
   const fx = JSON.parse(readFileSync(join(__dirname, 'dev', 'fixtures.json'), 'utf8')).items;
   const door = JSON.parse(readFileSync(join(__dirname, 'dev', 'sample-door.json'), 'utf8')).items.door;
-  photos.push({ id: 'zlin-sample', source: 'The built-in Zlín sample (dev fixture e02): real Gemini Nano output, Nov 25', clues: mergeClues([fx.e02.clues.full, fx.e02.clues.tiles]).map(strip) });
+  photos.push({ id: 'zlin-sample', source: 'The built-in Zlín sample (dev fixture e02): a real Gemini Nano read, Nov 28 (what ?device=mock replays)', clues: mergeClues([fx.e02.clues.full, fx.e02.clues.tiles]).map(strip) });
   photos.push({ id: 'door-sample', source: 'The illustrated door sample: hand-written stand-in clues (not Nano output)', clues: mergeClues([door.clues.full, door.clues.tiles]).map(strip) });
   const evalPath = join(root, 'results', 'eval-raw.json');
   if (existsSync(evalPath)) {
     for (const [id, v] of Object.entries<{ full?: { clues: Clue[] }; tiles?: { clues: Clue[] } }>(JSON.parse(readFileSync(evalPath, 'utf8')))) {
-      if (!v.full || id === 'e02') continue;
+      if (!v.full) continue; // e02 here is the same Zlín photo, read by Nano on Nov 25: a second real read of it
       photos.push({ id, source: 'Nov 25 eval, public Wikimedia Commons photo: real Gemini Nano output', clues: mergeClues([v.full.clues, v.tiles?.clues ?? []]).map(strip) });
     }
   }

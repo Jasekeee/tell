@@ -1018,61 +1018,49 @@
  "photos": [
   {
    "id": "zlin-sample",
-   "source": "The built-in Zlín sample (dev fixture e02): real Gemini Nano output, Nov 25",
+   "source": "The built-in Zlín sample (dev fixture e02): a real Gemini Nano read, Nov 28 (what ?device=mock replays)",
    "clues": [
     {
-     "type": "shop_sign",
-     "text": "Třída Tomáše Bati Zlín-město",
-     "region": "center",
-     "confidence": 1
-    },
-    {
      "type": "street_sign",
-     "text": "Trída Tomáše Bati",
-     "region": "r0c0/bottom-left",
-     "confidence": 1
-    },
-    {
-     "type": "house_number",
-     "text": "32",
-     "region": "r0c1/bottom-left",
-     "confidence": 1
+     "text": "Třída Tomáše Bati",
+     "region": "center",
+     "confidence": 0.9
     },
     {
      "type": "other",
-     "text": "Small yellow sign above the blue sign with text '32' and 'ŘEVOĽUŠEN'",
+     "text": "32 REVOLUCI",
      "region": "top-right",
      "confidence": 0.9
     },
     {
-     "type": "architecture",
-     "text": "light-colored facade with a darker grey/brown horizontal band below it",
-     "region": "r0c0/top",
+     "type": "street_sign",
+     "text": "Trída Tomáše Bati",
+     "region": "r0c0/bottom",
+     "confidence": 0.9
+    },
+    {
+     "type": "house_number",
+     "text": "32",
+     "region": "r0c1/center",
+     "confidence": 0.9
+    },
+    {
+     "type": "other",
+     "text": "REVOLUȚIEI",
+     "region": "r0c1/center",
      "confidence": 0.9
     },
     {
      "type": "street_sign",
      "text": "Zlín-město",
-     "region": "r1c0/top",
+     "region": "r1c0/top-right",
      "confidence": 0.9
     },
     {
-     "type": "architecture",
-     "text": "Gray, textured, stone or concrete wall surface",
-     "region": "r1c0/center",
-     "confidence": 0.9
-    },
-    {
-     "type": "architecture",
-     "text": "Grey textured stone facade, stacked rectangular blocks",
-     "region": "r1c1/center",
-     "confidence": 0.9
-    },
-    {
-     "type": "architecture",
-     "text": "Rectangular joints between stone blocks",
-     "region": "r1c1/bottom",
-     "confidence": 0.9
+     "type": "other",
+     "text": "Zlín-město",
+     "region": "center",
+     "confidence": 0.8
     }
    ],
    "expect": {
@@ -1083,10 +1071,33 @@
       "type": "house_number",
       "reads": [
        [
+        16,
+        64,
         32,
+        80
+       ]
+      ],
+      "rough": null,
+      "hideCells": 484,
+      "areas": [
+       [
+        13,
+        61,
+        35,
+        83
+       ]
+      ]
+     },
+     {
+      "n": 2,
+      "text": "Třída Tomáše Bati",
+      "type": "street_sign",
+      "reads": [
+       [
+        32,
+        16,
         48,
-        48,
-        64
+        32
        ]
       ],
       "rough": null,
@@ -1094,47 +1105,41 @@
       "areas": [
        [
         29,
-        45,
+        13,
         51,
-        67
+        35
        ]
       ]
      },
      {
-      "n": 2,
-      "text": "Třída Tomáše Bati Zlín-město",
-      "type": "shop_sign",
+      "n": 3,
+      "text": "Zlín-město",
+      "type": "street_sign",
       "reads": [
        [
+        48,
         32,
-        0,
-        48,
-        16
-       ],
-       [
-        48,
-        16,
         64,
-        32
+        48
        ]
       ],
       "rough": null,
-      "hideCells": 866,
+      "hideCells": 484,
       "areas": [
        [
+        45,
         29,
-        0,
         67,
-        35
+        51
        ]
       ]
      }
     ],
-    "defaultHidden": 1350,
+    "defaultHidden": 1416,
     "hideMore": [
-     2294,
-     2560,
-     2560
+     2504,
+     2816,
+     2816
     ]
    }
   },
@@ -1506,6 +1511,128 @@
      3016,
      3328,
      3328
+    ]
+   }
+  },
+  {
+   "id": "e02",
+   "source": "Nov 25 eval, public Wikimedia Commons photo: real Gemini Nano output",
+   "clues": [
+    {
+     "type": "shop_sign",
+     "text": "Třída Tomáše Bati Zlín-město",
+     "region": "center",
+     "confidence": 1
+    },
+    {
+     "type": "street_sign",
+     "text": "Trída Tomáše Bati",
+     "region": "r0c0/bottom-left",
+     "confidence": 1
+    },
+    {
+     "type": "house_number",
+     "text": "32",
+     "region": "r0c1/bottom-left",
+     "confidence": 1
+    },
+    {
+     "type": "other",
+     "text": "Small yellow sign above the blue sign with text '32' and 'ŘEVOĽUŠEN'",
+     "region": "top-right",
+     "confidence": 0.9
+    },
+    {
+     "type": "architecture",
+     "text": "light-colored facade with a darker grey/brown horizontal band below it",
+     "region": "r0c0/top",
+     "confidence": 0.9
+    },
+    {
+     "type": "street_sign",
+     "text": "Zlín-město",
+     "region": "r1c0/top",
+     "confidence": 0.9
+    },
+    {
+     "type": "architecture",
+     "text": "Gray, textured, stone or concrete wall surface",
+     "region": "r1c0/center",
+     "confidence": 0.9
+    },
+    {
+     "type": "architecture",
+     "text": "Grey textured stone facade, stacked rectangular blocks",
+     "region": "r1c1/center",
+     "confidence": 0.9
+    },
+    {
+     "type": "architecture",
+     "text": "Rectangular joints between stone blocks",
+     "region": "r1c1/bottom",
+     "confidence": 0.9
+    }
+   ],
+   "expect": {
+    "shown": [
+     {
+      "n": 1,
+      "text": "32",
+      "type": "house_number",
+      "reads": [
+       [
+        32,
+        48,
+        48,
+        64
+       ]
+      ],
+      "rough": null,
+      "hideCells": 484,
+      "areas": [
+       [
+        29,
+        45,
+        51,
+        67
+       ]
+      ]
+     },
+     {
+      "n": 2,
+      "text": "Třída Tomáše Bati Zlín-město",
+      "type": "shop_sign",
+      "reads": [
+       [
+        32,
+        0,
+        48,
+        16
+       ],
+       [
+        48,
+        16,
+        64,
+        32
+       ]
+      ],
+      "rough": null,
+      "hideCells": 866,
+      "areas": [
+       [
+        29,
+        0,
+        67,
+        35
+       ]
+      ]
+     }
+    ],
+    "defaultHidden": 1350,
+    "hideMore": [
+     2294,
+     2560,
+     2560
     ]
    }
   },

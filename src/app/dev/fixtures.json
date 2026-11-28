@@ -1,5 +1,5 @@
 {
- "_note": "DEV ONLY. Real saved results: Nov 25 eval (results/eval-raw.json) plus one owner-approved live check of hide-then-check-again on e02. Guessed coordinates were never stored.",
+ "_note": "DEV ONLY. Real saved results: Nov 25 eval (results/eval-raw.json) plus one owner-approved live check of hide-then-check-again on e02. Guessed coordinates were never stored. e02 clues: a real Nov 28 Nano read (see cluesNote).",
  "items": {
   "e02": {
    "id": "e02",
@@ -11,59 +11,47 @@
    "clues": {
     "full": [
      {
-      "type": "shop_sign",
-      "text": "T\u0159\u00edda Tom\u00e1\u0161e Bati Zl\u00edn-m\u011bsto",
+      "type": "street_sign",
+      "text": "T\u0159\u00edda Tom\u00e1\u0161e Bati",
       "region": "center",
-      "confidence": 1
+      "confidence": 0.9
      },
      {
       "type": "other",
-      "text": "Small yellow sign above the blue sign with text '32' and '\u0158EVO\u013dU\u0160EN'",
+      "text": "32 REVOLUCI",
       "region": "top-right",
       "confidence": 0.9
+     },
+     {
+      "type": "other",
+      "text": "Zl\u00edn-m\u011bsto",
+      "region": "center",
+      "confidence": 0.8
      }
     ],
     "tiles": [
      {
       "type": "street_sign",
       "text": "Tr\u00edda Tom\u00e1\u0161e Bati",
-      "region": "r0c0/bottom-left",
-      "confidence": 1
+      "region": "r0c0/bottom",
+      "confidence": 0.9
      },
      {
       "type": "house_number",
       "text": "32",
-      "region": "r0c1/bottom-left",
-      "confidence": 1
+      "region": "r0c1/center",
+      "confidence": 0.9
      },
      {
-      "type": "architecture",
-      "text": "light-colored facade with a darker grey/brown horizontal band below it",
-      "region": "r0c0/top",
+      "type": "other",
+      "text": "REVOLU\u021aIEI",
+      "region": "r0c1/center",
       "confidence": 0.9
      },
      {
       "type": "street_sign",
       "text": "Zl\u00edn-m\u011bsto",
-      "region": "r1c0/top",
-      "confidence": 0.9
-     },
-     {
-      "type": "architecture",
-      "text": "Gray, textured, stone or concrete wall surface",
-      "region": "r1c0/center",
-      "confidence": 0.9
-     },
-     {
-      "type": "architecture",
-      "text": "Grey textured stone facade, stacked rectangular blocks",
-      "region": "r1c1/center",
-      "confidence": 0.9
-     },
-     {
-      "type": "architecture",
-      "text": "Rectangular joints between stone blocks",
-      "region": "r1c1/bottom",
+      "region": "r1c0/top-right",
       "confidence": 0.9
      }
     ]
@@ -173,7 +161,8 @@
     "latencyMs": 5636,
     "cluesSent": 1,
     "model": "gemini-3.5-flash-lite"
-   }
+   },
+   "cluesNote": "Clues: a real Gemini Nano read of the Zl\u00edn sample on Nov 28 2026 (eval Chrome, on device), so ?device=mock places the hide areas where the real reader does. Merged list as the app keeps it (duplicates folded). The attacker results below are from the Nov 25 run."
   },
   "e03": {
    "id": "e03",
