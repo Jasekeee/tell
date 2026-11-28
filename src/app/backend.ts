@@ -57,21 +57,28 @@ async function signIn(): Promise<string | null> {
 }
 
 /**
- * Started when the app opens. Reading a photo waits for it (max 4 s), so these requests never
- * happen during on-device reading and never show up in the proof count as "reading" requests.
+ * Started on the visitor's first click, tap or key press (not when the page opens, so a visitor who only
+ * reads the landing page sends no settings or sign-in requests). Reading a photo waits for it (max 4 s),
+ * so these requests never happen during on-device reading and never show up as "reading" requests.
  */
-export const backendReady: Promise<void> = (async () => {
-  const jobs: Promise<unknown>[] = [];
-  if (REMOTE_CONFIG) jobs.push(loadRemoteConfig().catch((e) => console.warn('[Tell] Remote Config skipped:', e)));
-  if (TELEMETRY) {
-    uid = signIn().catch((e) => {
-      console.warn('[Tell] anonymous sign-in skipped:', e);
-      return null;
-    });
-    jobs.push(uid);
-  }
-  await withTimeout(Promise.all(jobs), 4000);
-})();
+let started: Promise<void> | null = null;
+export function startBackend(): Promise<void> {
+  return (started ??= (async () => {
+    const jobs: Promise<unknown>[] = [];
+    if (REMOTE_CONFIG) jobs.push(loadRemoteConfig().catch((e) => console.warn('[Tell] Remote Config skipped:', e)));
+    if (TELEMETRY) {
+      uid = signIn().catch((e) => {
+        console.warn('[Tell] anonymous sign-in skipped:', e);
+        return null;
+      });
+      jobs.push(uid);
+    }
+    await withTimeout(Promise.all(jobs), 4000);
+  })());
+}
+if (typeof window !== 'undefined') {
+  for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => void startBackend(), { once: true, capture: true, passive: true });
+}
 
 /** One anonymous count per finished check. Fire-and-forget; failures are ignored. */
 export async function recordRun(a: Analysis, retested: boolean) {

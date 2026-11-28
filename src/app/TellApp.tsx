@@ -18,7 +18,7 @@ import { download, hiddenFile, renderHidden } from './redact';
 import { type Sample } from './samples';
 import { Landing } from './Landing';
 import * as I from './icons';
-import { backendReady, recordRun, telemetryOn } from './backend';
+import { recordRun, startBackend, telemetryOn } from './backend';
 
 // ---------- state ----------
 interface Photo {
@@ -84,7 +84,7 @@ export default function TellApp() {
       setLive({ steps: [], clues: [] });
       const input: PhotoInput = { file, gps: p.gps, sampleId: p.sample?.id };
       try {
-        await backendReady; // Remote Config / sign-in finish BEFORE reading starts, never during it
+        await startBackend(); // Remote Config / sign-in finish BEFORE reading starts, never during it
         const a = await analyze(input, phase, (steps, clues) => setLive({ steps, clues }));
         void recordRun(a, a.steps.some((s) => s.id === 'attack2' && s.status === 'done'));
         if (phase === 'before') {
