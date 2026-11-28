@@ -33,7 +33,8 @@ struct ProofScreen: View {
             Button(action: onBack) { Label("Back", systemImage: Sym.back) }.tellButton(.quiet)
             // The monitor proves itself: it must have seen the stranger test's own request. If it saw none
             // although a real call happened (e.g. the Simulator's private connection), Tell shows no count.
-            let liveCalls = runs.filter { $0.attack.origin == .live }.count
+            // a skipped stranger (no location data, nothing left) made no call at all
+            let liveCalls = runs.filter { $0.attack.origin == .live && $0.attack.skipped == nil }.count
             let monitorSees = !cloudReqs.isEmpty
             if monitorSees || liveCalls == 0 {
                 HStack(alignment: .center, spacing: 18) {
