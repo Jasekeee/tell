@@ -302,6 +302,12 @@ function Bar({ onHome, pills }: { onHome: () => void; pills: boolean }) {
       </button>
       <span className="spacer" />
       {dev && <span className="pill dev" title={`Dev mode only (${dev}). Add ?live=1 for real cloud calls.`}><span className="pill-long">Dev: {dev}</span><span className="pill-short">Dev</span></span>}
+      {!pills && (
+        <a className="bar-link" href={REPO_URL} target="_blank" rel="noopener noreferrer">
+          <I.Code />
+          Source on GitHub
+        </a>
+      )}
       {pills && (
         <>
           <span className="pill device">
@@ -771,15 +777,12 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onReche
         <LocalStrangerNotice a={after.attack} />
         <section className="sheet" style={{ display: 'grid', gap: 20 }}>
           <Verdict a={after.attack} strong={remaining} prevM={before.attack.distanceM} after safe={safe} />
-          {m1 != null && m0 != null && (
-            <RingMap reachM={m1} fromM={m0} ghostM={m0} tone={safe ? 'safe' : after.attack.distanceM == null ? 'neutral' : 'risk'} label={after.attack.distanceM != null ? ringLabel(m1, true) : after.attack.nothingToSend ? 'Nothing was sent, so there is no guess' : 'The stranger made no guess'} caption={`The dashed ring is where the stranger’s guess landed before: ${fmtDistance(m0).n} ${fmtDistance(m0).u}.${after.attack.distanceM != null ? '' : after.attack.nothingToSend ? ' Nothing was sent this time, so there is no guess and the circle covers everything.' : ' Now it has no guess, so the circle covers everything.'}`} />
-          )}
           <MapsSources m={after.attack.maps} />
           <div>
             <h3 className="h3" style={{ color: safe ? 'var(--safe)' : 'var(--overprint)' }}>{safe ? 'Safe to post' : remaining === 0 && after.withheld ? 'Coordinates still readable' : remaining === 0 && after.incomplete ? 'Couldn’t read all of it' : remaining === 0 && localStranger(after.attack) ? 'Check again online' : isFar(after.attack) !== false ? 'Clues still readable' : 'Still close'}</h3>
             <p className="muted" style={{ marginTop: 4 }}>
               {safe
-                ? 'Judged from the words in the photo. Faces, a well-known view or your caption can still give a place away.'
+                ? 'Your device found no strong clue left to read. Tell checks words and signs only: faces, a well-known view or your caption can still give a place away.'
                 : remaining
                   ? `${plural(shownRemaining || remaining, 'clue')} can still be read. Hide a little more around ${(shownRemaining || remaining) === 1 ? 'it' : 'them'}.`
                   : after.withheld
@@ -819,6 +822,10 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onReche
             {!safe && <button className="btn quiet" onClick={() => { onSave(); setSaved(true); }}>Save it anyway</button>}
           </div>
           <p className="caption">{saved ? 'Saved. ' : ''}The saved copy has the hidden parts filled with grey and all its location data removed.</p>
+          {/* the ring after the verdict and its actions, so the outcome and the next step fit one 1080p frame */}
+          {m1 != null && m0 != null && (
+            <RingMap reachM={m1} fromM={m0} ghostM={m0} tone={safe ? 'safe' : after.attack.distanceM == null ? 'neutral' : 'risk'} label={after.attack.distanceM != null ? ringLabel(m1, true) : after.attack.nothingToSend ? 'Nothing was sent, so there is no guess' : 'The stranger made no guess'} caption={`The dashed ring is where the stranger’s guess landed before: ${fmtDistance(m0).n} ${fmtDistance(m0).u}.${after.attack.distanceM != null ? '' : after.attack.nothingToSend ? ' Nothing was sent this time, so there is no guess and the circle covers everything.' : ' Now it has no guess, so the circle covers everything.'}`} />
+          )}
         </section>
         <p className="strip">
           <button className="btn quiet" onClick={onNew} style={{ minHeight: 0, padding: 0 }}>Check another photo</button>
@@ -1100,7 +1107,7 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
 }) {
   if (kind === 'nomodel')
     return (
-      <main className="state-wrap" aria-labelledby="st-h">
+      <main className="state-wrap wide" aria-labelledby="st-h">
         <ContourField />
         <div className="state">
         <span className="icon stop"><I.Stop /></span>
