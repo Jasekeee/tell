@@ -429,3 +429,13 @@ pre.code { margin: 8px 0 0; padding: var(--s-4); background: var(--sunken); bord
 [data-theme='dark'] :is(.rr-img img, .l-shot img) { filter: brightness(0.82) contrast(1.04); border-color: #3a4842; background: #0b100e; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) :is(.rr-img img, .l-shot img) { filter: brightness(0.82) contrast(1.04); border-color: #3a4842; background: #0b100e; } }
 .state-wrap.wide { padding-top: clamp(24px, 3.5vh, 40px); }
+
+/* Proof tables on phones: one block per row (step on its own line, then where / model / time), never clipped */
+@media (max-width: 560px) {
+  .ledger thead { display: none; }
+  .ledger tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 12px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .ledger td { padding: 0; border: 0; }
+  .ledger td:first-child { grid-column: 1 / -1; font-weight: 700; }
+  .ledger td:first-child .caption { font-weight: 400; }
+  .ledger td.num { justify-self: end; }
+}

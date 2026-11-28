@@ -585,7 +585,7 @@ function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis
               <>Nothing was sent: no clues were found to send. The photo and its location <b>stayed on this device</b>.</>
             ) : localStranger(a.attack) ? (
               <>
-                {a.attack.sentNothing ? (
+                {!mayHaveLeft(a, a.attack, a.attack.origin === 'live') ? (
                   <>The stranger ran on this device: <b>nothing was sent</b>.</>
                 ) : (
                   <>The stranger answered on this device. At most <b>{plural(a.attack.cluesSent.length, 'line')} of text</b> reached the cloud first. Photo and location: <b>not sent</b>.</>
@@ -903,7 +903,7 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
                     {localStranger(r.attack) ? 'The on-device stranger thought: ' : 'The stranger thought: '}
                     <b>{r.attack.claimedPrecision === 'none' ? 'it couldn’t tell where this is' : `${LEVEL_NAME[r.attack.claimedPrecision]} level`}</b>
                     {photo.gps && r.attack.claimedPrecision !== 'none' ? `, within about ${fmtDistance(r.attack.claimedRadiusM).n} ${fmtDistance(r.attack.claimedRadiusM).u}` : ''}.
-                    {photo.gps && r.attack.claimedPrecision !== 'none' && r.attack.claimedRadiusM > RING_M[r.attack.claimedPrecision] * 1.5
+                    {photo.gps && r.attack.claimedPrecision !== 'none' && r.attack.claimedRadiusM > RING_M[r.attack.claimedPrecision] * 3
                       ? ' Its level and its radius don’t even agree, which is why Tell doesn’t trust either.'
                       : ' Its own claim, not trusted.'}
                     <br />
@@ -985,11 +985,21 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
 }
 
 /** The request whose body carries exactly this prompt (so a disclosure never shows another attempt's body). */
-const requestFor = (reqs: Analysis['cloudRequests'], prompt: string) => {
-  const ai = reqs.filter((r) => /generateContent/.test(r.url));
+/** The captured request whose body carries exactly this prompt, or undefined (nothing with it left the page). */
+const bodyWith = (reqs: Analysis['cloudRequests'], prompt: string) => {
+  if (!prompt) return undefined;
   const esc = JSON.stringify(prompt).slice(1, -1);
-  return (prompt && ai.find((r) => r.body?.includes(esc))) || ai[ai.length - 1];
+  return reqs.find((r) => /generateContent/.test(r.url) && r.body?.includes(esc));
 };
+/** The request to show for a check: the one carrying its prompt, else the last AI request of that check. */
+const requestFor = (reqs: Analysis['cloudRequests'], prompt: string) => bodyWith(reqs, prompt) ?? reqs.filter((r) => /generateContent/.test(r.url)).at(-1);
+/**
+ * Could these lines have left the device? Proof must never under-report: in a live run the network log decides (a body
+ * carrying the prompt was captured leaving the page); "sentNothing" (offline) means no. Recorded dev runs: unknown, say "may".
+ */
+const mayHaveLeft = (run: Analysis, a: { sentNothing?: boolean; sentPrompt: string }, live: boolean) =>
+  !a.sentNothing && (!live || bodyWith(run.cloudRequests, a.sentPrompt) != null);
+const theseLines = (n: number) => (n === 1 ? 'This line of text' : `These ${n} lines of text`);
 
 function SentList({ sent, shownFirst }: { sent: Clue[]; shownFirst: ShownClue[] }) {
   return (
@@ -1021,21 +1031,24 @@ function SentBlock({ run, shownFirst, title }: { run: Analysis; shownFirst: Show
   const aiReq = requestFor(run.cloudRequests, a.sentPrompt);
   const lines = plural(sent.length, 'line');
   const fb = run.retestFellBack;
+  const live = a.origin === 'live';
+  const left = mayHaveLeft(run, a, live);
+  const fbLeft = fb ? mayHaveLeft(run, fb, live) : false;
   const intro = noGps(a)
     ? 'Nothing. This photo has no location data, so Tell didn’t ask the stranger.'
     : a.nothingToSend
     ? 'Nothing readable was left, so nothing was sent.'
     : localStranger(a)
-      ? a.sentNothing
-        ? `Nothing${title ? '' : ', in this check'}. The cloud couldn’t be reached, so the stranger test ran on this device, on your browser’s built-in AI. These ${lines} of text stayed here:`
-        : `The cloud didn’t answer (for example a daily limit or a refused security check), so the stranger test ran on this device, on your browser’s built-in AI. These ${lines} of text may have reached the cloud first, and nothing else:`
+      ? !left
+        ? `Nothing${title ? '' : ', in this check'}. The cloud couldn’t be reached, so the stranger test ran on this device, on your browser’s built-in AI. ${theseLines(sent.length)} stayed here:`
+        : `The cloud didn’t answer (for example a daily limit or a refused security check), so the stranger test ran on this device, on your browser’s built-in AI. ${theseLines(sent.length)} may have reached the cloud first, and nothing else:`
       : sent.length
         ? `${lines} of text, exactly as sent. The numbers match the clues on the result screen:`
         : 'Nothing was sent in this check.';
   const tag = title ? ` (${title.toLowerCase()})` : '';
   return (
     <div className="sent-block">
-      {title && <h3 className="h4 sent-title">{title}: {a.skipped || (localStranger(a) && a.sentNothing) ? 'nothing sent' : lines}</h3>}
+      {title && <h3 className="h4 sent-title">{title}: {a.skipped || (localStranger(a) && !left) ? 'nothing sent' : lines}</h3>}
       <p className="muted">{intro}</p>
       {sent.length > 0 && <SentList sent={sent} shownFirst={shownFirst} />}
       {sent.length > 0 && (
@@ -1046,7 +1059,7 @@ function SentBlock({ run, shownFirst, title }: { run: Analysis; shownFirst: Show
           </details>
           <details className="raw">
             <summary>Show the raw request body, as captured leaving the page{tag}</summary>
-            <pre className="code">{aiReq?.body ? pretty(aiReq.body) : a.origin !== 'live' ? 'No request was made in this run (recorded result).' : 'No request body reached the network in this check.'}</pre>
+            <pre className="code">{aiReq?.body ? pretty(aiReq.body) : a.origin !== 'live' ? 'No request was made in this run (recorded result).' : 'No request body left the page in this check, so these lines stayed on this device.'}</pre>
           </details>
         </>
       )}
@@ -1055,9 +1068,9 @@ function SentBlock({ run, shownFirst, title }: { run: Analysis; shownFirst: Show
         <div className="sent-retest">
           <p className="muted">
             <b>A second stranger test (after the closer look) couldn’t reach the cloud; its on-device answer wasn’t used. The first cloud answer is shown.</b>
-            {fb.sentNothing
-              ? ' It sent nothing: these lines stayed on this device.'
-              : ` These ${plural(fb.cluesSent.length, 'line')} of text may have been sent before it gave up:`}
+            {!fbLeft
+              ? ` It sent nothing: ${theseLines(fb.cluesSent.length).toLowerCase()} stayed on this device.`
+              : ` ${theseLines(fb.cluesSent.length)} may have been sent before it gave up:`}
           </p>
           {fb.cluesSent.length > 0 && <SentList sent={fb.cluesSent} shownFirst={shownFirst} />}
           {fb.sentPrompt && (
