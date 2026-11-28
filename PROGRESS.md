@@ -4,19 +4,19 @@ Deadline: **Nov 30, 2026, 2:00 PM PT** (Dec 1, 03:00 UTC+5). Internal: code-comp
 Nov 29 video and polish, Nov 30 buffer.
 Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`.
 
-## STATUS (updated Nov 28, 20:30 UTC+5): FINAL PRODUCT PUSH
+## STATUS (updated Nov 28, 22:30 UTC+5): FINAL PRODUCT PUSH
 
 Feature freeze: **Nov 29, 18:00 Almaty**. After that only bug fixes, then the video is re-recorded. Quota/Maps skipped (owner, Nov 28).
 
 | Area | Done | Now |
 |---|---|---|
-| P0 Hide bug (web) | in progress | Root cause + fix: hide only the selected clues (box + 15–20% padding), brush with undo for rough reads, regression tests (< 25% of the photo by default) |
-| P0 Premium design (web) | in progress | Real landing page (hero ring, how it works, privacy diagram, real results, who it's for, FAQ, open-source footer); then the whole tool flow |
-| P1 Brand & copy | in progress | `docs/copy.md` copy deck, README hero, Devpost text, meta tags / social image |
-| P1 iOS parity | in progress | Same hide fix, polish at iPhone 16 Pro Max size, install steps for Jake |
-| Quality gates | waiting | QA on the hosted site + Simulator → fresh judge → designer pixel critique, after each milestone |
-| Demo video | 96% (paused) | `videos/draft-v8.mp4`; re-record after the freeze |
-| Hosting | ✅ https://tell-hybrid.web.app | Redeploy after each milestone |
+| P0 Hide bug (web) | ✅ live | Root cause: rough model regions padded 50–100%, boxed across all reads, compounding "Hide more". Now: finer mask, clue box + 18%, snap to the sign's pixels (only adds), brush + undo, ≤ 25% by default on all 24 test photos (Zlín 60% → 24.5%, sign and "32" covered, re-check → Safe to post on real Nano) |
+| P0 Premium design (web) | 85% live | Landing page live (judge fixes done: no-AI visitors get "See a real check", real result under the hero, sourced numbers); tool screens unified (type scale, Result, Proof, states). Now: Fix/After polish + QA fixes |
+| P1 Brand & copy | ✅ | `docs/copy.md`, README hero, Devpost text, meta tags + new social image |
+| P1 iOS parity | 85% | Same hide spec (golden tests), brush, neutral copy, 69 unit + 10 UI tests green, install steps in NEEDS JAKE 1. Now: compact header, welcome copy |
+| QA #1 (hosted, Nano Chrome) | ✅ done | Found 4 engine bugs (on-device fallback overwrote a cloud answer; "no guess" at 0,0 shown as 5,728 km; a sign-in request racing into reading; empty re-check spends a call) → being fixed now |
+| Judge #5 (live landing) | ✅ fixed | Tech 4 · Design 3 · Impact 3 · Idea 4 → top 5 fixed and live. Next judge after the QA fixes |
+| Demo video | paused | Re-record after the freeze (Nov 29, 18:00) |
 
 <details><summary>Earlier status notes</summary>
 
