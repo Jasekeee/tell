@@ -353,6 +353,9 @@ function DevNotice({ a }: { a: Attack }) {
 }
 
 
+/** The stranger was not asked because the photo has no location data (nothing sent, nothing measured). */
+const noGps = (a: Attack) => a.skipped === 'no_gps';
+
 /** Model text in sentence case (a descriptive "light-colored facade…" line, not text read off a sign). */
 const sentence = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -410,7 +413,7 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
                     {s.where === 'device'
                       ? 'On this device'
                       : s.source === 'none'
-                        ? 'Not sent'
+                        ? s.model === 'none (no location data)' ? 'Not needed: no location data to check against' : 'Not sent: nothing readable was left'
                       : s.source === 'on_device'
                         ? 'On this device: the cloud didn’t answer, so a smaller stranger ran here (words only)'
                         : s.status === 'running' && !navigator.onLine
@@ -419,7 +422,7 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
                     {s.status === 'skipped' && s.note ? `. ${s.note}` : ''}
                   </div>
                 </div>
-                <span className="t">{s.status === 'done' ? secs(s.ms) : s.status === 'skipped' ? 'Skipped' : s.status === 'error' ? 'Stopped' : ''}</span>
+                <span className="t">{s.source === 'none' || s.status === 'skipped' ? 'Skipped' : s.status === 'done' ? secs(s.ms) : s.status === 'error' ? 'Stopped' : ''}</span>
               </li>
             ))}
           </ol>
@@ -492,14 +495,24 @@ function Verdict({ a, strong, prevM, after, safe }: { a: Attack; strong: number;
       <p className="pre">{after ? 'After hiding, the reader on this device can still see' : 'On this device, Tell found'}</p>
       <p className={`dist level${(after ? safe : strong === 0) ? ' safe' : ''}`}>{strong === 0 ? (after ? 'No clues left' : 'No strong clues') : plural(strong, 'clue')}</p>
       {after ? (
-        <p className="post">{strong ? 'that a stranger can read and look up. ' : ''}Tell never shows where the stranger thinks it is.</p>
+        <p className="post">{strong ? 'that a stranger can read and look up. ' : ''}{noGps(a) ? 'Nothing was sent.' : 'Tell never shows where the stranger thinks it is.'}</p>
       ) : (
         <>
           {strong > 0 && <p className="post">that a stranger can read and look up.</p>}
-          <p className="cant">
-            <span className="badge">Can’t measure</span>
-            This photo has no location data, so Tell can’t check how close a stranger could get. It never shows where the stranger thinks it is.
-          </p>
+          {noGps(a) ? (
+            <>
+              <p className="cant">
+                <span className="badge">Can’t measure</span>
+                No location data, so nothing was sent and nothing could be measured.
+              </p>
+              <p className="cant-body">Tell checks a stranger’s guess against the photo’s own location. Without it there’s nothing to check, so it doesn’t ask. You can still hide what it found.</p>
+            </>
+          ) : (
+            <p className="cant">
+              <span className="badge">Can’t measure</span>
+              This photo has no location data, so Tell can’t check how close a stranger could get. It never shows where the stranger thinks it is.
+            </p>
+          )}
         </>
       )}
     </div>
@@ -564,9 +577,13 @@ function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis
           </div>
         </section>
         <p className="strip">
-          {localStranger(a.attack) ? <I.Device /> : <I.Cloud />}
+          {localStranger(a.attack) || a.attack.skipped ? <I.Device /> : <I.Cloud />}
           <span>
-            {localStranger(a.attack) ? (
+            {noGps(a.attack) ? (
+              <>Nothing was sent. The photo, its clues and everything else <b>stayed on this device</b>.</>
+            ) : a.attack.skipped ? (
+              <>Nothing was sent: no clues were found to send. The photo and its location <b>stayed on this device</b>.</>
+            ) : localStranger(a.attack) ? (
               <>
                 {a.attack.sentNothing ? (
                   <>The stranger ran on this device: <b>nothing was sent</b>.</>
@@ -706,7 +723,9 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onReche
   const newInReread = shownClues(after.clues).filter((c) => c.n != null && !strongBefore.some((b) => c.members.some((m) => !isNewClue(m, b.members))));
   const shownRemaining = stillBefore.length + newInReread.length;
   // nothing readable is left but it isn't safe yet (on-device stranger, partial read): "Hide more" would change nothing
-  const nothingToHide = !safe && remaining === 0 && !after.withheld;
+  // no GPS and nothing left: re-checking can't add a measurement, so saving is the next step
+  const doneNoGps = !safe && remaining === 0 && noGps(after.attack);
+  const nothingToHide = !safe && !doneNoGps && remaining === 0 && !after.withheld;
   return (
     <main className="main">
       <h1 className="sr-only">Your photo, checked again</h1>
@@ -744,10 +763,12 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onReche
           <Verdict a={after.attack} strong={remaining} prevM={before.attack.distanceM} after safe={safe} />
           <MapsSources m={after.attack.maps} />
           <div>
-            <h3 className="h3" style={{ color: safe ? 'var(--safe)' : 'var(--overprint)' }}>{safe ? 'Safe to post' : remaining === 0 && after.withheld ? 'Coordinates still readable' : remaining === 0 && after.incomplete ? 'Couldn’t read all of it' : remaining === 0 && localStranger(after.attack) ? 'Check again online' : isFar(after.attack) !== false ? 'Clues still readable' : 'Still close'}</h3>
+            <h3 className="h3" style={{ color: safe ? 'var(--safe)' : remaining === 0 && noGps(after.attack) ? 'var(--ink)' : 'var(--overprint)' }}>{safe ? 'Safe to post' : remaining === 0 && noGps(after.attack) ? 'No strong clues left' : remaining === 0 && after.withheld ? 'Coordinates still readable' : remaining === 0 && after.incomplete ? 'Couldn’t read all of it' : remaining === 0 && localStranger(after.attack) ? 'Check again online' : isFar(after.attack) !== false ? 'Clues still readable' : 'Still close'}</h3>
             <p className="muted" style={{ marginTop: 4 }}>
               {safe
                 ? 'Your device found no strong clue left to read. Tell checks words and signs only: faces, a well-known view or your caption can still give a place away.'
+                : remaining === 0 && noGps(after.attack)
+                  ? 'Your device found no strong clue left to read. Nothing was sent: this photo has no location data, so Tell can’t measure how close a stranger could get. Tell checks words and signs only: faces, a well-known view or your caption can still give a place away.'
                 : remaining
                   ? `${plural(shownRemaining || remaining, 'clue')} can still be read. Hide a little more around ${(shownRemaining || remaining) === 1 ? 'it' : 'them'}.`
                   : after.withheld
@@ -760,8 +781,8 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onReche
             </p>
           </div>
           <div className="actions">
-            {safe ? (
-              <button className="btn safe" onClick={() => { onSave(); setSaved(true); }}>
+            {safe || doneNoGps ? (
+              <button className={`btn ${safe ? 'safe' : 'primary'}`} onClick={() => { onSave(); setSaved(true); }}>
                 <I.Download />
                 Save cleaned photo
               </button>
@@ -784,7 +805,7 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onReche
             <button className="btn ghost" onClick={onProof}>
               See what was sent
             </button>
-            {!safe && <button className="btn quiet" onClick={() => { onSave(); setSaved(true); }}>Save it anyway</button>}
+            {!safe && !doneNoGps && <button className="btn quiet" onClick={() => { onSave(); setSaved(true); }}>Save it anyway</button>}
           </div>
           <p className="caption">{saved ? 'Saved. ' : ''}The saved copy has the hidden parts filled with grey and all its location data removed.</p>
           {/* the ring after the verdict and its actions, so the outcome and the next step fit one 1080p frame */}
@@ -823,7 +844,11 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
         <li><I.Check /><span>The photo itself, {photo.width} × {photo.height} pixels</span></li>
         <li><I.Check /><span>{photo.gps ? 'Its location data (GPS), used only to measure the distance' : 'Its location data: this photo has none'}</span></li>
         {last.attack.distanceM != null && <li><I.Check /><span>The distance, {fmtDistance(last.attack.distanceM).n} {fmtDistance(last.attack.distanceM).u}, measured here</span></li>}
-        <li><I.Check /><span>{photo.gps ? 'Where the stranger guessed: used once to measure the distance, then dropped. Never shown, never stored.' : 'Where the stranger guessed: never shown, never stored. With no location data there was nothing to measure.'}</span></li>
+        {noGps(last.attack) ? (
+          <li><I.Check /><span>The clues Tell found: {plural(runs[0].clues.length, 'line')} of text, never sent</span></li>
+        ) : (
+          <li><I.Check /><span>{photo.gps ? 'Where the stranger guessed: used once to measure the distance, then dropped. Never shown, never stored.' : 'Where the stranger guessed: never shown, never stored. With no location data there was nothing to measure.'}</span></li>
+        )}
       </ul>
     </section>
   );
@@ -864,7 +889,9 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
                 <div key={r.phase}>
                   <dt>{runs.length > 1 ? (r.phase === 'after' ? 'After hiding' : 'Before hiding') : 'Stranger test'}</dt>
                   <dd>
-                    {r.attack.nothingToSend ? (
+                    {noGps(r.attack) ? (
+                      <>Not asked: no location data, so there was nothing to measure.</>
+                    ) : r.attack.nothingToSend ? (
                       <>No stranger was asked: nothing readable was left, so nothing was sent.<br /></>
                     ) : (
                     <>
@@ -877,7 +904,7 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
                     <br />
                     </>
                     )}
-                    {r.attack.gpsKnown && r.attack.distanceM == null ? (
+                    {noGps(r.attack) ? null : r.attack.gpsKnown && r.attack.distanceM == null ? (
                       r.attack.nothingToSend ? <>Measured on this device: <b>no guess</b>, because there was nothing to ask about.</> : <>Measured on this device: <b>no guess</b> to measure. The stranger couldn’t place it.</>
                     ) : r.attack.distanceM != null ? (
                       <>Measured on this device: <b>{fmtDistance(r.attack.distanceM).n} {fmtDistance(r.attack.distanceM).u}</b> from the real place ({LEVEL_NAME[measuredLevel(r.attack)!]} level). This is what Tell shows you.</>
@@ -922,7 +949,7 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
                     <td>{r.phase === 'after' ? 'After hiding: ' : ''}{s.what}{s.note && s.status !== 'done' ? <div className="caption">{s.note}</div> : null}</td>
                     <td>{s.source ? <span className={`src ${s.source}`}>{s.source}</span> : <span className="muted">{s.status === 'skipped' ? 'not run' : '…'}</span>}</td>
                     <td>{s.model ?? ''}</td>
-                    <td className="num">{s.status === 'done' ? secs(s.ms) : s.status}</td>
+                    <td className="num">{s.source === 'none' ? 'skipped' : s.status === 'done' ? secs(s.ms) : s.status}</td>
                   </tr>
                 )),
               )}
@@ -937,7 +964,7 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
               <tbody>
                 {[
                   // a check whose cloud step never got through: its attempts are listed, but they are not "sent"
-                  ...runs.flatMap((run) => run.cloudRequests.map((r) => ({ r, part: run.attack.sentNothing && !run.attack.nothingToSend ? 'Stranger test: attempted, failed (offline)' : 'Stranger test' }))),
+                  ...runs.flatMap((run) => run.cloudRequests.map((r) => ({ r, part: run.attack.sentNothing && !run.attack.skipped ? 'Stranger test: attempted, failed (offline)' : 'Stranger test' }))),
                   ...reading.map((r) => ({ r, part: 'Reading (should never happen)' })),
                 ].map(({ r, part }, i) => (
                   <tr key={i}><td style={{ overflowWrap: 'anywhere' }}>{r.url}</td><td className="num">{(r.bytes / 1024).toFixed(1)} KB</td><td>{part}</td></tr>
@@ -989,7 +1016,9 @@ function SentBlock({ run, shownFirst, title }: { run: Analysis; shownFirst: Show
   const aiReq = requestFor(run.cloudRequests, a.sentPrompt);
   const lines = plural(sent.length, 'line');
   const fb = run.retestFellBack;
-  const intro = a.nothingToSend
+  const intro = noGps(a)
+    ? 'Nothing. This photo has no location data, so Tell didn’t ask the stranger.'
+    : a.nothingToSend
     ? 'Nothing readable was left, so nothing was sent.'
     : localStranger(a)
       ? a.sentNothing
@@ -1001,7 +1030,7 @@ function SentBlock({ run, shownFirst, title }: { run: Analysis; shownFirst: Show
   const tag = title ? ` (${title.toLowerCase()})` : '';
   return (
     <div className="sent-block">
-      {title && <h3 className="h4 sent-title">{title}: {a.nothingToSend || (localStranger(a) && a.sentNothing) ? 'nothing sent' : lines}</h3>}
+      {title && <h3 className="h4 sent-title">{title}: {a.skipped || (localStranger(a) && a.sentNothing) ? 'nothing sent' : lines}</h3>}
       <p className="muted">{intro}</p>
       {sent.length > 0 && <SentList sent={sent} shownFirst={shownFirst} />}
       {sent.length > 0 && (

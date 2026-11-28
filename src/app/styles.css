@@ -218,6 +218,7 @@ p { margin: 0; }
 .measured { color: var(--safe); font-weight: 700; white-space: nowrap; }
 .measured svg { width: 1.05em; height: 1.05em; vertical-align: -0.16em; margin-right: 5px; }
 .verdict .cant { margin: 10px 0 0; font-size: var(--t-m); color: var(--ink-2); max-width: 34em; }
+.verdict .cant-body { margin: 4px 0 0; font-size: var(--t-s); color: var(--ink-2); max-width: 36em; }
 .verdict .cant .badge { display: inline-block; margin-right: 8px; padding: 3px 9px; border-radius: 6px; border: 1.5px solid var(--rule-strong); font: 700 var(--t-xs)/1.3 var(--font-text); color: var(--ink); vertical-align: 1px; }
 @media (max-width: 720px) { .dist { font-size: 4.5rem; } }
 

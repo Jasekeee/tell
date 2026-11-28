@@ -484,7 +484,7 @@ function WhoFor({ door, onSample }: { door: Sample; onSample: (s: Sample) => voi
           <img src={door.src} alt="" width={150} height={112} loading="lazy" />
           <span>
             <b>{door.title}</b>
-            <span>A front door, a house number, a school bag. No location data, so you’ll see the clues but no distance.</span>
+            <span>A front door, a house number, a school bag. No location data, so nothing is sent: you’ll see the clues but no distance.</span>
           </span>
         </button>
       </div>
@@ -496,7 +496,7 @@ function WhoFor({ door, onSample }: { door: Sample; onSample: (s: Sample) => voi
 const FAQ: { q: string; a: ReactNode }[] = [
   {
     q: 'Is my photo uploaded?',
-    a: 'No. Your photo is read by the AI built into your browser, on your device, and a reading result that didn’t come from this device is thrown away. The only thing that goes online is the short list of words Tell found, like “house number: 32”, and you can read every line after the check (“See what was sent”). The photo, its location data and where each word sits in the picture stay on your device. When the page opens it loads a bot check (so the free cloud stranger isn’t abused). Settings load on your first click. While your photo is being read, Tell makes no requests at all.',
+    a: 'No. Your photo is read by the AI built into your browser, on your device, and a reading result that didn’t come from this device is thrown away. The only thing that goes online is the short list of words Tell found, like “house number: 32”, and you can read every line after the check (“See what was sent”). The photo, its location data and where each word sits in the picture stay on your device. When the page opens it loads a bot check (so the free cloud stranger isn’t abused). Settings load on your first click. While your photo is being read, Tell makes no requests at all. For a photo without location data, nothing goes online at all.',
   },
   {
     q: 'Why not just remove the location data?',
@@ -512,7 +512,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
   },
   {
     q: 'Does Tell show where the stranger thinks I live?',
-    a: 'No, never. The guess is used once, on your device, to measure the distance, and then dropped. Tell shows only how close it got. For a photo without location data, which is probably someone else’s, Tell shows the clues and lets you hide them, but no distance and no place.',
+    a: 'No, never. The guess is used once, on your device, to measure the distance, and then dropped. Tell shows only how close it got. A photo without location data (probably not yours) never reaches the cloud at all: Tell shows the clues it found and the hide tool, and nothing else.',
   },
   {
     q: 'If the stranger guesses wrong, am I safe?',
