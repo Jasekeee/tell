@@ -1,0 +1,180 @@
+# Hide areas: spec
+
+What "Hide" covers on the Fix screen, how "Hide more" grows it, and how the brush edits it.
+Web: `src/app/regions.ts`, `clueview.ts`, `snap.ts`, `HideEditor.tsx`, `redact.ts`.
+Golden cases: `src/app/hide-cases.json`, checked by `src/app/hide.test.ts`. The iOS port (`ios/Tell/Model/Regions.swift`,
+`ClueView.swift`) must produce the same numbers for every case in that file.
+
+## Why this exists (the Nov 28 bug)
+
+Hiding a clue could grey out most of the photo. On the Zlín sample the default hid 36 % and one "Hide more" took it
+to 63 %; one eval photo reached 99 %. Three things added up:
+
+1. Every closer-look read (1/6 of the photo per side) was padded by 1 cell up/down and 2 cells sideways on a
+   12x12 grid: 50 % and 100 % of its own size. One whole-photo read (1/3 per side) became 6x8 cells = 33 % on its own.
+2. All reads of one clue were bounding-boxed together, so a clue read in two places hid the box spanning both.
+3. "Hide more" dilated the already padded area and bounding-boxed it again, on every press.
+
+## 1. The mask
+
+- The photo, upright (EXIF orientation applied), is a `GRID x GRID` mask, `GRID = 96`. Cells are stretched to the
+  photo's aspect ratio (a cell is `width/96 x height/96` pixels).
+- Cell index = `row * 96 + col`. The hidden state is a set of cell indexes. Nothing else is stored.
+- A rect is `[r0, c0, r1, c1]` in cells, end-exclusive (rows `r0..r1-1`, columns `c0..c1-1`).
+- `cells(rect)` = every cell of the rect clipped to `0..96`.
+
+## 2. Read boxes (where Nano says it read a clue)
+
+The 3x3 cell names, in this order, are `k = 0..8`:
+`top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right`. Row of `k` = `k / 3` (integer), column = `k % 3`.
+
+| region | quality | rect |
+|---|---|---|
+| `"<cell>"` (whole-photo read) | coarse | `r0 = (k/3)*32, c0 = (k%3)*32`, size 32x32 |
+| `"r{R}c{C}/<cell>"`, R and C in {0,1} (closer-look read of quarter R,C) | fine | `r0 = (R*3 + k/3)*16, c0 = (C*3 + k%3)*16`, size 16x16 |
+| anything else (`"r2c0/top"`, `"r0c0/middle"`, `"somewhere"`, `""`) | none | no box: listed, not drawn |
+
+The quarters are exact halves (no overlap; `src/image.ts`), so these boxes line up with what Nano saw.
+
+## 3. Areas per clue
+
+Clues are grouped as before (`shownClues`: strong clues, longest text first, a clue folds into a group when
+`!isNewClue(c, [group[0]])`; "strong" = `isStrong` with the default `strongMinConfidence`, which the golden cases
+assume). For each group:
+
+- `reads` = the distinct fine read boxes of its members, in member order.
+- If `reads` is empty: `rough` = the first coarse box (or none). **A rough-only clue hides nothing by default.** It is drawn
+  as a dashed box ("roughly here") and its Fix row says "Tell only knows roughly where this is (the dashed box). Brush over it."
+  (no box at all: "Tell doesn't know where this is in the photo. Brush over it."). It has no checkbox.
+- `hideCells` = the union of `cells(hideRect(read, 0))` over `reads`. **Union, never a bounding box**: a clue read in two
+  far-apart places gets two small areas.
+- The Fix screen pre-fills the union of `hideCells` over all numbered clues. The clue checkbox is on when all of the
+  clue's `hideCells` are hidden; toggling it adds or removes exactly those cells.
+
+### hideRect(read, step)
+
+```
+PAD = 0.18, STEP = 4, MAX_SIDE = 32
+pad(n)      = max(1, round(PAD * n))                       // round half away from zero, as JS Math.round for n > 0
+side(n, s)  = max(n + 2*pad(n), min(MAX_SIDE, n + 2*pad(n) + 2*STEP*s))
+grow(a0, a1, total): extra = total - (a1 - a0); before = floor(extra / 2); after = extra - before
+                     return [max(0, a0 - before), min(96, a1 + after)]
+hideRect(read, s) = rows grow(r0, r1, side(r1 - r0, s)), cols grow(c0, c1, side(c1 - c0, s))
+```
+
+- A fine read (16 cells) gets `pad = 3` per side (18.75 %): a 22x22 area = 5.25 % of the photo.
+- `step` is only used by "Hide more" (section 5). An area never grows past `MAX_SIDE` per side, and never shrinks below
+  its padded size (a snapped sign wider than 32 cells does not grow).
+- Clipping at the photo edge does not shift the area inward.
+
+Examples (all in `hide-cases.json` → `hideRect`): `[40,40,56,56]` → step 0 `[37,37,59,59]`, step 1 `[33,33,63,63]`,
+step 2 and later `[32,32,64,64]`. `[32,0,48,16]` → `[29,0,51,19]` (clipped left).
+
+## 4. Snapping to the sign (web: `snap.ts`; optional per platform)
+
+A better box from the device replaces a fine read box before padding. The web finds it from the photo's own pixels;
+iOS may use Vision text/rectangle boxes instead (`ios/Tell/Pixels/TextLocator.swift`). Either way:
+
+- the refined box takes the read's place in `reads` and gets the same `hideRect` padding;
+- a read of the same clue that found no box but overlaps (shares at least one cell with) a refined box of that clue
+  is dropped (it was part of that sign);
+- `cellReads` keeps the clue's original fine read boxes, so "Hide more" also grows those (a wrong snap can't hide the
+  real text forever);
+- nothing changes when no box is found, or the photo can't be decoded.
+
+Web algorithm, on a 192x192 RGBA thumbnail of the upright photo (2x2 samples per cell; `RES = 2`):
+
+1. **Seeds.** In the read box, a sample is a seed if HSV saturation `(max-min)/max >= 0.35` and value `max/255 >= 0.25`.
+   Bin seeds by hue into 12 bins of 30°, take the fullest bin (ties: lowest bin). It must hold at least 8 % of the read
+   box's samples, or stop (no snap). `C` = the mean RGB of those seeds.
+2. **Flood fill**, 4-neighbour, from those seeds, inside a window = the read box widened by 2 read-widths left and right
+   and 1 read-height up and down (clipped to the photo). A sample joins if saturation `>= 0.25` and its RGB distance to
+   `C` is `<= 70`.
+3. **Plate test** on the filled samples' bounding box `B`. Reject if any of:
+   - `B` touches a window edge that is not a photo edge (a wall or an awning, not a sign);
+   - fewer than 48 samples filled; filled / area(B) `< 0.45`; area(B) `> 8 %` of the thumbnail;
+   - solidity `(filled + enclosed) / area(B) < 0.85` or `enclosed / area(B) < 0.02`, where *enclosed* = samples in `B`
+     that are not filled and can't reach `B`'s border through other non-filled samples (the letters). A patch of sky
+     between branches has its holes open to the outside; a plain colour patch has no letters.
+4. Result in cells: `floor(y0/2), floor(x0/2), ceil(y1/2), ceil(x1/2)`.
+
+Measured on the 23 real photos (Nov 25 Nano output): 4 reads snapped (the Zlín sign, the Cape Town road sign, a corner
+of blue tiles on e01 that was a harmless false positive), the rest unchanged, 8–30 ms per photo. A sky false positive
+on e11 was caught by the enclosed-letters test. Synthetic cases: `src/app/snap.test.ts`.
+
+## 5. "Hide more" (After screen → Fix)
+
+Input: the clues shown before hiding (`before`, already snapped), the re-check's clues (`after`), the current mask `H`.
+
+1. `still` = numbered `before` clues of which any member is still read strongly by the re-check
+   (`stillReadable`: `!isNewClue(member, strongAfter)`).
+2. For each clue in `still`, for each distinct rect in `reads ∪ cellReads`:
+   `stepOf(rect, H)` = the largest `s >= 0` with `cells(hideRect(rect, s)) ⊆ H` (stop at the first `s` that is not
+   fully hidden, or when `hideRect(rect, s) == hideRect(rect, s-1)`), or `-1` if not even step 0 is hidden.
+   Add `cells(hideRect(rect, stepOf + 1))`.
+3. Add the default `hideCells` of every numbered clue of `shownClues(after)` (snapped the same way): the re-check
+   may have read it in a new place.
+4. Never remove anything from `H` (what the user brushed stays).
+
+So each press grows every still-readable area by 4 cells per side, up to 32x32, and stops there. Clues that are gone
+don't grow. A rough-only clue adds nothing (brush it). The step is derived from the mask, not stored, so the user's
+own brushing counts.
+
+Worst case on the real photos (the re-check reads everything again, 3 presses): 0–44 % of the photo, capped after the
+second press.
+
+## 6. The brush (Fix screen)
+
+- **Brush** button (`aria-pressed`, on by default) turns the brush on and off; off lets a phone scroll over the photo.
+- **Brush size**: Small = 8 cells (1/12 of the photo per side), Large = 16 cells.
+- `brushRect(row, col, size)` = `[row - floor(size/2), col - floor(size/2), +size, +size]`, clipped when painted.
+- **Pointer** (mouse, touch, pen): press = one stroke. If the cell under the press is hidden, the stroke shows the photo
+  again (eraser), otherwise it hides. While dragging, the gap since the last event is filled in steps of `size/2`
+  cells. One stroke = one undo step.
+- **Keyboard**: the photo is one Tab stop (`role="application"`, label "Photo: brush over it to hide parts"). The brush
+  starts at the centre. Arrows move it by one brush width (Shift+arrow: 1 cell). Space or Enter hides under it, Delete
+  or Backspace shows it again. A polite live region says "Part of the photo hidden." / "Part of the photo shown again."
+  / "Undone." and, on moves, "Brush 40% across, 35% down" (+ ", hidden").
+- **Undo** (button "Undo", aria-label "Undo the last change", and Cmd/Ctrl+Z anywhere on the screen) steps back
+  through strokes, keyboard dabs, clue checkboxes and "Show everything" (history of up to 60 masks, lost when leaving
+  the Fix screen). **Show everything** clears the mask (undoable).
+
+## 7. Drawing and saving
+
+- On screen: one SVG path of the hidden cells, row runs merged, `shape-rendering: crispEdges`, solid `--hidden` fill.
+  One "Hidden" label at the centre of each 4-connected group whose bounding box is at least 7x3 cells.
+- Saved / re-checked file (`redact.ts`): the original decoded upright, each row run painted solid `#5f6361` with integer
+  pixel edges grown by 1 px on every side (no seam of the original), re-encoded as JPEG 0.92 from a canvas, so no EXIF
+  (no GPS) survives. No blur, no mosaic: nothing of the hidden colour or texture is left.
+- Result screen and Fix screen outlines: one outline per 4-connected group of a clue's `hideCells` (its bounding box),
+  the clue's number on the first group (top-most, then left-most); a rough-only clue gets its dashed coarse box.
+
+## 8. Cases with expected outputs
+
+All in `src/app/hide-cases.json` (generated by `GEN_HIDE_CASES=1 npx vitest run src/app/hide-cases.gen.test.ts`):
+
+- `readBox`: every region string → rect and quality (45 valid + 4 invalid).
+- `hideRect`: 8 reads x steps 0–3, including edge clipping, a 1-cell read and the whole photo.
+- `brushRect`: 5 cases, unclipped.
+- `photos`: the Zlín sample, the door sample (hand-written stand-in clues) and 21 eval photos, each with its merged clues
+  and the expected numbered clues (text, type, `reads`, `rough`, `hideCells` count, outline groups), `defaultHidden`,
+  and `hideMore` = cell counts after 1, 2, 3 presses when the re-check still reads every clue. These do not include
+  snapping (it needs pixels).
+
+| photo | default hidden (before → now) | after 1 / 2 Hide more, worst case (before → now) |
+|---|---|---|
+| Zlín sample (e02) | 36 % → 14.6 % (17.5 % with the sign snapped) | 63 % / 81 % → 24.9 % / 27.8 % |
+| e01 | 42 % → 20.9 % | 67 % / 90 % → 32.7 % / 36.1 % |
+| e04 | 67 % → 21.0 % | 94 % / 99 % → 39.1 % / 44.4 % |
+| e07 | 58 % → 22.5 % | 83 % / 92 % → 36.4 % / 40.3 % |
+| all 23 | 17–67 % → 0–22.5 % | up to 99 % → up to 44.4 % |
+
+Worked case, Zlín sample (`zlin-sample` in the JSON). Merged clues: `32` (house_number, `r0c1/bottom-left`) and the
+sign group "Třída Tomáše Bati Zlín-město" (shop_sign `center` + street_sign `r0c0/bottom-left` + `r1c0/top`).
+- `32`: reads `[[32,48,48,64]]` → area `[29,45,51,67]` (484 cells). Nano's cell is about two closer-look cells left of the
+  real plate, so the user brushes the plate (one Small dab covers it).
+- sign: reads `[[32,0,48,16],[48,16,64,32]]` → areas `[29,0,51,19]` and `[45,13,67,35]`, union 866 cells; the coarse
+  `center` read is ignored because fine reads exist. With snapping (web, real photo): the `r1c0/top` read finds the
+  blue plate `[37,10,56,48]`; the `r0c0/bottom-left` read finds none (its window ends at the plate's right edge) but
+  overlaps the plate, so it is dropped → one area `[34,3,59,55]` (1300 cells), the whole sign.
+- default hidden 1350 cells = 14.6 % (1614 cells = 17.5 % with the snap).
