@@ -23,7 +23,7 @@ Needs you: the YouTube link (embed on that page), the public repo (the GitHub li
 | Hosting | ✅ https://tell-hybrid.web.app | Redeploy after each fix (pre-approved) |
 | Hybrid inference | ✅ new | Stranger test falls back to Gemini Nano via the SDK (`PREFER_IN_CLOUD`) |
 | README, Devpost text, rules checklist | 90% | Hybrid, iOS (Simulator-verified), privacy rules done. Left: video URL, iPhone status, Maps numbers |
-| Demo video draft | 95% | `videos/draft-v7.mp4` (2:27 incl. an 8 s placeholder card for your iPhone shot): fresh Nov 28 take, 293 m → hide → "No guess" → **Safe to post** → saved; offline 166 km; judge v6 fixes in. Left: your iPhone shot and your voice |
+| Demo video draft | 96% | `videos/draft-v8.mp4` (2:16 incl. an 8 s placeholder card for your phone shot): Nov 28 take, 293 m → hide → "No guess" → **Safe to post** → saved; offline 166 km; no brand names on screen; repo + Apache-2.0 on the end card. Left: your phone shot, your voice, upload to YouTube (public) |
 | iOS app | 85% | Simulator-verified: Apple on-device reading, cloud stranger + on-device fallback, exact hide boxes, 49 tests. Judge #2 fixes done. Needs your iPhone |
 | Maps switch (Friday) | ✅ ready | Billing first (you), then the 16-call test (me) |
 
@@ -73,7 +73,7 @@ plus the on-device stranger. App Check works on the hosted domain, but sometimes
    One photo that *feels* personal but is taken at a public place lifts it. Ideas: a coffee cup on a café's outdoor table with the street sign or
    building number behind it; a bike locked outside a numbered building; a "first day" style shot at a public library or park entrance (no people's faces, no children).
    Not your own home: the video would show where you live.
-7. **Watch `~/tell/videos/draft-v7.mp4` (2.5 min, with a placeholder computer voice) and decide:** (a) keep the public Zlín sample as the hero photo, or re-film with your own
+7. **Watch `~/tell/videos/draft-v8.mp4` (2.5 min, with a placeholder computer voice) and decide:** (a) keep the public Zlín sample as the hero photo, or re-film with your own
    public-place photo; (b) add the optional iPhone airplane-mode shot. It now reaches "Safe to post" (Nov 28 take).
 8. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
 9. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
