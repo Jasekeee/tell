@@ -318,7 +318,7 @@ pre.code { margin: 8px 0 0; padding: var(--s-4); background: var(--sunken); bord
 .state-wrap:not(.wide) { min-height: calc(100svh - 67px); align-content: center; padding-top: 0; padding-bottom: 8vh; }
 .state-wrap > .l-field { height: min(100%, 1100px); bottom: auto; }
 /* the refusal page: one left edge for the message and "What a check looks like" */
-.state-wrap.wide .state { max-width: 1240px; padding-inline: clamp(24px, 3vw, 40px); background: transparent; }
+.state-wrap.wide .state { max-width: 1480px; padding-inline: clamp(24px, 3vw, 40px); background: transparent; }
 .state-wrap.wide .state > * { max-width: 720px; }
 .state-wrap.wide > .l-field { mask-image: linear-gradient(180deg, rgb(0 0 0 / 0.4) 0, rgb(0 0 0 / 0.15) 700px, transparent 1000px); }
 .state-wrap.wide .realrun { background: transparent; margin-top: clamp(24px, 4vh, 48px); }
@@ -392,3 +392,39 @@ pre.code { margin: 8px 0 0; padding: var(--s-4); background: var(--sunken); bord
 .realrun-shots a { display: block; border-radius: 8px; }
 .realrun-shots a:focus-visible { box-shadow: var(--focus); outline: none; }
 .realrun-shots a:hover img { border-color: var(--rule-strong); }
+
+/* ---------- "See a real check": the real-run walkthrough (RealRun.tsx) ---------- */
+.state-wrap.wide { gap: 0; }
+.nm-note { width: 100%; max-width: 1480px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-start; padding: 0 clamp(24px, 3vw, 40px); font-size: var(--t-m); color: var(--ink); }
+.nm-note svg { width: 20px; height: 20px; flex: none; margin-top: 2px; color: var(--ink-2); }
+.nm-note a { font-weight: 700; text-underline-offset: 3px; white-space: nowrap; }
+.rr { width: 100%; max-width: 1480px; margin: clamp(16px, 2.5vh, 28px) auto 0; padding: 0 clamp(24px, 3vw, 40px); display: grid; gap: var(--s-4); }
+.rr-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+.rr-label { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--caution-wash); color: var(--ink); font: 700 var(--t-s)/1.2 var(--font-text); }
+.rr-label svg { width: 18px; height: 18px; flex: none; color: var(--caution); }
+.rr-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.rr-steps button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 6px; border-radius: 999px; border: 1.5px solid var(--rule-strong); background: var(--raised); color: var(--ink); font: 700 var(--t-s)/1 var(--font-text); cursor: pointer; }
+.rr-steps button[aria-current='step'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.rr-n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--sunken); color: var(--ink); font: 600 1rem/1 var(--font-sign); }
+.rr-steps button[aria-current='step'] .rr-n { background: var(--paper); }
+.rr-stage { border-radius: var(--r-sheet); touch-action: pan-y; }
+.rr-stage:focus-visible { box-shadow: var(--focus); }
+.rr-fig { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: var(--s-5); align-items: start; }
+.rr-img { display: block; border-radius: var(--r-photo); }
+.rr-img img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--r-photo); border: 1px solid var(--rule); background: var(--raised); box-shadow: 0 1px 0 rgb(23 33 29 / 0.05), 0 24px 48px -28px rgb(23 33 29 / 0.35); }
+.rr-cap { display: grid; gap: 10px; align-content: start; font-size: var(--t-m); color: var(--ink-2); }
+.rr-cap b { font: 600 var(--type-heading)/1.12 var(--font-sign); color: var(--ink); }
+.rr-count { font: 700 var(--t-s)/1 var(--font-text); color: var(--ink-2); }
+.rr-nav { display: flex; gap: 10px; margin-top: 10px; }
+.rr-nav .btn { min-height: 48px; }
+.rr-nav .btn.ghost { padding: 0 14px; }
+.rr-next svg { transform: rotate(180deg); }
+.nm-setup { margin-top: clamp(40px, 6vh, 72px) !important; }
+@media (max-width: 900px) {
+  .rr-fig { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* dark mode: light screenshots dimmed, in a darker frame, so they don't glare */
+[data-theme='dark'] :is(.rr-img img, .l-shot img) { filter: brightness(0.82) contrast(1.04); border-color: #3a4842; background: #0b100e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) :is(.rr-img img, .l-shot img) { filter: brightness(0.82) contrast(1.04); border-color: #3a4842; background: #0b100e; } }
+.state-wrap.wide { padding-top: clamp(24px, 3.5vh, 40px); }

@@ -17,7 +17,8 @@ import { MapsSources } from './MapsSources';
 import { download, hiddenFile, renderHidden } from './redact';
 import { type Sample } from './samples';
 import { ContourField, Landing } from './Landing';
-import { DEMO_VIDEO_URL, REPO_URL } from './links';
+import { RealRun } from './RealRun';
+import { REPO_URL } from './links';
 import * as I from './icons';
 import { backendIdle, recordRun, startBackend, telemetryOn } from './backend';
 
@@ -351,42 +352,6 @@ function DevNotice({ a }: { a: Attack }) {
   );
 }
 
-
-/** Real screenshots from real runs (Nov 28, 2026, Zlín sample, Chrome with Gemini Nano), for browsers that can't run Tell. */
-function RealRun() {
-  const shots = [
-    { cap: '1. The photo was read on this device. A stranger in the cloud got only the words, and its guess landed 293 m away, measured on the device.', src: '/run/nov28/1-cloud-293m.jpg', alt: 'Result screen: clue boxes on the street sign and house number, and the stranger’s best guess landed 293 metres from where the photo was taken' },
-    { cap: '2. Proof: the exact lines of text sent to the cloud, numbered like the clues on the photo. 0 network requests while reading.', src: '/run/nov28/2-sent-lines.jpg', alt: 'Proof page: what stayed on the device, and the 7 lines of text sent to the cloud' },
-    { cap: '3. After hiding the clues with flat grey, the stranger couldn’t guess at all: Safe to post, and the cleaned copy is saved without location data.', src: '/run/nov28/3-safe-to-post.jpg', alt: 'After hiding: every clue gone, no guess, Safe to post, Save cleaned photo' },
-    { cap: '4. Offline, a smaller stranger ran on the device instead, from the same words: weaker (166 km off), clearly labelled, nothing sent.', src: '/run/nov28/4-offline-166km.jpg', alt: 'Result screen offline: a notice says the stranger ran on the device; its guess landed 166 kilometres away' },
-  ];
-  return (
-    <section className="realrun" aria-labelledby="rr-h">
-      <h2 className="h2" id="rr-h">What a check looks like</h2>
-      <p className="lede">Screenshots of real runs on Nov 28, 2026, on the Zlín sample. Nothing is running on this page. Click a screenshot to see it full size.</p>
-      <div className="realrun-shots">
-        {shots.map((s) => (
-          <figure key={s.src}>
-            <a href={s.src} target="_blank" rel="noopener noreferrer" aria-label={`${s.cap} (opens the full screenshot)`}>
-              <img src={s.src} alt={s.alt} loading="lazy" width={1600} height={900} />
-            </a>
-            <figcaption>{s.cap}</figcaption>
-          </figure>
-        ))}
-      </div>
-      <p className="realrun-built">
-        Built with Firebase AI Logic: the reading runs on the device, the stranger in the cloud.{' '}
-        <a href={REPO_URL} target="_blank" rel="noopener noreferrer">How it works</a>
-        {DEMO_VIDEO_URL && (
-          <>
-            {'. '}
-            <a href={DEMO_VIDEO_URL} target="_blank" rel="noopener noreferrer">Watch the demo video</a>
-          </>
-        )}
-      </p>
-    </section>
-  );
-}
 
 /** Model text in sentence case (a descriptive "light-colored facade…" line, not text read off a sign). */
 const sentence = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t);
@@ -1106,23 +1071,31 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
   onHome: () => void; onRetry: () => void; onHideFound: () => void; onDownload: () => void;
 }) {
   if (kind === 'nomodel')
+    // the walkthrough of a real run comes first; the honest refusal and the setup steps follow (and are linked at the top)
     return (
-      <main className="state-wrap wide" aria-labelledby="st-h">
+      <main className="state-wrap wide" aria-labelledby="rr-h">
         <ContourField />
-        <div className="state">
-        <span className="icon stop"><I.Stop /></span>
-        <h1 className="h2" id="st-h">This browser can’t read photos on the device</h1>
-        <p className="lede">Tell only reads photos on your device, so we stopped. We won’t upload your photo.</p>
-        <p className="steps-intro">To turn it on:</p>
-        <ol>
-          <li>Use Chrome 139 or newer on a desktop or laptop computer.</li>
-          <li>Open chrome://flags, turn on “Prompt API for Gemini Nano with Multimodal Input”, and restart Chrome.</li>
-          <li>In chrome://settings/system, turn on “On-device AI”.</li>
-        </ol>
-        <div className="actions"><button className="btn primary" onClick={onRetry}>Try again</button><button className="btn ghost" onClick={onHome}>Back to start</button></div>
-        {msg && <p className="caption">Details: {msg}</p>}
-        </div>
+        <p className="nm-note" role="note">
+          <I.Stop />
+          <span>
+            This browser has no built-in AI, so Tell can’t read photos here. It won’t upload them instead.{' '}
+            <a href="#st-h">How to turn it on</a>
+          </span>
+        </p>
         <RealRun />
+        <div className="state nm-setup">
+          <span className="icon stop"><I.Stop /></span>
+          <h2 className="h2" id="st-h" tabIndex={-1}>This browser can’t read photos on the device</h2>
+          <p className="lede">Tell only reads photos on your device, so we stopped. We won’t upload your photo.</p>
+          <p className="steps-intro">To turn it on:</p>
+          <ol>
+            <li>Use Chrome 139 or newer on a desktop or laptop computer.</li>
+            <li>Open chrome://flags, turn on “Prompt API for Gemini Nano with Multimodal Input”, and restart Chrome.</li>
+            <li>In chrome://settings/system, turn on “On-device AI”.</li>
+          </ol>
+          <div className="actions"><button className="btn primary" onClick={onRetry}>Try again</button><button className="btn ghost" onClick={onHome}>Back to start</button></div>
+          {msg && <p className="caption">Details: {msg}</p>}
+        </div>
       </main>
     );
   if (kind === 'download')
