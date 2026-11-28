@@ -116,8 +116,7 @@ This is the idea judges remember. Give it its own band, after "How it works".
 | L-PRIV-3-H | **Count the requests yourself.** |
 | L-PRIV-3-BODY | After every check, "See what was sent" shows how many network requests left the page while your photo was being read, the exact text sent to the stranger, and where each step ran. |
 | L-PRIV-4-H | **Built not to find other people.** |
-| L-PRIV-4-BODY | Tell never shows where the stranger guessed. A photo without location data (probably not yours) gets the clue list and the hide tool, but no distance and no place. |
-| L-PRIV-4-BODY-NOGPS | *Use instead of `L-PRIV-4-BODY` once the no-GPS skip ships:* Tell never shows where the stranger guessed. A photo without location data (probably not yours) never reaches the cloud at all: Tell shows the clues it found and the hide tool, and nothing else. |
+| L-PRIV-4-BODY | Tell never shows where the stranger guessed. A photo without location data (probably not yours) never reaches the cloud at all: Tell shows the clues it found and the hide tool, and nothing else. |
 
 ### Diagram labels (`L-DIA-…`)
 
@@ -187,12 +186,11 @@ number on the landing page (Simulator only), any number from the dev "recorded r
 
 | ID | Question | Answer |
 |---|---|---|
-| L-FAQ-1 | **Is my photo uploaded?** | No. Your photo is read by the AI built into your browser, on your device. The only thing that goes online is the short list of words Tell found, like "house number: 32", and you can read every line after the check ("See what was sent"). The photo, its location data and where each word sits in the picture stay on your device. |
-| L-FAQ-1-NOGPS | *Once the no-GPS skip ships, append to the L-FAQ-1 answer:* | For a photo without location data, nothing goes online at all. |
+| L-FAQ-1 | **Is my photo uploaded?** | No. Your photo is read by the AI built into your browser, on your device. The only thing that goes online is the short list of words Tell found, like "house number: 32", and you can read every line after the check ("See what was sent"). The photo, its location data and where each word sits in the picture stay on your device. For a photo without location data, nothing goes online at all. |
 | L-FAQ-2 | **Why not just remove the location data?** | You should, and Tell's saved copy does that for you. But location data is only half of it. A stranger doesn't need GPS when the house number is on the door and the street sign is behind you. Tell finds what a stranger can read in the picture itself. |
 | L-FAQ-3 | **What if my browser has no on-device AI?** | Then Tell stops and tells you, and your photo stays where it is. It never falls back to uploading. Today Tell needs Chrome 139 or newer on a Mac, Windows or Linux computer, with two settings turned on: "Prompt API for Gemini Nano with Multimodal Input" in `chrome://flags`, and "On-device AI" in `chrome://settings/system`. The first time, Tell asks you to download the model. (Brand names are allowed here: people have to find these exact settings.) |
 | L-FAQ-4 | **Does Tell show where the stranger thinks I live?** | No, never. The guess is used once, on your device, to measure the distance, and then dropped. Tell shows only how close it got. For a photo without location data, which is probably someone else's, Tell shows the clues and lets you hide them, but no distance and no place. |
-| L-FAQ-5 | **If the stranger guesses wrong, am I safe?** | Not necessarily. Our stranger doesn't search maps, so a determined person could do better. That's why "Safe to post" needs more than a wrong guess: your device must also find no strong clue left in the photo. And Tell reads words and signs. Faces, a famous view or your caption can still give a place away. |
+| L-FAQ-5 | **If the stranger guesses wrong, am I safe?** | Not necessarily. Our stranger doesn't search maps, so a determined person could do better. That's why "Safe to post" needs more than a wrong guess: your device must also find no strong clue left in the photo, and it must have measured the result, so a photo without location data is never called safe. And Tell reads words and signs. Faces, a famous view or your caption can still give a place away. |
 | L-FAQ-6 | **Does it work offline?** | Reading does, because it runs on your device. The stranger test needs the internet. When the cloud can't be reached, a smaller stranger runs on your device instead; it knows far less about the world, so Tell labels it and asks you to check again online before calling anything safe. |
 | L-FAQ-7 | **Does it work on my phone?** | Not in a mobile browser yet: phone browsers don't have the built-in AI Tell needs. An iPhone version of the same idea, which reads photos with the phone's own built-in model, is built and in testing. |
 
@@ -331,12 +329,13 @@ reads as a name, not a sentence start. Either is fine; don't use both.
 | A-RES-V-NOGPS-POST | "that a stranger can read and look up. Tell never shows where the stranger thinks it is." | **"that a stranger can read and look up."** then a separate line, `A-RES-V-NOGPS-CANT` | |
 | A-RES-V-NOGPS-CANT | (new) | **"Can’t measure: this photo has no location data, so Tell can’t check how close a stranger could get. It never shows where the stranger thinks it is."** | Make "can’t measure" a clear, labelled state (small badge + sentence), not a clause inside a sentence. |
 
-### No location data: nothing is sent (`A-NOGPS-SKIP`, pending)
+### No location data: nothing is sent (`A-NOGPS-SKIP`, live)
 
-> **Pending engineering change, not in the live app as of Nov 28** (no `attack.skipped` / no-GPS commit on `main` yet).
-> Once it lands, a photo **without location data skips the stranger test**: nothing leaves the device, Tell shows the
-> on-device clues and "Can't measure". These rows replace the no-GPS verdict rows above and the cloud strip
-> (`A-RES-STRIP-CLOUD`) for that photo. Until then, keep the rows above.
+> **Live since `6656240`** (Nov 28): a photo **without location data skips the stranger test** (`attack.skipped =
+> 'no_gps'`). Nothing leaves the device; Tell shows the on-device clues and "Can't measure", and such a photo is never
+> "Safe to post" (`safeToPost` needs a measured result). These rows replace the no-GPS verdict rows above
+> (`A-RES-V-NOGPS-*`), the cloud strip (`A-RES-STRIP-CLOUD`) and the door-sample blurb (`A-WEL-SAMPLE-DOOR`) for such
+> photos. The engine's step note already uses `A-NOGPS-SKIP` word for word.
 
 | ID | Where | Copy | Why |
 |---|---|---|---|
@@ -344,11 +343,14 @@ reads as a name, not a sentence start. Either is fine; don't use both.
 | A-NOGPS-SKIP-BADGE | Small badge next to the clue count | **"Can’t measure"** | Same badge the app already uses. |
 | A-NOGPS-SKIP-BODY | Under the line, muted | **"Tell checks a stranger’s guess against the photo’s own location. Without it there’s nothing to check, so it doesn’t ask. You can still hide what it found."** | Explains *why* without saying "anti-doxxing". |
 | A-NOGPS-SKIP-STRIP | Result strip (replaces `A-RES-STRIP-CLOUD`) | **"Nothing was sent. The photo, its clues and everything else stayed on this device."** | Device icon, not cloud icon. |
-| A-NOGPS-SKIP-STEP | Reading step label for the stranger test, status Skipped | **"Not needed: no location data to check against"** | Shown as the step's note; time column says "Skipped". |
+| A-NOGPS-SKIP-STEP | Reading step note for the stranger test, status Skipped | Keep what `engine.ts` L377 now says: **"No location data, so nothing was sent and nothing could be measured"** (time column: "Skipped") | Same words as `A-NOGPS-SKIP`, so the step, the result and the Proof page agree. |
 | A-NOGPS-SKIP-PROOF-SENT | Proof, under "Sent to the cloud" | **"Nothing. This photo has no location data, so Tell didn’t ask the stranger."** | Replaces the "{n} lines of text, exactly as sent" line. Hide the "What the stranger said…" block, or show `A-NOGPS-SKIP-PROOF-BACK`. |
 | A-NOGPS-SKIP-PROOF-BACK | Proof, "What the stranger said, and what your device measured" | **"Not asked: no location data, so there was nothing to measure."** | Keeps the section honest if it stays visible. |
 | A-NOGPS-SKIP-PROOF-KEPT | Proof, "Stayed on this device" list, extra item | **"The clues Tell found: {n} lines of text, never sent"** | Makes the zero-send visible as a positive. |
-| A-NOGPS-SKIP-AFTER | After, for the same photo (re-check) | Heading: keep the existing logic (`Safe to post` needs no strong clue left). Body when safe: **"Your device found no strong clue left to read. Nothing was sent. Tell checks words and signs only: faces, a well-known view or your caption can still give a place away."** | Same `A-AFT-B-SAFE` text, plus "Nothing was sent". |
+| A-NOGPS-SKIP-AFTER-H | After, re-check of a photo without location data, no strong clue left (heading) | **"Can’t measure"** | It can never be "Safe to post" now. ⚠ **Bug to fix in `TellApp.tsx` (After heading/body chain, ~L747–L759):** this case falls through to the heading "Clues still readable" and the body "The guess still lands close by. Try hiding a little more.", which are both false: there are no clues left and there was no guess. Add a branch for `after.attack.skipped === 'no_gps'` before the `isFar` fallback. "Can’t measure" isn't a locked heading; the recording script doesn't use this photo. |
+| A-NOGPS-SKIP-AFTER-B | Same, body | **"Your device can’t read any strong clue now. Without location data Tell can’t measure how close a stranger could get, so it won’t say “Safe to post”. Nothing was sent. Faces, a well-known view or your caption can still give a place away."** | Explains why there's no green result, and keeps the caveat. |
+| A-NOGPS-SKIP-AFTER-CTA | Same, primary action | **"Save with these parts hidden"** (existing Fix text) instead of "Check again" | Checking again can't change anything without location data. Keep "Hide more" and "See what was sent" as secondary. |
+| A-NOGPS-SKIP-AFTER-CLUES | Same photo, strong clues still left | Keep the existing "Clues still readable" + "{n} clues can still be read. Hide a little more around them." | That case is still true. |
 | A-NOGPS-SKIP-SAMPLE | Welcome, "First day of school" card blurb (replaces `A-WEL-SAMPLE-DOOR` blurb) | **"A front door, a house number, a school bag. No location data, so nothing is sent: you’ll see the clues but no distance."** | Teaches the rule before anyone hits it. |
 
 | A-RES-RING-LABEL | `RingMap.tsx`: "The stranger’s best guess is {spoken} from where the photo was taken." | Keep | |

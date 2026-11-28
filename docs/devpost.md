@@ -5,15 +5,6 @@
 > before submitting, change the two lines that say so (search "Simulator" and "Maps grounding"). Every number here comes
 > from our own measurements (`results/REPORT.md`, and the Nov 26–28 live runs on the Zlín sample) or from the code. Don't
 > add any others. Make the GitHub repo **public** before submitting.
->
-> **Pending (not in the live app as of Nov 28): photos without location data skip the stranger test.** When that commit
-> lands, make these three edits, and only then:
-> 1. Testing instructions: after "(clues only, no distance or place)" add "; nothing is sent to the cloud for it".
-> 2. "Anti-doxxing by design": after "A photo without GPS is probably someone else's." add "For those, nothing leaves
->    the device at all: there is no location to check a guess against, so Tell doesn't ask the stranger."
->    and change the next sentence's start to "Tell shows the clues it found…".
-> 3. "Accomplishments", the anti-doxxing list: change "No GPS means no distance, no place and no reasoning shown." to
->    "No GPS means nothing is sent, and no distance, place or reasoning is shown."
 
 ## Form fields
 
@@ -43,7 +34,7 @@ the words go to a stranger in the cloud, and your device measures how close the 
 > Chrome, and turn on "On-device AI" in `chrome://settings/system`. Open the live app. The first time, click to
 > download the on-device model. Then click "Try a sample photo": a public street photo from Zlín, Czechia, with a known
 > camera location, so you see a distance measured on your device. The "First day of school" card has no GPS, so you see
-> the no-GPS mode (clues only, no distance or place). After a check, "See what was sent" opens the Proof page. No login is
+> the no-GPS mode (clues only, no distance or place; nothing is sent to the cloud for it). After a check, "See what was sent" opens the Proof page. No login is
 > needed. Without an on-device model, Tell refuses on purpose ("We won't upload your photo"). Pixels never fall back to
 > the cloud. If a result says "The cloud couldn't be reached, so this stranger ran on your device", that is Firebase AI
 > Logic's hybrid fallback running the text-only test on Gemini Nano. App Check sometimes refuses a fresh or automated
@@ -97,7 +88,7 @@ answers without your photo ever leaving your device.
    photo, the live site measured 246 m on Nov 26, and 157–352 m in four later runs (293 m in the demo video, Nov 28). The cloud never learns how right it was.
 4. **Fix it.** Tap the clues to hide them (a flat grey fill, not a blur). Tell reads the photo again, runs the stranger
    again, and shows the real difference. "Safe to post" needs all of these: no strong clue left on the device's re-check,
-   (with GPS) a guess at least 5 km away, a cloud stranger rather than the weaker on-device fallback, a complete read
+   a guess the device measured at least 5 km away (or no guess at all), so a photo without GPS is never "safe", a cloud stranger rather than the weaker on-device fallback, a complete read
    (a failed close-up pass is never "safe"), and no printed coordinates still readable. Save a clean copy with all
    location data stripped. On the Zlín photo (Nov 28), after four clues were hidden, the stranger couldn't make any guess
    at all, and the re-check said "Safe to post".
@@ -108,7 +99,8 @@ answers without your photo ever leaving your device.
    - the exact lines of text and the raw request body sent to the cloud;
    - where each step ran (`on_device` / `in_cloud`, straight from the SDK).
 
-**Anti-doxxing by design.** A photo without GPS is probably someone else's. For those, Tell shows the clues it found
+**Anti-doxxing by design.** A photo without GPS is probably someone else's. For those, nothing leaves the device at
+all: there is no location to check a guess against, so Tell doesn't ask the stranger. Tell shows the clues it found
 and lets you hide them, but never a distance, a measured level, a place or the stranger's reasoning. The guessed
 coordinates are never displayed for any photo. This doesn't help you locate other people's photos, but it isn't a
 wall: forged EXIF GPS unlocks the distance and the place reasoning, and the clue text alone is no more than anyone
@@ -214,7 +206,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 - **A privacy design you can check yourself.** The Proof page shows the exact request body and states what its request
   counter covers.
 - **Anti-doxxing by design:** Tell doesn't help you locate other people's photos.
-  - No GPS means no distance, no place and no reasoning shown.
+  - No GPS means nothing is sent, and no distance, place or reasoning is shown.
   - The guessed coordinates are never displayed.
   - Dev-only test aids that could probe the hidden guess never ship.
 - **Honest evaluation.** We published the attacker's failures and our own false clues next to the wins: 0.30 false
