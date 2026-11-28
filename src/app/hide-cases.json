@@ -2107,8 +2107,15 @@
        64,
        64
       ],
-      "hideCells": 0,
-      "areas": []
+      "hideCells": 1024,
+      "areas": [
+       [
+        32,
+        32,
+        64,
+        64
+       ]
+      ]
      },
      {
       "n": 2,
@@ -2142,22 +2149,11 @@
       "rect": [
        32,
        32,
-       64,
-       64
-      ],
-      "nums": [
-       1
-      ],
-      "rough": true
-     },
-     {
-      "rect": [
-       45,
-       45,
        67,
        67
       ],
       "nums": [
+       1,
        2
       ],
       "rough": false
@@ -2169,11 +2165,11 @@
      "Red brick wall with decorative brickwork",
      "Wrangler® text on an advertisement banner"
     ],
-    "defaultHidden": 484,
+    "defaultHidden": 1147,
     "hideMore": [
-     900,
-     1024,
-     1024
+     1395,
+     1472,
+     1472
     ]
    }
   },
@@ -4228,8 +4224,15 @@
        64,
        64
       ],
-      "hideCells": 0,
-      "areas": []
+      "hideCells": 1024,
+      "areas": [
+       [
+        32,
+        32,
+        64,
+        64
+       ]
+      ]
      },
      {
       "n": 2,
@@ -4295,7 +4298,7 @@
       "nums": [
        1
       ],
-      "rough": true
+      "rough": false
      },
      {
       "rect": [
@@ -4328,11 +4331,11 @@
      "Multi-story residential or commercial buildings with light-colored facades",
      "Paved sidewalk and street with asphalt"
     ],
-    "defaultHidden": 902,
+    "defaultHidden": 1869,
     "hideMore": [
-     1590,
-     1792,
-     1792
+     2453,
+     2624,
+     2624
     ]
    }
   },
@@ -4503,8 +4506,15 @@
        32,
        96
       ],
-      "hideCells": 0,
-      "areas": []
+      "hideCells": 1024,
+      "areas": [
+       [
+        0,
+        64,
+        32,
+        96
+       ]
+      ]
      },
      {
       "n": 3,
@@ -4556,7 +4566,7 @@
       "nums": [
        2
       ],
-      "rough": true
+      "rough": false
      },
      {
       "rect": [
@@ -4577,11 +4587,11 @@
      "Brown brick building with a green roof and balconies",
      "Modern, glass and metal building structure"
     ],
-    "defaultHidden": 902,
+    "defaultHidden": 1869,
     "hideMore": [
-     1590,
-     1792,
-     1792
+     2453,
+     2624,
+     2624
     ]
    }
   },
@@ -4997,8 +5007,15 @@
        64,
        96
       ],
-      "hideCells": 0,
-      "areas": []
+      "hideCells": 1024,
+      "areas": [
+       [
+        32,
+        64,
+        64,
+        96
+       ]
+      ]
      }
     ],
     "outlines": [
@@ -5025,7 +5042,7 @@
       "nums": [
        3
       ],
-      "rough": true
+      "rough": false
      }
     ],
     "lowRisk": [
@@ -5034,11 +5051,11 @@
      "large tree trunk with rough, textured bark in the foreground",
      "Ornate, gilded wall structure with gold detailing"
     ],
-    "defaultHidden": 484,
+    "defaultHidden": 1451,
     "hideMore": [
-     900,
-     1024,
-     1024
+     1763,
+     1856,
+     1856
     ]
    }
   },
@@ -5663,8 +5680,15 @@
        96,
        32
       ],
-      "hideCells": 0,
-      "areas": []
+      "hideCells": 1024,
+      "areas": [
+       [
+        64,
+        0,
+        96,
+        32
+       ]
+      ]
      },
      {
       "n": 2,
@@ -5747,7 +5771,7 @@
       "nums": [
        1
       ],
-      "rough": true
+      "rough": false
      },
      {
       "rect": [
@@ -5792,11 +5816,11 @@
      "Brick facade with light-colored stone/metal trim and a dark blue sign.",
      "Red brick building facade with multiple windows"
     ],
-    "defaultHidden": 866,
+    "defaultHidden": 1890,
     "hideMore": [
-     1394,
-     1536,
-     1536
+     2418,
+     2560,
+     2560
     ]
    }
   },
@@ -6029,8 +6053,15 @@
        64,
        64
       ],
-      "hideCells": 0,
-      "areas": []
+      "hideCells": 1024,
+      "areas": [
+       [
+        32,
+        32,
+        64,
+        64
+       ]
+      ]
      }
     ],
     "outlines": [
@@ -6044,7 +6075,7 @@
       "nums": [
        1
       ],
-      "rough": true
+      "rough": false
      }
     ],
     "lowRisk": [
@@ -6053,11 +6084,11 @@
      "Grand Neoclassical building facade with multiple windows.",
      "Large, multi-story, cream-colored, classical-style building."
     ],
-    "defaultHidden": 0,
+    "defaultHidden": 1024,
     "hideMore": [
-     0,
-     0,
-     0
+     1024,
+     1024,
+     1024
     ]
    }
   },
@@ -6190,8 +6221,15 @@
        32,
        64
       ],
-      "hideCells": 0,
-      "areas": []
+      "hideCells": 1024,
+      "areas": [
+       [
+        0,
+        32,
+        32,
+        64
+       ]
+      ]
      }
     ],
     "outlines": [
@@ -6205,7 +6243,7 @@
       "nums": [
        1
       ],
-      "rough": true
+      "rough": false
      }
     ],
     "lowRisk": [
@@ -6214,11 +6252,11 @@
      "Dense green tree canopy",
      "Roadway with concrete curbing and paved surface"
     ],
-    "defaultHidden": 0,
+    "defaultHidden": 1024,
     "hideMore": [
-     0,
-     0,
-     0
+     1024,
+     1024,
+     1024
     ]
    }
   }

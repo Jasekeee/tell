@@ -92,6 +92,7 @@ export function shownClues(clues: Clue[], reasoning: { clue: string; inference: 
   out.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
   out.forEach((c, i) => (c.n = i + 1));
   tidyWithin(out.map((c) => c.hideCells)).forEach((cells, k) => (out[k].hideCells = cells)); // clean shapes, within budget
+  roughWithin(out);
   // a weak read whose words contain a strong clue's words, or are contained in them ("32 REVOLUCI" and the house
   // number "32"), is that clue: fold it in (so the proof page numbers it the same) instead of calling it low risk.
   // It adds no hide area: placement stays with the strong reads.
@@ -150,6 +151,23 @@ export function tidyWithin(raw: number[][]): number[][] {
     if (new Set(pick.flat()).size > DEFAULT_MAX * GRID * GRID) pick[k] = prev;
   }
   return pick;
+}
+
+/**
+ * A strong clue read only on the whole photo is pre-hidden with its bare 3x3 cell (no padding, 1/9 of the photo),
+ * in display order, as long as all clues' cells together stay <= DEFAULT_MAX of the photo; otherwise it keeps no
+ * area (dashed, brush hint). Judge Nov 29: the street name, the most important clue, was left unchecked.
+ */
+function roughWithin(out: ShownClue[]) {
+  const all = new Set(out.flatMap((c) => c.hideCells));
+  for (const c of out) {
+    if (c.n == null || c.hideCells.length || !c.rough) continue;
+    const cells = rectCells(c.rough);
+    const total = new Set([...all, ...cells]).size;
+    if (total > DEFAULT_MAX * GRID * GRID) continue;
+    c.hideCells = cells;
+    cells.forEach((i) => all.add(i));
+  }
 }
 
 /** Outlines this alike are drawn as one. */

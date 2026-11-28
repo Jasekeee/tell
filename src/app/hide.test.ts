@@ -58,7 +58,8 @@ describe('default hide area stays small (the "covers the whole photo" bug)', () 
       expect(m1, p.id).toBeGreaterThanOrEqual(p.expect.defaultHidden);
       expect(m3, p.id).toBe(m2); // capped after two steps
       const areas = p.expect.shown.reduce((n, s) => n + s.reads.length, 0);
-      expect(m3, p.id).toBeLessThanOrEqual(areas * MAX_SIDE * MAX_SIDE);
+      const roughs = p.expect.shown.filter((s) => !s.reads.length && s.hideCells).length; // bare 3x3 cells, never grown
+      expect(m3, p.id).toBeLessThanOrEqual(areas * MAX_SIDE * MAX_SIDE + roughs * 32 * 32);
       expect(m3 / GRID ** 2, p.id).toBeLessThan(0.5);
     }
   });
@@ -79,11 +80,20 @@ describe('each area belongs to its clue', () => {
         }
       }
   });
-  it('a whole-photo (rough) read hides nothing by itself, and is drawn dashed', () => {
+  it('a strong clue read only on the whole photo is pre-hidden with its bare 3x3 cell (no padding)', () => {
     const shown = shownClues([{ type: 'street_sign', text: 'Larkspur Lane', region: 'top-right', confidence: 1 }]);
-    expect(shown[0].hideCells).toEqual([]);
     expect(shown[0].rough).toEqual({ r0: 0, c0: 64, r1: 32, c1: 96 });
-    expect(tagGroups(shown)).toEqual([{ box: { x: 64 / 96, y: 0, w: 32 / 96, h: 32 / 96 }, nums: [1], atBottom: false, rough: true }]);
+    expect(shown[0].hideCells).toEqual(rectCells({ r0: 0, c0: 64, r1: 32, c1: 96 }));
+    expect(tagGroups(shown)).toEqual([{ box: { x: 64 / 96, y: 0, w: 32 / 96, h: 32 / 96 }, nums: [1], atBottom: false, rough: false }]);
+  });
+  it('…but only while the default stays <= 25 %: past that it stays dashed with the brush hint', () => {
+    const shown = shownClues([
+      { type: 'street_sign', text: 'Larkspur Lane', region: 'top-left', confidence: 1 },
+      { type: 'shop_sign', text: 'Bakery Rossi', region: 'top-right', confidence: 1 },
+      { type: 'school_crest', text: 'St Aldwyn', region: 'bottom', confidence: 1 },
+    ]);
+    expect(shown.map((c) => c.hideCells.length)).toEqual([1024, 1024, 0]); // 2 x 11.1 %; a third would make 33 %
+    expect(tagGroups(shown).map((g) => !!g.rough)).toEqual([false, false, true]);
   });
   it('a clue read in two far-apart places gets two small areas, never one box spanning both', () => {
     const clues: Clue[] = [
@@ -175,7 +185,7 @@ describe('tidy shapes (round 3)', () => {
   });
   it('every photo still hides under 25 % by default, and each clue only grew', () => {
     for (const p of photos) {
-      expect(p.expect.defaultHidden / GRID ** 2, p.id).toBeLessThan(0.25);
+      expect(p.expect.defaultHidden / GRID ** 2, p.id).toBeLessThanOrEqual(0.25);
       for (const c of shownClues(p.clues).filter((s) => s.n != null)) {
         const raw = new Set(c.reads.flatMap((r) => rectCells(hideRect(r))));
         expect([...raw].every((i) => c.hideCells.includes(i)), `${p.id} ${c.text}`).toBe(true);

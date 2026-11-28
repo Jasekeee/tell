@@ -44,9 +44,13 @@ already said OR the joined characters are equal, so "92 a" and "92a" are one clu
 assume). For each group:
 
 - `reads` = the distinct fine read boxes of its members, in member order.
-- If `reads` is empty: `rough` = the first coarse box (or none). **A rough-only clue hides nothing by default.** It is drawn
-  as a dashed box ("roughly here") and its Fix row says "Tell only knows roughly where this is (the dashed box). Brush over it."
-  (no box at all: "Tell doesn't know where this is in the photo. Brush over it."). It has no checkbox.
+- If `reads` is empty: `rough` = the first coarse box (or none). **A rough-only strong clue is pre-hidden with its bare
+  3x3 cell** (32x32 cells, no padding, never grown by Hide more), in display order, after the tidy pass, as long as the
+  union of all clues' cells stays `<= 2304` cells (25 %); `hideCells` = those cells, and its outline is that cell, solid,
+  with a checkbox like any clue. Past the budget it keeps no area: drawn as a dashed box ("roughly here"), its Fix row
+  says "Tell only knows roughly where this is (the dashed box). Brush over it." and has no checkbox. (No box at all:
+  "Tell doesn't know where this is in the photo. Brush over it.") Judge Nov 29: the street name, read only on the whole
+  photo, was left unchecked.
 - `raw` = the union of `cells(hideRect(read, 0))` over `reads`. **Never a bounding box across separate pieces**: a
   clue read in two far-apart places gets two small areas.
 - **Tidy shapes** (`tidyCells`, `TIDY_MAX = 0.3`): each 4-connected group of a clue's cells becomes its bounding
@@ -154,7 +158,7 @@ Input: the clues shown before hiding (`before`, already snapped), the re-check's
 4. Never remove anything from `H` (what the user brushed stays).
 
 So each press grows every still-readable area by 4 cells per side, up to 32x32, and stops there. Clues that are gone
-don't grow. A rough-only clue adds nothing (brush it). The step is derived from the mask, not stored, so the user's
+don't grow. A rough-only clue adds nothing (its bare cell, if pre-hidden, stays; otherwise brush it). The step is derived from the mask, not stored, so the user's
 own brushing counts.
 
 Worst case on the real photos (the re-check reads everything again, 3 presses): 0–44 % of the photo, capped after the
