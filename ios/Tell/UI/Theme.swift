@@ -140,13 +140,14 @@ struct Pill: View {
     var body: some View {
         HStack(spacing: 6) {
             if let symbol { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(tint) }
-            // grows and wraps at large Dynamic Type sizes instead of being cut off
-            Text(text).font(T.text(14, bold: true, relativeTo: .footnote)).foregroundStyle(dev ? T.caution : T.ink)
-                .fixedSize(horizontal: false, vertical: true)
+            // short words on one line; at very large text sizes the bar wraps the pills instead (Bar)
+            Text(text).font(T.text(14, bold: true)).foregroundStyle(dev ? T.caution : T.ink)
+                .lineLimit(1).fixedSize()
         }
-        .padding(.horizontal, 11)
-        .padding(.vertical, 6)
-        .frame(minHeight: 32)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .frame(minHeight: 30)
+        .accessibilityElement(children: .combine)
         .background(dev ? T.cautionWash : T.raised, in: Capsule())
         .overlay(Capsule().strokeBorder(dev ? T.caution : T.ruleStrong, lineWidth: 1.5))
     }

@@ -87,12 +87,12 @@ A free Apple ID can't use Apple's App Attest, so Tell proves itself to Firebase 
   screenshot or GitHub: it works like a password for the stranger test.
 
 ### Step 8: check that it works (5 min)
-1. Tap **Try a sample photo** → the Zlín street sign. The step list should say **On this device** for reading.
+1. Tap **Try a sample photo** (the Zlín street sign). The step list should say **On this device** for reading.
 2. The result shows a distance in metres. Tap **See what was sent**: the reading rows say **on_device**, the stranger test
    says **in_cloud**, and the sent text has no photo and no location. That proves the debug token works.
 3. Tap **Hide**: only the sign and the house number turn grey (each box labelled "Hidden"), not most of the photo.
    Then **check again**: the clues should show as **Gone**.
-4. **Choose a photo** → one of your own camera photos. In the picker, the bottom must say **"Location Included"**.
+4. **Check a photo** → one of your own camera photos. In the picker, the bottom must say **"Location Included"**.
    You should see a distance. A screenshot (no GPS) should say "Tell can't measure this photo" instead.
 5. If you see a striped yellow **DEV** banner anywhere, tell Claude: that is a test mode and must not be filmed.
 6. Your iPhone 16 Pro Max has Apple's "Core" on-device model. If the proof page says the photo was read with

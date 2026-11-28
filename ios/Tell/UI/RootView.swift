@@ -8,7 +8,8 @@ struct RootView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 // the bar scrolls away with the page, like the web app's header
-                Bar(onHome: model.home).id("top")
+                // no trust pills on the welcome screen: its own lines say the same thing (as on the web)
+                Bar(onHome: model.home, pills: model.screen != .welcome).id("top")
                 VStack(alignment: .leading, spacing: 24) {
                     content
                 }
@@ -54,33 +55,54 @@ struct RootView: View {
 }
 
 // ---------- top bar ----------
+/// One compact line: the logo, then short trust pills (and one "Dev" pill in dev modes). Mirrors the web's phone bar.
 struct Bar: View {
     var onHome: () -> Void
+    var pills = true
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let row = HStack(spacing: 6) {
             Button(action: onHome) {
-                HStack(spacing: 10) {
-                    MarkIcon().frame(width: 28, height: 28)
-                    Text("Tell").font(T.sign(30)).foregroundStyle(T.ink)
+                HStack(spacing: 8) {
+                    MarkIcon().frame(width: 24, height: 24)
+                    Text("Tell").font(T.sign(26)).foregroundStyle(T.ink)
                 }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .accessibilityLabel("Tell, start again")
-            FlowLayout(spacing: 8) {
-                Group {
-                    #if DEBUG
-                    if DevFlags.standInReader { Pill(text: "DEV: stand-in reader", symbol: nil, dev: true) }
-                    if DevFlags.recordedStranger { Pill(text: "DEV: recorded results", symbol: nil, dev: true) }
-                    #endif
-                    Pill(text: "Photo read on this device", symbol: Sym.device, tint: T.safe)
-                    Pill(text: "Stranger test: text only", symbol: Sym.cloud, tint: T.water)
+            Spacer(minLength: 8)
+            badges
+        }
+        Group {
+            // very large text: the pills move under the logo instead of being cut off
+            if typeSize >= .accessibility1 {
+                VStack(alignment: .leading, spacing: 6) {
+                    Button(action: onHome) { HStack(spacing: 8) { MarkIcon().frame(width: 24, height: 24); Text("Tell").font(T.sign(26)) } }
+                        .accessibilityLabel("Tell, start again")
+                    FlowLayout(spacing: 6) { badges }
                 }
+            } else {
+                row
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(T.paper)
         .overlay(alignment: .bottom) { Rectangle().fill(T.rule).frame(height: 1) }
+    }
+
+    @ViewBuilder private var badges: some View {
+        #if DEBUG
+        let dev = [DevFlags.recordedStranger ? "recorded results" : nil, DevFlags.standInReader ? "stand-in reader" : nil].compactMap { $0 }
+        if !dev.isEmpty { Pill(text: "Dev", symbol: nil, dev: true).accessibilityLabel("Dev mode: " + dev.joined(separator: ", ")) }
+        #endif
+        if pills {
+            Pill(text: "On device", symbol: Sym.device, tint: T.safe).accessibilityLabel("Photo stays on this device")
+            Pill(text: "Words only", symbol: Sym.cloud, tint: T.water).accessibilityLabel("Cloud sees words only")
+        }
     }
 }
 
@@ -128,17 +150,17 @@ struct WelcomeScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
+            // same hero as the web landing (docs/copy.md L-HERO-*)
             H1(t: "See how close a stranger could get before you post.")
-            Text("For parents, sellers and anyone who posts from home.").font(T.sign(25)).fixedSize(horizontal: false, vertical: true)
-            Lede(t: "Tell finds the house numbers, street signs and school names in your photo, right on this device. Then a stranger in the cloud tries to find the place from those words alone.")
+            Lede(t: "House numbers, street signs, a school name on a backpack. Tell finds them on your device, lets a stranger guess the place from those words alone, and shows you how close it got. Then it helps you hide them.")
             VStack(spacing: 12) {
                 // The system photo picker runs outside Tell; only the one photo you choose comes back, and only into this app.
                 PhotosPicker(selection: $item, matching: .images, preferredItemEncoding: .current, photoLibrary: .shared()) {
-                    Label(loading ? "Opening…" : "Choose a photo", systemImage: Sym.photo)
+                    Label(loading ? "Opening…" : "Check a photo", systemImage: Sym.photo)
                 }
                 .tellButton(.primary)
                 .disabled(loading)
-                Button("Try a sample photo") { model.pick(sample: Samples.door) }.tellButton(.ghost)
+                Button("Try a sample photo") { model.pick(sample: Samples.zlin) }.tellButton(.ghost)
             }
             .onChange(of: item) {
                 guard let item else { return }
@@ -151,20 +173,28 @@ struct WelcomeScreen: View {
                     if let data { model.pick(data: data) } else { model.go(.state(.error, msg: "This photo couldn’t be opened.")) }
                 }
             }
-            VStack(alignment: .leading, spacing: 12) {
-                trust(Sym.device, T.safe, "Your photo is read here and never uploaded.")
-                trust(Sym.cloud, T.water, "Only the words it found go to the cloud, and you can read exactly what was sent.")
-                HStack(alignment: .top, spacing: 12) {
-                    HereIcon().frame(width: 24, height: 24)
-                    Text("The distance is measured on this device. The cloud never learns how close it got.").font(T.text(17)).fixedSize(horizontal: false, vertical: true)
-                }
+            VStack(alignment: .leading, spacing: 8) {
+                trust(Sym.device, T.safe, "Your photo never leaves this device.", bold: true)
+                Caption(t: "The sample is a real public street photo from Zlín, Czechia, with a known camera location, so you see a real measured distance.")
             }
             RingView(reachM: 7, fromM: 2_000_000, label: "A circle shrinking from country size down to a single front door",
                      caption: "From a few words in a photo, a stranger can go from a whole country to one front door. Each ring is ten times closer.", durationS: 2.6)
+            VStack(alignment: .leading, spacing: 14) {
+                H2(t: "How a check works")
+                Text("One check takes three steps. Only one of them uses the internet, and it never sees your photo.").font(T.text(17)).foregroundStyle(T.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                step(Sym.device, T.safe, "On your phone", "1. Tell reads your photo",
+                     "The phone’s built-in AI looks for anything a stranger could look up: house numbers, street and shop signs, school names, number plates, landmarks.")
+                step(Sym.cloud, T.water, "In the cloud, words only", "2. A stranger tries to find the place",
+                     "Only the words go to a large model in the cloud. It gets no photo, no location and no idea where in the picture each word was. You can read every line that was sent.")
+                step(nil, T.ink, "Back on your phone", "3. Your phone checks the answer",
+                     "It compares the stranger’s guess with the photo’s own location data and shows the real distance. The cloud never learns how close it got.")
+            }
             Button { model.pick(sample: Samples.door) } label: {
                 HStack(spacing: 14) {
                     if let url = Samples.door.url, let img = UIImage(contentsOfFile: url.path) {
                         Image(uiImage: img).resizable().aspectRatio(contentMode: .fill).frame(width: 120, height: 90).clipShape(RoundedRectangle(cornerRadius: 10))
+                            .accessibilityHidden(true)
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         Text(Samples.door.title).font(T.sign(22)).foregroundStyle(T.ink)
@@ -177,16 +207,30 @@ struct WelcomeScreen: View {
                 .shadow(color: .black.opacity(0.1), radius: 14, y: 8)
             }
             .buttonStyle(.plain)
-            Button("Or try a real street photo from Zlín, Czechia") { model.pick(sample: Samples.zlin) }
-                .tellButton(.quiet)
-                .frame(maxWidth: .infinity)
+            .accessibilityLabel("\(Samples.door.title). \(Samples.door.blurb)")
         }
     }
 
-    private func trust(_ sym: String, _ color: Color, _ text: String) -> some View {
+    private func step(_ sym: String?, _ color: Color, _ label: String, _ title: String, _ body: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                if let sym { Image(systemName: sym).font(.system(size: 14, weight: .semibold)).foregroundStyle(color) } else { HereIcon().frame(width: 16, height: 16) }
+                Text(label).font(T.text(14, bold: true)).foregroundStyle(T.ink2)
+            }
+            Text(title).font(T.sign(22)).fixedSize(horizontal: false, vertical: true)
+            Text(body).font(T.text(16)).foregroundStyle(T.ink2).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(T.raised, in: RoundedRectangle(cornerRadius: T.rControl + 4))
+        .overlay(RoundedRectangle(cornerRadius: T.rControl + 4).strokeBorder(T.rule, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func trust(_ sym: String, _ color: Color, _ text: String, bold: Bool = false) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: sym).font(.system(size: 18, weight: .semibold)).foregroundStyle(color).frame(width: 24)
-            Text(text).font(T.text(17)).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(T.text(17, bold: bold)).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

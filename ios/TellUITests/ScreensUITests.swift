@@ -114,7 +114,7 @@ extension ScreensUITests {
     /// (`xcrun simctl addmedia booted photo.jpg`). Recorded stranger results, so no cloud call.
     func testPickerWithGps() throws {
         let app = launch(["-recorded", "YES"])
-        let choose = app.buttons["Choose a photo"]
+        let choose = app.buttons["Check a photo"]
         XCTAssert(choose.waitForExistence(timeout: 20))
         choose.tap()
         sleep(4)
@@ -176,15 +176,19 @@ extension ScreensUITests {
         let check = button(app, startingWith: "Hide ")
         XCTAssert(check.waitForExistence(timeout: 5))
         let before = check.label
+        // the photo itself (its label starts with the sample's description)
+        let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH %@", "Street sign")).firstMatch
+        XCTAssert(photo.waitForExistence(timeout: 5))
         // a swipe over the photo with the brush off scrolls; it must not paint
-        let photo = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.66))
-        photo.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
         sleep(1)
         XCTAssertEqual(check.label, before, "a scroll painted the photo")
         app.swipeDown(); app.swipeDown(); sleep(1)
         app.buttons["Brush"].tap()
-        let a = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.68)), b = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.68))
-        a.press(forDuration: 0.1, thenDragTo: b)
+        // a stroke along the bottom edge of the photo, where nothing is hidden: one new part
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.95))
+            .press(forDuration: 0.1, thenDragTo: photo.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.95)))
         sleep(1)
         XCTAssertNotEqual(check.label, before, "the brush didn't paint")
         shot("18-brush")

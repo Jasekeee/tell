@@ -33,7 +33,7 @@ final class RecUITests: XCTestCase {
     /// Welcome → system photo picker → pick the newest photo → reading on the device.
     func testPicker() {
         let app = tell(["-cloudOff", "YES"])
-        let choose = app.buttons["Choose a photo"]
+        let choose = app.buttons["Check a photo"]
         XCTAssert(choose.waitForExistence(timeout: 30))
         sleep(3); mark("welcome")
         choose.tap(); mark("picker tapped")
