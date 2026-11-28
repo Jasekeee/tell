@@ -19,7 +19,7 @@ import { type Sample } from './samples';
 import { ContourField, Landing } from './Landing';
 import { DEMO_VIDEO_URL, REPO_URL } from './links';
 import * as I from './icons';
-import { recordRun, startBackend, telemetryOn } from './backend';
+import { backendIdle, recordRun, startBackend, telemetryOn } from './backend';
 
 // ---------- state ----------
 interface Photo {
@@ -59,6 +59,13 @@ export default function TellApp() {
   const [partialClues, setPartialClues] = useState<Clue[] | null>(null);
   const [dl, setDl] = useState<number | null>(null);
   const pending = useRef<Photo | null>(null);
+  // the backend (Remote Config) starts only for a browser that can read photos on device: a visitor without the
+  // on-device model sends nothing but the bot-check script (QA Nov 28). availability() is local, no network.
+  useEffect(() => {
+    void checkReader().then((r) => {
+      if (r !== 'unavailable') void startBackend();
+    });
+  }, []);
 
   const go = useCallback((s: Screen) => {
     setScreen(s);
@@ -85,7 +92,9 @@ export default function TellApp() {
       setLive({ steps: [], clues: [] });
       const input: PhotoInput = { file, gps: p.gps, sampleId: p.sample?.id };
       try {
-        await startBackend(); // Remote Config / sign-in finish BEFORE reading starts, never during it
+        // settings (Remote Config) and any telemetry still in flight finish BEFORE reading starts, never during it
+        await startBackend();
+        await backendIdle();
         const a = await analyze(input, phase, (steps, clues) => setLive({ steps, clues }));
         void recordRun(a, a.steps.some((s) => s.id === 'attack2' && s.status === 'done'));
         if (phase === 'before') {

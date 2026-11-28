@@ -8,7 +8,8 @@
  * Privacy rules for telemetry (enforced again by firestore.rules):
  * - never the photo, never clue text, never coordinates, never the exact distance;
  * - the distance only as a coarse ring (door … country), the level the DEVICE measured;
- * - sent only AFTER a check has finished, never while a photo is being read;
+ * - sent only AFTER a check has finished, never while a photo is being read (reading waits for backendIdle);
+ * - anonymous sign-in happens only then, lazily, with the first count;
  * - nothing in dev fixture/mock modes.
  */
 import { firebaseApp } from '../firebase';
@@ -49,40 +50,57 @@ async function loadRemoteConfig() {
   if (has('extract_prompt')) setExtractPrompt(getString(rc, 'extract_prompt'));
 }
 
-let uid: Promise<string | null> = Promise.resolve(null);
+/** Backend work still in flight. Reading a photo waits for it (backendIdle), so none of it lands during reading. */
+const inflight = new Set<Promise<unknown>>();
+function track<T>(p: Promise<T>): Promise<T> {
+  inflight.add(p);
+  void p.finally(() => inflight.delete(p)).catch(() => {});
+  return p;
+}
+/** Resolves when no backend request is in flight (or after `ms`). Called right before a photo is read. */
+export async function backendIdle(ms = 8000): Promise<void> {
+  const until = Date.now() + ms;
+  while (inflight.size && Date.now() < until) await withTimeout(Promise.allSettled([...inflight]), Math.max(0, until - Date.now()));
+}
+
+/**
+ * Anonymous sign-in, only when the first telemetry count is sent (after a check has finished), never before or during
+ * reading. The Auth SDK's own follow-up (accounts:lookup) is waited for too: telemetry settles before backendIdle.
+ */
+let uid: Promise<string | null> | null = null;
 async function signIn(): Promise<string | null> {
   const { getAuth, signInAnonymously } = await import('firebase/auth');
-  const cred = await signInAnonymously(getAuth(firebaseApp));
+  const auth = getAuth(firebaseApp);
+  const cred = await signInAnonymously(auth);
+  await auth.authStateReady();
   return cred.user.uid;
 }
 
 /**
- * Started on the visitor's first click, tap or key press (not when the page opens, so a visitor who only
- * reads the landing page sends no settings or sign-in requests). Reading a photo waits for it (max 4 s),
- * so these requests never happen during on-device reading and never show up as "reading" requests.
+ * Settings (Remote Config) before any reading. Started only when this browser can read photos on device (TellApp calls
+ * it once the reader is available or downloadable) and again in start(): a visitor without the on-device model, or
+ * one who only reads the landing page, sends no settings or sign-in requests. Reading waits for it (backendIdle).
  */
 let started: Promise<void> | null = null;
 export function startBackend(): Promise<void> {
-  return (started ??= (async () => {
-    const jobs: Promise<unknown>[] = [];
-    if (REMOTE_CONFIG) jobs.push(loadRemoteConfig().catch((e) => console.warn('[Tell] Remote Config skipped:', e)));
-    if (TELEMETRY) {
-      uid = signIn().catch((e) => {
-        console.warn('[Tell] anonymous sign-in skipped:', e);
-        return null;
-      });
-      jobs.push(uid);
-    }
-    await withTimeout(Promise.all(jobs), 4000);
-  })());
-}
-if (typeof window !== 'undefined') {
-  for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => void startBackend(), { once: true, capture: true, passive: true });
+  return (started ??= track(
+    (async () => {
+      if (REMOTE_CONFIG) await loadRemoteConfig().catch((e) => console.warn('[Tell] Remote Config skipped:', e));
+    })(),
+  ));
 }
 
 /** One anonymous count per finished check. Fire-and-forget; failures are ignored. */
-export async function recordRun(a: Analysis, retested: boolean) {
-  if (!TELEMETRY) return;
+export function recordRun(a: Analysis, retested: boolean): Promise<void> {
+  if (!TELEMETRY) return Promise.resolve();
+  return track(sendRun(a, retested));
+}
+async function sendRun(a: Analysis, retested: boolean) {
+  uid ??= signIn().catch((e) => {
+    console.warn('[Tell] anonymous sign-in skipped:', e);
+    uid = null; // try again next time
+    return null;
+  });
   const u = await uid;
   if (!u) return;
   const strong = shownClues(a.clues).filter((c) => c.n != null);
