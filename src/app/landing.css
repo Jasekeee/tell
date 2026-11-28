@@ -172,7 +172,9 @@
 @media (max-width: 1100px) {
   .l-arch { grid-template-columns: minmax(0, 1fr) 64px; grid-template-areas: 'dev dev' 'out wire' 'back wire' 'cloud cloud' 'cap cap'; max-width: 600px; align-items: start; }
   .l-out, .l-back { justify-items: start; padding: 16px 0 0; }
-  .l-back { padding-bottom: 16px; }
+  .l-back { padding-bottom: 16px; margin-top: 0; }
+  .l-notsent { justify-items: start; }
+  .l-notsent ul { padding: 0; }
   .l-sent { padding: 0; justify-items: start; }
   .l-wires { grid-template-columns: 1fr 1fr; gap: 0; height: 100%; padding: 16px 0; }
   .l-wire { display: grid; justify-items: center; }
