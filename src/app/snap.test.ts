@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../firebase', () => ({ ai: {}, appCheckReady: false, firebaseApp: {} }));
 import { RES, snapRead, snapShown, type Pixels } from './snap';
-import { GRID, hideRect, rectCells, type Rect } from './regions';
+import { cellsBox, GRID, hideRect, rectCells, type Rect } from './regions';
 import { hideMoreCells, shownClues } from './clueview';
 
 const N = GRID * RES;
@@ -68,7 +68,13 @@ describe('snapped clues', () => {
     const [c] = snapShown(shown, sign());
     expect(c.reads).toEqual([...shown[0].reads, { r0: 37, c0: 10, r1: 56, c1: 47 }]);
     expect(c.cellReads).toEqual(shown[0].reads);
-    expect(c.hideCells.length).toBe(new Set([...shown[0].hideCells, ...rectCells(hideRect({ r0: 37, c0: 10, r1: 56, c1: 47 }))]).size);
+    const union = new Set([...shown[0].hideCells, ...rectCells(hideRect({ r0: 37, c0: 10, r1: 56, c1: 47 }))]);
+    const hide = new Set(c.hideCells);
+    expect([...union].every((i) => hide.has(i))).toBe(true);
+    // tidy: the notched union (cells + plate) becomes one clean rectangle, adding at most 30 %
+    const b = cellsBox(c.hideCells)!;
+    expect(Math.round(b.w * GRID) * Math.round(b.h * GRID)).toBe(c.hideCells.length);
+    expect(c.hideCells.length).toBeLessThanOrEqual(union.size * 1.3);
   });
   it('finds the house-number plate next to a wrong Nano cell, and leaves the street sign to its own clue (the Zlín "32")', () => {
     const px = sign().fill({ r0: 32, c0: 77, r1: 39, c1: 85 }, YELLOW).fill({ r0: 34, c0: 79, r1: 37, c1: 83 }, [20, 20, 20]);

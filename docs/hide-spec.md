@@ -46,8 +46,20 @@ assume). For each group:
 - If `reads` is empty: `rough` = the first coarse box (or none). **A rough-only clue hides nothing by default.** It is drawn
   as a dashed box ("roughly here") and its Fix row says "Tell only knows roughly where this is (the dashed box). Brush over it."
   (no box at all: "Tell doesn't know where this is in the photo. Brush over it."). It has no checkbox.
-- `hideCells` = the union of `cells(hideRect(read, 0))` over `reads`. **Union, never a bounding box**: a clue read in two
-  far-apart places gets two small areas.
+- `raw` = the union of `cells(hideRect(read, 0))` over `reads`. **Never a bounding box across separate pieces**: a
+  clue read in two far-apart places gets two small areas.
+- **Tidy shapes** (`tidyCells`, `TIDY_MAX = 0.3`): each 4-connected group of a clue's cells becomes its bounding
+  rectangle when that rectangle has at most `1.3 x` the group's cells (an L or a step under a sign); otherwise the
+  group stays as it is. Separate groups are never joined; nothing is removed.
+- **Budget** (`tidyWithin`, `DEFAULT_MAX = 0.25`): clues are tidied in order of fewest added cells (ties: lower clue
+  number), and a clue's tidy shape is kept only while the union of all clues' cells stays
+  `<= 0.25 x 96 x 96 = 2304` cells; otherwise that clue keeps `raw`. `hideCells` = the result.
+- **Weak reads that say part of a strong clue fold into it** (`sameWords`): words = NFD-normalised, accents stripped,
+  lower-case, split on anything that is not a letter or digit. A weak clue (not `isStrong`) whose words all appear in a
+  strong member's words, or the other way round, is appended to that clue's `members` (first such clue in display
+  order) and is not listed as "Also noticed, low risk". The side whose words must all appear has to join to at least
+  2 characters (a lone "S" folds nothing). Folded reads add no hide area. Example: "32 REVOLUCI" (other) folds into
+  the house number "32", so the proof page numbers that sent line 1 (`shownNumber`).
 - The Fix screen pre-fills the union of `hideCells` over all numbered clues. The clue checkbox is on when all of the
   clue's `hideCells` are hidden; toggling it adds or removes exactly those cells.
 
@@ -76,8 +88,9 @@ A better box from the device is **added** to a clue; it never replaces anything.
 pixels; iOS may use Vision text/rectangle boxes instead (`ios/Tell/Pixels/TextLocator.swift`). Either way:
 
 - **Rule 1 (security): snapping only adds coverage.** `reads` = the clue's own fine read boxes (all of them, unchanged)
-  followed by the refined boxes (deduplicated). `hideCells` = union of `hideRect(r, 0)` over that list, so it always
-  contains the unsnapped `hideCells`. A wrong snap (e01: a corner of blue tiles) can only grey out a little extra; it
+  followed by the refined boxes (deduplicated). `raw` = the unsnapped `hideCells` ∪ `cells(hideRect(r, 0))` over that
+  list; then the same tidy + budget pass over all numbered clues (section 3). So it always contains the unsnapped
+  `hideCells`. A wrong snap (e01: a corner of blue tiles) can only grey out a little extra; it
   can never uncover the text Nano read. Test: `snap.test.ts`, "snapping only ever adds coverage" (every fixture photo,
   four synthetic busy images).
 - `cellReads` = the clue's original fine read boxes (set only when something was added).
@@ -111,9 +124,10 @@ Web algorithm, on a 192x192 RGBA thumbnail of the upright photo (2x2 samples per
 4. Result in cells: `floor(y0/2), floor(x0/2), ceil(y1/2), ceil(x1/2)`.
 
 Measured on the 23 real photos (Nov 25 Nano output), default hidden without → with snapping:
-Zlín (Nov 25 read) 14.6 → 22.0 % and (Nov 28 read, the sample) 15.4 → 23.1 % (sign + the yellow 32 plate, found
-by the nearby search when Nano's cell missed it),
-e08 9.1 → 15.3 % (Cape Town road sign), e01 20.9 → 21.5 % (a corner of blue tiles: a harmless extra), all others
+Zlín (Nov 25 read) 14.6 → 22.0 % and (Nov 28 read, the sample) 15.4 → 24.5 % (sign + the yellow 32 plate, found
+by the nearby search when Nano's cell missed it; the 32 area is tidied to a rectangle, the sign's tidy would pass the
+25 % budget so it keeps its stepped shape),
+e08 9.1 → 18.1 % (Cape Town road sign, tidied), e01 20.9 → 21.5 % (a corner of blue tiles: a harmless extra), all others
 unchanged; every photo stays under 25 %. 8–40 ms per photo. A sky false positive on e11 is rejected by the
 enclosed-letters test. Synthetic cases: `src/app/snap.test.ts`.
 
@@ -129,7 +143,7 @@ Input: the clues shown before hiding (`before`, already snapped), the re-check's
 2. For each clue in `still`, for each distinct rect in `reads ∪ cellReads`:
    `stepOf(rect, H)` = the largest `s >= 0` with `cells(hideRect(rect, s)) ⊆ H` (stop at the first `s` that is not
    fully hidden, or when `hideRect(rect, s) == hideRect(rect, s-1)`), or `-1` if not even step 0 is hidden.
-   Add `cells(hideRect(rect, stepOf + 1))`.
+   Add `tidyCells` of the union of `cells(hideRect(rect, stepOf + 1))` over those rects (no budget: the user asked).
 3. Add the default `hideCells` of every numbered clue of `shownClues(after)` (snapped the same way): the re-check
    may have read it in a new place.
 4. Never remove anything from `H` (what the user brushed stays).
@@ -165,7 +179,13 @@ second press.
   pixel edges grown by 1 px on every side (no seam of the original), re-encoded as JPEG 0.92 from a canvas, so no EXIF
   (no GPS) survives. No blur, no mosaic: nothing of the hidden colour or texture is left.
 - Result screen and Fix screen outlines: one outline per 4-connected group of a clue's `hideCells` (its bounding box),
-  the clue's number on the first group (top-most, then left-most); a rough-only clue gets its dashed coarse box.
+  the clue's number on the first group (a group containing a snapped plate first, then top-most, then left-most); a
+  rough-only clue gets its dashed coarse box.
+- **One outline for one sign** (`SAME_IOU = 0.6`): outlines are added clue by clue in display order; an outline whose
+  box has IoU `>= 0.6` with an existing outline of the same kind (dashed or not) joins it: the box becomes the bounding
+  box of both and the numbers sit side by side, sorted ("2 3"). Zlín (Nov 28 read): the two street-sign clues on the
+  blue sign share one outline (IoU 0.66).
+- A box shorter than 14 % of the photo, not at its top, gets its number tags just above it, not over the sign.
 
 ## 8. Cases with expected outputs
 
@@ -175,7 +195,9 @@ All in `src/app/hide-cases.json` (generated by `GEN_HIDE_CASES=1 npx vitest run 
 - `hideRect`: 8 reads x steps 0–3, including edge clipping, a 1-cell read and the whole photo.
 - `brushRect`: 5 cases, unclipped.
 - `photos`: the Zlín sample (Nov 28 read), the door sample (hand-written stand-in clues) and 22 eval photos (incl. e02, the Nov 25 Zlín read), each with its merged clues
-  and the expected numbered clues (text, type, `reads`, `rough`, `hideCells` count, outline groups), `defaultHidden`,
+  and the expected numbered clues (text, type, `members` texts incl. folded weak reads, `reads`, `rough`, `hideCells`
+  count, outline groups), `outlines` (rect in cells + numbers, after the IoU merge), `lowRisk` (the "Also noticed"
+  texts), `defaultHidden`,
   and `hideMore` = cell counts after 1, 2, 3 presses when the re-check still reads every clue. These do not include
   snapping (it needs pixels).
 

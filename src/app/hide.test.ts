@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../firebase', () => ({ ai: {}, appCheckReady: false, firebaseApp: {} }));
 import cases from './hide-cases.json';
 import type { Clue } from '../extract';
-import { hideMoreCells, shownClues, tagGroups } from './clueview';
-import { brushRect, cellsBox, clueCells, components, GRID, hiddenFraction, hideRect, MAX_SIDE, readBox, rectCells, rowRuns, stepOf, type Rect } from './regions';
+import { hideMoreCells, shownClues, shownNumber, tagGroups } from './clueview';
+import { brushRect, cellsBox, clueCells, components, GRID, hiddenFraction, hideRect, MAX_SIDE, readBox, rectCells, rowRuns, stepOf, tidyCells, type Rect } from './regions';
 import { expectFor } from './hide-cases.gen.test';
 
 const R = (r: Rect) => [r.r0, r.c0, r.r1, r.c1];
@@ -148,5 +148,70 @@ describe('painting', () => {
   it('a brush is clipped to the photo when painted', () => {
     expect(rectCells(brushRect(0, 0, 8))).toHaveLength(4 * 4);
     expect(cellsBox(rectCells(brushRect(95, 95, 16)))).toEqual({ x: 87 / 96, y: 87 / 96, w: 9 / 96, h: 9 / 96 });
+  });
+});
+
+describe('tidy shapes (round 3)', () => {
+  const L = [...rectCells({ r0: 0, c0: 0, r1: 10, c1: 10 }), ...rectCells({ r0: 8, c0: 8, r1: 12, c1: 12 })];
+  it('a notched group becomes its bounding rectangle when that adds at most 30 %', () => {
+    const t = tidyCells(L);
+    expect(t.length).toBe(12 * 12); // 100 + 16 - 4 = 112 cells, the 144-cell box adds 29 %
+    expect(L.every((i) => t.includes(i))).toBe(true);
+  });
+  it('stays as it is when the rectangle would add more than 30 %', () => {
+    const diag = [...rectCells({ r0: 0, c0: 0, r1: 10, c1: 10 }), ...rectCells({ r0: 9, c0: 9, r1: 19, c1: 19 })];
+    expect(tidyCells(diag).length).toBe(new Set(diag).size);
+  });
+  it('never joins separate pieces', () => {
+    const apart = [...rectCells({ r0: 0, c0: 0, r1: 4, c1: 4 }), ...rectCells({ r0: 0, c0: 6, r1: 4, c1: 10 })];
+    expect(tidyCells(apart).length).toBe(32);
+  });
+  it('every photo still hides under 25 % by default, and each clue only grew', () => {
+    for (const p of photos) {
+      expect(p.expect.defaultHidden / GRID ** 2, p.id).toBeLessThan(0.25);
+      for (const c of shownClues(p.clues).filter((s) => s.n != null)) {
+        const raw = new Set(c.reads.flatMap((r) => rectCells(hideRect(r))));
+        expect([...raw].every((i) => c.hideCells.includes(i)), `${p.id} ${c.text}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe('one outline for one sign (round 3)', () => {
+  it('two clues whose areas nearly coincide get one outline with both numbers', () => {
+    const clues: Clue[] = [
+      { type: 'street_sign', text: 'Třída Tomáše Bati', region: 'r0c0/bottom', confidence: 0.9 },
+      { type: 'street_sign', text: 'Zlín-město', region: 'r0c0/bottom', confidence: 0.9 },
+      { type: 'house_number', text: '32', region: 'r1c1/center', confidence: 0.9 },
+    ];
+    const g = tagGroups(shownClues(clues));
+    expect(g.map((x) => x.nums)).toEqual([[1], [2, 3]]);
+  });
+  it('different places keep separate outlines', () => {
+    const g = tagGroups(shownClues([
+      { type: 'street_sign', text: 'Baker Street', region: 'r0c0/top-left', confidence: 1 },
+      { type: 'house_number', text: '221B', region: 'r0c0/top', confidence: 1 },
+    ]));
+    expect(g).toHaveLength(2);
+  });
+});
+
+describe('a weak read that says part of a strong clue is that clue (round 3)', () => {
+  it('"32 REVOLUCI" folds into the house number 32: not "low risk", same number on the proof page', () => {
+    const shown = shownClues(zlin.clues);
+    expect(shown.filter((c) => c.n == null).map((c) => c.text)).not.toContain('32 REVOLUCI');
+    const n32 = shown.find((c) => c.text === '32')!;
+    expect(n32.members.map((m) => m.text)).toContain('32 REVOLUCI');
+    expect(shownNumber({ type: 'other', text: '32 REVOLUCI', region: 'top-right', confidence: 0.9 }, shown)).toBe(n32.n);
+    expect(n32.hideCells).toEqual(shownClues(zlin.clues.filter((c) => c.text !== '32 REVOLUCI')).find((c) => c.text === '32')!.hideCells);
+  });
+  it('unrelated weak reads stay listed, and a lone letter folds nothing', () => {
+    const shown = shownClues([
+      { type: 'house_number', text: '32', region: 'r0c0/top', confidence: 1 },
+      { type: 'street_sign', text: 'S', region: 'r1c1/top', confidence: 1 },
+      { type: 'architecture', text: 'Grey stone wall', region: 'center', confidence: 0.9 },
+      { type: 'other', text: "Rue's corner", region: 'left', confidence: 0.9 },
+    ]);
+    expect(shown.filter((c) => c.n == null).map((c) => c.text)).toEqual(['Grey stone wall', "Rue's corner"]);
   });
 });

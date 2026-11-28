@@ -9,7 +9,7 @@ vi.mock('../firebase', () => ({ ai: {}, appCheckReady: false, firebaseApp: {} })
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { mergeClues, type Clue } from '../extract';
-import { hideMoreCells, shownClues } from './clueview';
+import { hideMoreCells, shownClues, tagGroups } from './clueview';
 import { brushRect, cellsBox, components, GRID, hideRect, MAX_SIDE, PAD, readBox, STEP, type Rect } from './regions';
 
 const R = (r: Rect) => [r.r0, r.c0, r.r1, r.c1];
@@ -30,6 +30,7 @@ export function expectFor(clues: Clue[]) {
       n: c.n,
       text: c.text,
       type: c.type,
+      members: c.members.map((m) => m.text),
       reads: c.reads.map(R),
       rough: c.rough ? R(c.rough) : null,
       hideCells: c.hideCells.length,
@@ -38,6 +39,13 @@ export function expectFor(clues: Clue[]) {
         return [Math.round(b.y * GRID), Math.round(b.x * GRID), Math.round((b.y + b.h) * GRID), Math.round((b.x + b.w) * GRID)];
       }).sort((a, b) => a[0] - b[0] || a[1] - b[1]),
     })),
+    // outlines in cells [r0, c0, r1, c1] with their number tags, as the Result and Fix screens draw them
+    outlines: tagGroups(shownClues(clues)).map((g) => ({
+      rect: [Math.round(g.box.y * GRID), Math.round(g.box.x * GRID), Math.round((g.box.y + g.box.h) * GRID), Math.round((g.box.x + g.box.w) * GRID)],
+      nums: g.nums,
+      rough: !!g.rough,
+    })),
+    lowRisk: shownClues(clues).filter((c) => c.n == null).map((c) => c.text),
     defaultHidden: hidden.size,
     hideMore: more,
   };

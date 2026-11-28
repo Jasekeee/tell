@@ -107,6 +107,28 @@ export const sameRect = (a: Rect, b: Rect) => a.r0 === b.r0 && a.c0 === b.c0 && 
 /** The area "Hide more" adds for one read: one step past what is already hidden around it. */
 export const growRect = (read: Rect, hidden: Set<number>): Rect => hideRect(read, stepOf(read, hidden) + 1);
 
+/** A tidy area may add at most this share over the pieces it replaces (owner spec: clean rectangles, ≤ 30 % more). */
+export const TIDY_MAX = 0.3;
+
+/**
+ * Clean shapes: each 4-connected group of cells becomes its bounding rectangle when that adds at most TIDY_MAX over
+ * the group (an L or a step under a sign); otherwise the group stays as it is. Separate groups are never joined,
+ * and nothing is ever removed.
+ */
+export function tidyCells(cells: Iterable<number>): number[] {
+  const out = new Set<number>();
+  for (const comp of components(new Set(cells))) {
+    const b = cellsBox(comp)!;
+    const rect = { r0: Math.round(b.y * GRID), c0: Math.round(b.x * GRID), r1: Math.round((b.y + b.h) * GRID), c1: Math.round((b.x + b.w) * GRID) };
+    const box = (rect.r1 - rect.r0) * (rect.c1 - rect.c0);
+    (box <= comp.length * (1 + TIDY_MAX) ? rectCells(rect) : comp).forEach((i) => out.add(i));
+  }
+  return [...out];
+}
+
+/** The hide cells of one clue: the union of its areas, tidied. */
+export const areaCells = (rects: Rect[]): number[] => tidyCells(rects.flatMap((r) => rectCells(r)));
+
 /** A square brush of `size` cells centred on (row, col), clipped to the photo. */
 export function brushRect(row: number, col: number, size: number): Rect {
   const r0 = row - Math.floor(size / 2), c0 = col - Math.floor(size / 2);

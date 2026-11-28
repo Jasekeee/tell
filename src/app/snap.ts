@@ -7,7 +7,7 @@
  * wrong snap cannot uncover the real text. Exact rules: docs/hide-spec.md, "Snapping".
  */
 import { GRID, hideRect, rectCells, sameRect, type Rect } from './regions';
-import type { ShownClue } from './clueview';
+import { tidyWithin, type ShownClue } from './clueview';
 
 /** Samples per cell side: the snap works on a (GRID*RES)^2 thumbnail stretched to the grid (192 x 192). */
 export const RES = 2;
@@ -211,7 +211,7 @@ export function snapShown(shown: ShownClue[], px: Pixels | null | undefined): Sh
   if (!px || !SNAP_ON) return shown;
   const own = shown.map((c) => c.reads.map((r) => snapRead(px, r)).filter((p) => p != null));
   const claimed = own.flat();
-  return shown.map((c, k) => {
+  const out = shown.map((c, k) => {
     if (!c.reads.length) return c;
     let plates = own[k];
     if (!plates.length && PLATE_TYPES.has(c.type)) {
@@ -223,6 +223,12 @@ export function snapShown(shown: ShownClue[], px: Pixels | null | undefined): Sh
     }
     if (!plates.length) return c;
     const reads = [...c.reads, ...plates].filter((r, i, all) => all.findIndex((o) => sameRect(o, r)) === i);
-    return { ...c, reads, cellReads: c.reads, hideCells: [...new Set(reads.flatMap((r) => rectCells(hideRect(r))))] };
+    // rule 1: start from the unsnapped cells (already tidied or not) and only add
+    return { ...c, reads, cellReads: c.reads, hideCells: [...new Set([...c.hideCells, ...reads.flatMap((r) => rectCells(hideRect(r)))])] };
   });
+  // clean shapes within the default budget, now that the plates are in (still only adds)
+  tidyWithin(out.map((c) => (c.n != null ? c.hideCells : []))).forEach((cells, k) => {
+    if (out[k].n != null && cells.length !== out[k].hideCells.length) out[k] = { ...out[k], hideCells: cells };
+  });
+  return out;
 }
