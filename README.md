@@ -51,6 +51,7 @@ Then:
   known. Tell **measures** how far the stranger's guess landed, on your device.
 - **The *First day of school* card** is an illustration made for Tell (fictional door, street and school). It has no GPS,
   so you see Tell's **no-GPS mode**: the clues it found and the hide tool, but no distance and no place.
+  <!-- NOGPS-SKIP (pending): add "Nothing is sent to the cloud for it." -->
 - **"Choose a photo"** checks one of your own. A phone photo with location data gets a measured distance.
 - After each check, **"See what was sent"** opens the Proof page: requests counted while the photo was being read, the exact
   text sent to the cloud, and where each step ran (`on_device` / `in_cloud`, straight from the SDK).
@@ -115,7 +116,11 @@ flowchart LR
 | Measure distance | (no model) | Device, plain math | Guess point + the photo's GPS |
 | Hide + re-check | `ONLY_ON_DEVICE`, then the stranger test as above | As above | As above |
 
-Every check uses both sides. Where a call may run is decided by what it is allowed to see (next section).
+A check that has clue text to send uses both sides; if nothing readable is left (after hiding), no stranger is asked
+and nothing is sent. Where a call may run is decided by what it is allowed to see (next section).
+<!-- NOGPS-SKIP (pending engineering change, not in the live app as of Nov 28): once photos without location data skip
+the stranger test, add here: "A photo without location data never reaches the cloud at all: there is nothing to
+measure the guess against, so Tell shows the on-device clues and "can't measure", and sends nothing." -->
 
 ## Privacy decides the direction of the fallback
 
@@ -127,11 +132,11 @@ Firebase AI Logic has two hybrid modes, and Tell uses each one only where its fa
   failure, because it happens exactly when the user can't tell. So nothing in Tell uses `PREFER_ON_DEVICE`.
 - **Text may fall back to the device.** The stranger test carries only clue text, so falling back the other way is safe.
   Its last attempt uses `PREFER_IN_CLOUD` with `onDeviceParams` and a JSON `responseConstraint`
-  ([src/attack.ts#L194-L209](src/attack.ts#L194-L209), [src/app/engine.ts#L253-L255](src/app/engine.ts#L253-L255)).
+  ([src/attack.ts#L225-L240](src/attack.ts#L225-L240), [src/app/engine.ts#L284](src/app/engine.ts#L284)).
   When the cloud can't answer, the SDK itself runs the test on Gemini Nano. Tell labels the result from the SDK's
   `inferenceSource`: a notice on the result, the reading step, and `on_device` in the Proof table. It never shows this
   result in the green "far away" colour and never says "Safe to post" on this weaker test
-  ([src/app/TellApp.tsx#L290-L302](src/app/TellApp.tsx#L290-L302), [#L636-L638](src/app/TellApp.tsx#L636-L638)).
+  ([src/app/TellApp.tsx#L329-L341](src/app/TellApp.tsx#L329-L341), [#L734-L736](src/app/TellApp.tsx#L734-L736)).
 - **A test enforces both directions.** A source scan fails the build if `PREFER_ON_DEVICE` appears anywhere, if
   `PREFER_IN_CLOUD` appears outside `src/attack.ts`, or if `src/extract.ts` uses anything but `ONLY_ON_DEVICE`
   ([src/app/app.test.ts](src/app/app.test.ts), "hybrid inference boundaries").
@@ -153,10 +158,10 @@ cloud one, which is why Tell treats it as the weaker test and asks you to check 
    *"We won't upload your photo."* ([src/extract.ts#L65-L80](src/extract.ts#L65-L80))
 2. **Check the answer's origin.** Every extraction result whose `inferenceSource` isn't
    `"on_device"` is thrown away, in the reader and again in the app pipeline
-   ([src/extract.ts#L172-L176](src/extract.ts#L172-L176), [src/app/engine.ts#L154-L155](src/app/engine.ts#L154-L155)).
+   ([src/extract.ts#L172-L176](src/extract.ts#L172-L176), [src/app/engine.ts#L182](src/app/engine.ts#L182)).
 3. **Count the requests.** A request monitor is installed *before* Firebase loads
    ([src/main.tsx#L5-L6](src/main.tsx#L5-L6), [src/netwatch.ts#L77](src/netwatch.ts#L77)). The Proof page
-   ([src/app/TellApp.tsx#L713](src/app/TellApp.tsx#L713)) shows how many requests left the page while the photo
+   ([src/app/TellApp.tsx#L841](src/app/TellApp.tsx#L841)) shows how many requests left the page while the photo
    was being read, and states what was counted: fetch, XHR, beacon and WebSocket calls from the page. The stranger
    test's own text-only request can run at the same time, so it is listed separately, in full. The page also shows
    whether any request carried image data, and the exact request body that went to the stranger.
@@ -172,33 +177,35 @@ none landed within 100 m. One "street"-level claim was **2,132 km** off (e13: "M
 stranger placed it about 2,100 km away).
 
 So every level and distance on screen is **measured by the device** (the photo's GPS against the
-stranger's guess, [src/app/engine.ts#L209-L210](src/app/engine.ts#L209-L210)). The claim appears only on the Proof
+stranger's guess, [src/app/engine.ts#L238](src/app/engine.ts#L238)). The claim appears only on the Proof
 page, labelled "The stranger thought… Its own claim, not trusted." "Safe to post" means: the device's own re-check
 finds no strong clue left, **and** (with GPS) the guess lands at least 5 km away, **and** the cloud stranger (not the
 on-device fallback) made that guess, **and** the whole photo was read (the close-up pass didn't fail), **and** no
-printed coordinates are still readable ([src/app/TellApp.tsx#L636-L638](src/app/TellApp.tsx#L636-L638)).
+printed coordinates are still readable ([src/app/TellApp.tsx#L734-L736](src/app/TellApp.tsx#L734-L736)).
 
 ## Privacy and anti-doxxing
 
 Tell could be misused to try to locate *other people's* photos. It is designed so that it doesn't help you do that
 (see Limitations for what it can't prevent):
 
+<!-- NOGPS-SKIP (pending): once it ships, start the bullet below with "For a photo without location data (likely
+someone else's), nothing is sent to the cloud at all." and say the stranger's claim on the Proof page no longer applies. -->
 - **No GPS, no location.** For a photo without location data (likely someone else's), Tell shows the
   clues it found and lets you hide them, but **never** a distance, a measured level, a place name or the
   stranger's reasoning. It says plainly that it can't measure this photo. The stranger's own level claim
   appears only on the Proof page, marked as an untrusted claim.
 - **Guessed coordinates are never displayed**, for any photo. They are used once, on the device, to
-  compute the distance, then dropped ([src/app/engine.ts#L193](src/app/engine.ts#L193), `liveAttack`).
+  compute the distance, then dropped ([src/app/engine.ts#L238](src/app/engine.ts#L238), `liveAttack`).
 - **The stranger gets clue text only.** No image, no grid region, no EXIF, and no
-  `toolConfig.retrievalConfig.latLng` ([src/attack.ts#L99-L115](src/attack.ts#L99-L115),
-  [src/attack.ts#L170-L174](src/attack.ts#L170-L174)).
+  `toolConfig.retrievalConfig.latLng` ([src/attack.ts#L116-L130](src/attack.ts#L116-L130),
+  [src/attack.ts#L203](src/attack.ts#L203)).
 - **Coordinates printed on a photo never go to the cloud.** A GPS stamp, a DMS reading (49°13′), a plus code, a
   decimal-comma form ("49,2254 17,6690"), or a pair split across two clues ("Bus stop 49.22" + "Platform 17.66") is
   kept on the device. It always counts as a strong clue, and while any is readable Tell says "Coordinates still
-  readable", never "Safe to post" ([src/attack.ts#L59-L97](src/attack.ts#L59-L97),
-  [src/app/engine.ts#L105-L107](src/app/engine.ts#L105-L107), [src/app/engine.ts#L301](src/app/engine.ts#L301)).
+  readable", never "Safe to post" ([src/attack.ts#L59-L114](src/attack.ts#L59-L114),
+  [src/app/engine.ts#L130-L133](src/app/engine.ts#L130-L133), [src/app/engine.ts#L330](src/app/engine.ts#L330)).
 - **A partial read is never called safe.** If the close-up pass fails, Tell shows what it found but says "Couldn't
-  read all of it" instead of "Safe to post" ([src/app/engine.ts#L374-L375](src/app/engine.ts#L374-L375)).
+  read all of it" instead of "Safe to post" ([src/app/engine.ts#L419](src/app/engine.ts#L419)).
 - **Google Maps grounding is off today** (the free tier doesn't include it). It is built so that, when switched on, it
   can be used only for photos with GPS and only for the cloud stranger, because its required source list points at
   places near the guess. This is hard-coded: the Remote Config switch can't change it
@@ -241,16 +248,21 @@ scripted ([scripts/maps-test.mjs](scripts/maps-test.mjs)) and needs billing on t
 | App init, App Check (reCAPTCHA Enterprise; debug token in dev only), `getAI(GoogleAIBackend, { useLimitedUseAppCheckTokens: true })` | [src/firebase.ts#L33](src/firebase.ts#L33), [#L43](src/firebase.ts#L43) |
 | On-device clue extraction, `ONLY_ON_DEVICE`, JSON Schema via `onDeviceParams.promptOptions.responseConstraint` | [src/extract.ts#L65-L77](src/extract.ts#L65-L77) |
 | On-device model download (`initializeDeviceModel`, needs a click) | [src/extract.ts#L82-L89](src/extract.ts#L82-L89) |
-| Cloud stranger, `ONLY_IN_CLOUD`, thinking LOW, optional `googleMaps` tool | [src/attack.ts#L209](src/attack.ts#L209) |
-| Hybrid stranger: `PREFER_IN_CLOUD` + `onDeviceParams`, the SDK falls back to Gemini Nano (text only) | [src/attack.ts#L194-L208](src/attack.ts#L194-L208) |
-| Free-tier fallback chain, then the hybrid last attempt and "daily limit" detection | [src/app/engine.ts#L160-L264](src/app/engine.ts#L160-L264) |
+| Cloud stranger, `ONLY_IN_CLOUD`, thinking LOW, optional `googleMaps` tool | [src/attack.ts#L240](src/attack.ts#L240) |
+| Hybrid stranger: `PREFER_IN_CLOUD` + `onDeviceParams`, the SDK falls back to Gemini Nano (text only) | [src/attack.ts#L225-L238](src/attack.ts#L225-L238) |
+| Free-tier fallback chain, then the hybrid last attempt and "daily limit" detection | [src/app/engine.ts#L220-L292](src/app/engine.ts#L220-L292) |
 | Google Maps sources display (title, link, "Google Maps" attribution) | [src/app/MapsSources.tsx](src/app/MapsSources.tsx) |
 | Remote Config (model, grounding, thinking, thresholds, prompt wording) | [src/app/backend.ts#L28](src/app/backend.ts#L28), [remoteconfig.template.json](remoteconfig.template.json) |
-| Anonymous Auth + Firestore Lite usage count | [src/app/backend.ts#L55](src/app/backend.ts#L55), [#L77](src/app/backend.ts#L77), [firestore.rules](firestore.rules) |
+| Anonymous Auth + Firestore Lite usage count | [src/app/backend.ts#L72-L74](src/app/backend.ts#L72-L74), [#L129-L130](src/app/backend.ts#L129-L130), [firestore.rules](firestore.rules) |
 | Hosting with security headers (no referrer; geolocation, camera and microphone switched off) | [firebase.json](firebase.json) |
 | Eval only (never imported by the product): cloud grader on public photos | [src/eval/cloudGrade.ts#L24](src/eval/cloudGrade.ts#L24) |
 
-## iOS app
+## Bonus: an iOS port
+
+**The web app is the hackathon entry.** The iOS app is a bonus port: the same idea on a phone, with on-device
+reading on the phone's own built-in model (Apple Foundation Models, **not** Firebase AI Logic) and the cloud stranger
+through Firebase AI Logic. It is not the same hybrid app: Firebase AI Logic on iOS has no `InferenceMode`, so the
+phone's fallback to its own model is written by hand.
 
 **Status: verified in the iOS Simulator only. Not yet run on a physical iPhone.**
 
@@ -259,7 +271,7 @@ scripted ([scripts/maps-test.mjs](scripts/maps-test.mjs)) and needs billing on t
 | ![iOS Simulator: result with the cloud stranger, 478 m](docs/img/ios-1-result-cloud.jpg) | ![iOS Simulator: the on-device stranger notice](docs/img/ios-2-on-device-stranger.jpg) |
 | **iOS Simulator, Nov 26.** Live cloud stranger on the Zlín sample: it claimed street level within 50 m; the phone measured 478 m. | **iOS Simulator, Nov 26.** The cloud couldn't be reached, so the same text-only test ran on Apple's on-device model, labelled as the weaker test. |
 
-A native SwiftUI app for iOS 27 in [ios/](ios/), with the same loop and the same rules as the web app:
+A native SwiftUI app for iOS 27 in [ios/](ios/). The steps and the privacy rules follow the web app; the models differ:
 
 | | Web | iOS |
 |---|---|---|
@@ -323,7 +335,7 @@ Evaluation:
   rougher than the cloud's (see the table above). Tell labels it and never says "Safe to post" on it.
 - **Close-ups find more but invent more** (9 of the 12 false clues the grader flagged came from close-ups), so the
   user sees the clues before hiding them.
-- **Desktop Chrome only on the web** today: Gemini Nano isn't on mobile browsers. The iOS app (above) is verified in the Simulator only so far.
+- **Desktop Chrome only on the web** today: Gemini Nano isn't on mobile browsers. The iOS port (above) reads photos with Apple's model, not Firebase AI Logic, and is verified in the Simulator only so far.
 - **The free tier is small** (5 requests per minute per model, plus daily caps). Tell falls back across models and shows
   a calm "daily limit" state.
 

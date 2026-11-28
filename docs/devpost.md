@@ -5,6 +5,15 @@
 > before submitting, change the two lines that say so (search "Simulator" and "Maps grounding"). Every number here comes
 > from our own measurements (`results/REPORT.md`, and the Nov 26–28 live runs on the Zlín sample) or from the code. Don't
 > add any others. Make the GitHub repo **public** before submitting.
+>
+> **Pending (not in the live app as of Nov 28): photos without location data skip the stranger test.** When that commit
+> lands, make these three edits, and only then:
+> 1. Testing instructions: after "(clues only, no distance or place)" add "; nothing is sent to the cloud for it".
+> 2. "Anti-doxxing by design": after "A photo without GPS is probably someone else's." add "For those, nothing leaves
+>    the device at all: there is no location to check a guess against, so Tell doesn't ask the stranger."
+>    and change the next sentence's start to "Tell shows the clues it found…".
+> 3. "Accomplishments", the anti-doxxing list: change "No GPS means no distance, no place and no reasoning shown." to
+>    "No GPS means nothing is sent, and no distance, place or reasoning is shown."
 
 ## Form fields
 
@@ -12,7 +21,7 @@
 |---|---|
 | Project name | Tell |
 | Tagline (≤ 60 chars) | See how close a stranger could get before you post. |
-| Platform | **Web/Chrome** (main). Also **iOS**: the same app in SwiftUI, shown in the video, verified in the Simulator |
+| Platform | **Web/Chrome**: this is the entry. Bonus: an **iOS** port (SwiftUI) of the same idea, shown in the video, verified in the Simulator. It reads photos with the phone's built-in model (Apple Foundation Models); only its cloud stranger uses Firebase AI Logic |
 | New or existing project | New. Built during the submission period (first commit Nov 23, 2026), with an AI coding assistant. No pre-existing code |
 | Code | https://github.com/Jasekeee/tell (Apache-2.0) |
 | Try it out | https://tell-hybrid.web.app (and the GitHub repo) |
@@ -135,8 +144,11 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
   device, the device verifies the cloud, no coordinates are displayed, and the Maps display rules hold. A source scan fails the build if `PREFER_ON_DEVICE`
   appears anywhere, if `PREFER_IN_CLOUD` appears outside the text-only stranger, or if pixel reading uses any mode but
   `ONLY_ON_DEVICE`.
-- **iOS app (verified in the Simulator; not yet on a physical iPhone):** SwiftUI for
-  iOS 27, with the same loop and rules.
+- **Bonus: an iOS port (verified in the Simulator; not yet on a physical iPhone).** The web app is the entry. The iOS
+  app is the same idea on a phone, in SwiftUI for iOS 27: on-device reading with the phone's own built-in model (Apple
+  Foundation Models, not Firebase AI Logic), and the cloud stranger through Firebase AI Logic. It is not the same hybrid
+  app: Firebase AI Logic on iOS has no `InferenceMode`, so the phone's fallback is written by hand. The steps and privacy
+  rules follow the web app.
   - **Reading:** Apple Foundation Models (`SystemLanguageModel.default`) reads the photo with image input, after checking
     `capabilities.contains(.vision)`. Without that capability, Vision text recognition plus a text-only pass on the same
     model reads it instead.
@@ -227,7 +239,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 
 - **Maps grounding** for photos with GPS: built, display rules tested, waiting for a paid tier. A grounded stranger is
   closer to a real one, so Tell's warning would be closer to the real risk.
-- **iOS on real phones:** the app is built and verified in the Simulator; next is the physical iPhone test.
+- **iOS on real phones:** the port is built and verified in the Simulator; next is the physical iPhone test.
 - **More than text:** faces of children, famous views, reflections in windows, visible screens.
 - **Check before posting, everywhere:** a share-sheet step on mobile, and an optional browser extension that checks a
   photo before you upload it to a social site.
@@ -239,7 +251,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 `firebase-app-check` · `recaptcha-enterprise` · `firebase-remote-config` · `firebase-authentication` · `cloud-firestore` ·
 `firebase-hosting` · `react` · `typescript` · `vite` · `vitest` · `playwright` · `exifr` · `wikimedia-commons`
 
-`apple-foundation-models` · `swiftui` · `swift` (the iOS app)
+`apple-foundation-models` · `swiftui` · `swift` (the bonus iOS port; Apple's model does its on-device reading, `firebase-ai-logic` its cloud stranger)
 
 Add `grounding-with-google-maps` only if Maps is switched on before submitting.
 
