@@ -13,6 +13,8 @@ export interface ShownClue {
   cells: number[]; // where Nano read it (the read cells of the members used for placing it)
   /** Fine read boxes (closer-look cells) used for hiding: one area each, never merged into one bounding box. */
   reads: Rect[];
+  /** Set when `reads` were snapped to plates (snap.ts): Nano's own cells, which "Hide more" also grows. */
+  cellReads?: Rect[];
   /** No fine read: the whole-photo 3x3 cell, drawn dashed as "roughly here". Never hidden by default. */
   rough: Rect | null;
   /** What "Hide" pre-fills: the union of hideRect(read) over `reads`. Empty for a rough-only clue. */
@@ -137,11 +139,16 @@ export function tagGroups(shown: ShownClue[]): TagGroup[] {
  * default area wherever the re-check read a strong clue on a fine cell. Bounded: each area stops at MAX_SIDE, and
  * nothing is ever bounding-boxed across the photo. A rough-only clue adds nothing (the user brushes it).
  */
-export function hideMoreCells(before: ShownClue[], afterClues: Clue[], hidden: Set<number>): Set<number> {
+export function hideMoreCells(before: ShownClue[], afterClues: Clue[], hidden: Set<number>, place: (s: ShownClue[]) => ShownClue[] = (s) => s): Set<number> {
   const still = stillReadable(before, afterClues);
   const out = new Set(hidden);
-  for (const c of before) if (still.has(c.key)) for (const r of c.reads) rectCells(growRect(r, hidden)).forEach((i) => out.add(i));
-  for (const c of shownClues(afterClues)) if (c.n != null) c.hideCells.forEach((i) => out.add(i));
+  for (const c of before) {
+    if (!still.has(c.key)) continue;
+    const reads = [...c.reads, ...(c.cellReads ?? [])].filter((r, i, all) => all.findIndex((o) => sameRect(o, r)) === i);
+    for (const r of reads) rectCells(growRect(r, hidden)).forEach((i) => out.add(i));
+  }
+  // `place` snaps the re-check's reads to their plates (snap.ts), the same way the first areas were placed
+  for (const c of place(shownClues(afterClues))) if (c.n != null) c.hideCells.forEach((i) => out.add(i));
   return out;
 }
 

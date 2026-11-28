@@ -10,6 +10,7 @@ import {
 import { checkReader, prepareReader, type ReaderState } from './reader';
 import { hideMoreCells, shownClues, shownNumber, stillReadable, tagGroups, typeName, type ShownClue } from './clueview';
 import { PhotoView } from './PhotoView';
+import { loadPixels, pixelsNow, snapShown } from './snap';
 import { BRUSH_SIZES, HideBrush, HideTools, useHideHistory, useUndoKey, type BrushSize } from './HideEditor';
 import { RingMap, ringLabel } from './RingMap';
 import { MapsSources } from './MapsSources';
@@ -189,8 +190,10 @@ export default function TellApp() {
       break;
     case 'result':
       body = photo && before && (
-        <Result photo={photo} a={before} shown={shownBefore} onFix={() => {
-          setHidden(new Set(shownBefore.flatMap((c) => c.hideCells)));
+        <Result photo={photo} a={before} shown={shownBefore} onFix={async () => {
+          // snap each area to the sign it sits on (this device, from the photo's pixels), then pre-fill
+          const px = await loadPixels(photo.file);
+          setHidden(new Set(snapShown(shownBefore, px).flatMap((c) => c.hideCells)));
           go({ k: 'fix' });
         }} onProof={() => go({ k: 'proof', back: screen })} />
       );
@@ -205,7 +208,8 @@ export default function TellApp() {
         <After photo={photo} src={hiddenUrl ?? photo.url} before={before} after={after} shownBefore={shownBefore} hidden={hidden}
           onMore={() => {
             // pre-fill "Hide more": one small step around each clue still readable, plus where the re-read found it (bounded)
-            setHidden(hideMoreCells(shownBefore, after.clues, hidden));
+            const px = pixelsNow(photo.file);
+            setHidden(hideMoreCells(snapShown(shownBefore, px), after.clues, hidden, (s) => snapShown(s, px)));
             go({ k: 'fix' });
           }} onProof={() => go({ k: 'proof', back: screen })} onSave={() => saveCleaned(photo, hidden)} onNew={home} />
       );
@@ -218,8 +222,9 @@ export default function TellApp() {
         <StateView kind={screen.kind} msg={screen.msg} progress={dl} reader={screen.reader} hasClues={!!partialClues?.length} found={partialClues ?? []}
           onHome={home}
           onRetry={() => photo && start(photo)}
-          onHideFound={() => {
-            setHidden(new Set(shownClues(partialClues ?? []).flatMap((c) => c.hideCells)));
+          onHideFound={async () => {
+            const px = photo ? await loadPixels(photo.file) : null;
+            setHidden(new Set(snapShown(shownClues(partialClues ?? []), px).flatMap((c) => c.hideCells)));
             go({ k: 'fix' });
           }}
           onDownload={async () => {
@@ -540,7 +545,17 @@ function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis
 function Fix({ photo, shown, hidden, setHidden, onCheck, canCheck, onSave }: {
   photo: Photo; shown: ShownClue[]; hidden: Set<number>; setHidden: (s: Set<number>) => void; onCheck: () => void; canCheck: boolean; onSave: () => void;
 }) {
-  const strong = shown.filter((c) => c.n != null);
+  // the same placement the pre-fill used: areas snapped to their signs where the photo shows one
+  const [px, setPx] = useState(() => pixelsNow(photo.file));
+  useEffect(() => {
+    let live = true;
+    loadPixels(photo.file).then((p) => live && setPx(p));
+    return () => {
+      live = false;
+    };
+  }, [photo.file]);
+  const placed = useMemo(() => snapShown(shown, px), [shown, px]);
+  const strong = placed.filter((c) => c.n != null);
   const hist = useHideHistory(hidden, setHidden);
   const [brushOn, setBrushOn] = useState(true);
   const [size, setSize] = useState<BrushSize>('small');
@@ -560,7 +575,7 @@ function Fix({ photo, shown, hidden, setHidden, onCheck, canCheck, onSave }: {
   return (
     <main className="main">
       <div className="col">
-        <PhotoView src={photo.url} alt={photo.sample?.alt ?? 'Your photo'} hidden={hidden} tags={tagGroups(shown)}>
+        <PhotoView src={photo.url} alt={photo.sample?.alt ?? 'Your photo'} hidden={hidden} tags={tagGroups(placed)}>
           <HideBrush hidden={hidden} setHidden={setHidden} snapshot={hist.snapshot} commit={hist.commit} size={BRUSH_SIZES[size]} enabled={brushOn} onAnnounce={setSaid} onFocusChange={setBrushFocus} />
         </PhotoView>
         <HideTools enabled={brushOn} setEnabled={setBrushOn} size={size} setSize={setSize} canUndo={hist.canUndo} onUndo={undo} focused={brushFocus} />
