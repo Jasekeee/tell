@@ -153,8 +153,20 @@ export class NoModelError extends Error {}
 export const STRONG_TYPES = new Set(['house_number', 'street_sign', 'shop_sign', 'school_crest', 'landmark', 'license_plate']);
 // Coordinates printed on the photo are the strongest clue of all: they stay on the device (never sent), so the
 // stranger can't use them, but the photo still gives the place away. They always count, and block "Safe to post".
+/**
+ * A number with one to three words, or one to three words with a number ("32 REVOLUČNÍ", "Rue du Port 205"): that is
+ * a house number with its street, whatever type Nano gave it. 1-3 digits only, so a year ("Since 1932") is not.
+ */
+const HOUSE_LIKE = [
+  /^\s*(№|no\.?|nr\.?|#)?\s*\d{1,3}\s?\p{L}?(\s*[/-]\s*\d{1,3}\p{L}?)?(\s+[\p{L}][\p{L}\p{M}.'’-]*){1,3}\s*$/iu,
+  /^\s*([\p{L}][\p{L}\p{M}.'’-]*\s+){1,3}(№|no\.?|nr\.?|#)?\s*\d{1,3}\s?\p{L}?(\s*[/-]\s*\d{1,3}\p{L}?)?\s*$/iu,
+];
+/** The type a clue is shown as: Nano's type, except "other"/"landmark" text that reads as a house number + street. */
+export function displayType(c: Pick<Clue, 'type' | 'text'>): Clue['type'] {
+  return (c.type === 'other' || c.type === 'landmark') && HOUSE_LIKE.some((r) => r.test(c.text)) ? 'house_number' : c.type;
+}
 export const isStrong = (c: Clue) =>
-  looksLikeCoordinates(c.text) || (STRONG_TYPES.has(c.type) && c.confidence >= settings.strongMinConfidence && !/unreadable|illegible/i.test(c.text));
+  looksLikeCoordinates(c.text) || (STRONG_TYPES.has(displayType(c)) && c.confidence >= settings.strongMinConfidence && !/unreadable|illegible/i.test(c.text));
 const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const tokens = (s: string) => norm(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 /** True if `c` says something the full-image pass did not already say. */

@@ -1237,11 +1237,11 @@
     "shown": [
      {
       "n": 1,
-      "text": "32",
+      "text": "32 REVOLUCI",
       "type": "house_number",
       "members": [
-       "32",
-       "32 REVOLUCI"
+       "32 REVOLUCI",
+       "32"
       ],
       "reads": [
        [
@@ -1966,7 +1966,7 @@
      {
       "n": 2,
       "text": "Třída Tomáše Bati Zlín-město",
-      "type": "shop_sign",
+      "type": "street_sign",
       "members": [
        "Třída Tomáše Bati Zlín-město",
        "Trída Tomáše Bati",
@@ -2251,25 +2251,8 @@
      },
      {
       "n": 2,
-      "text": "三 新西路",
-      "type": "street_sign",
-      "members": [
-       "三 新西路"
-      ],
-      "reads": [],
-      "rough": [
-       32,
-       32,
-       64,
-       64
-      ],
-      "hideCells": 0,
-      "areas": []
-     },
-     {
-      "n": 3,
       "text": "兰新\n1",
-      "type": "street_sign",
+      "type": "house_number",
       "members": [
        "兰新\n1",
        "1"
@@ -2292,6 +2275,23 @@
         51
        ]
       ]
+     },
+     {
+      "n": 3,
+      "text": "三 新西路",
+      "type": "street_sign",
+      "members": [
+       "三 新西路"
+      ],
+      "reads": [],
+      "rough": [
+       32,
+       32,
+       64,
+       64
+      ],
+      "hideCells": 0,
+      "areas": []
      },
      {
       "n": 4,
@@ -2361,27 +2361,27 @@
      },
      {
       "rect": [
-       32,
-       32,
-       64,
-       64
-      ],
-      "nums": [
-       2
-      ],
-      "rough": true
-     },
-     {
-      "rect": [
        29,
        29,
        51,
        51
       ],
       "nums": [
-       3
+       2
       ],
       "rough": false
+     },
+     {
+      "rect": [
+       32,
+       32,
+       64,
+       64
+      ],
+      "nums": [
+       3
+      ],
+      "rough": true
      },
      {
       "rect": [

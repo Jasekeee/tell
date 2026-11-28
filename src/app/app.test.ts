@@ -227,7 +227,7 @@ describe('proof page numbers match the result screen', () => {
   it('numbers a raw sent line by the shown clue that says the same thing', () => {
     const all = [clue('32', 'house_number'), clue('Třída Tomáše Bati'), clue('32 REVOLUCI', 'other'), clue('grey wall', 'architecture')];
     const shown = shownClues(all);
-    const n32 = shown.find((s) => s.text === '32')!.n;
+    const n32 = shown.find((s) => s.members.some((m) => m.text === '32'))!.n; // "32 REVOLUCI" now leads the group
     const nStreet = shown.find((s) => s.text === 'Třída Tomáše Bati')!.n;
     expect(shownNumber(clue('Třída Tomáše Bati'), shown)).toBe(nStreet);
     expect(shownNumber(clue('32 REVOLUCI', 'other'), shown)).toBe(n32);

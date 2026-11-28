@@ -47,7 +47,8 @@ describe('default hide area stays small (the "covers the whole photo" bug)', () 
   it('the Zlín sample hides under 25 % (was 36 %, and 63 % after one "Hide more")', () => {
     expect(zlin.expect.defaultHidden / GRID ** 2).toBeLessThan(0.25);
     expect(zlin.expect.defaultHidden / GRID ** 2).toBeGreaterThan(0.05); // it still hides every clue
-    expect(zlin.expect.shown.map((s) => s.text)).toEqual(['32', 'Třída Tomáše Bati', 'Zlín-město']);
+    // "32 REVOLUCI" (Nano: other) reads as a house number + street, so it is a strong house number and leads "32"
+    expect(zlin.expect.shown.map((s) => [s.text, s.type])).toEqual([['32 REVOLUCI', 'house_number'], ['Třída Tomáše Bati', 'street_sign'], ['Zlín-město', 'street_sign']]);
   });
   it('every real photo hides under 25 % by default', () => {
     for (const p of photos) expect(p.expect.defaultHidden / GRID ** 2, p.id).toBeLessThan(0.25);
@@ -107,7 +108,7 @@ describe('each area belongs to its clue', () => {
     expect(tagGroups([c]).map((g) => g.nums)).toEqual([[1], []]); // two outlines, the number on the first
   });
   it.skipIf(!zlinNov25)("the Zlín sign's two closer-look reads (Nov 25 read) stay two areas (union, no bounding box)", () => {
-    const sign = zlinNov25!.expect.shown.find((s) => s.type === 'shop_sign')!;
+    const sign = zlinNov25!.expect.shown.find((s) => s.text === 'Třída Tomáše Bati Zlín-město')!;
     expect(sign.reads).toEqual([[32, 0, 48, 16], [48, 16, 64, 32]]);
     expect(sign.hideCells).toBe(22 * 22 * 2 - 6 * 6 - 3 * 22); // two padded areas, overlap counted once, clipped at the left edge
   });
@@ -228,13 +229,21 @@ describe('one outline for one sign (round 3)', () => {
 });
 
 describe('a weak read that says part of a strong clue is that clue (round 3)', () => {
-  it('"32 REVOLUCI" folds into the house number 32: not "low risk", same number on the proof page', () => {
+  it('"32 REVOLUCI" is the house number 32: not "low risk", shown as House number, same number on the proof page', () => {
     const shown = shownClues(zlin.clues);
     expect(shown.filter((c) => c.n == null).map((c) => c.text)).not.toContain('32 REVOLUCI');
-    const n32 = shown.find((c) => c.text === '32')!;
-    expect(n32.members.map((m) => m.text)).toContain('32 REVOLUCI');
+    const n32 = shown.find((c) => c.members.some((m) => m.text === '32'))!;
+    expect(n32.type).toBe('house_number');
+    expect(n32.members.map((m) => m.text)).toEqual(expect.arrayContaining(['32 REVOLUCI', '32']));
     expect(shownNumber({ type: 'other', text: '32 REVOLUCI', region: 'top-right', confidence: 0.9 }, shown)).toBe(n32.n);
-    expect(n32.hideCells).toEqual(shownClues(zlin.clues.filter((c) => c.text !== '32 REVOLUCI')).find((c) => c.text === '32')!.hideCells);
+  });
+  it('a weak read whose words are part of a strong clue folds into it, adding no hide area', () => {
+    const base = [{ type: 'house_number' as const, text: '32', region: 'r0c1/center', confidence: 1 }];
+    const extra = { type: 'other' as const, text: 'Small sign reading 32', region: 'top-right', confidence: 0.9 };
+    const with_ = shownClues([...base, extra]), without = shownClues(base);
+    expect(with_.filter((c) => c.n == null)).toHaveLength(0);
+    expect(with_[0].members.map((m) => m.text)).toContain('Small sign reading 32');
+    expect(with_[0].hideCells).toEqual(without[0].hideCells);
   });
   it('unrelated weak reads stay listed, and a lone letter folds nothing', () => {
     const shown = shownClues([
@@ -244,5 +253,34 @@ describe('a weak read that says part of a strong clue is that clue (round 3)', (
       { type: 'other', text: "Rue's corner", region: 'left', confidence: 0.9 },
     ]);
     expect(shown.filter((c) => c.n == null).map((c) => c.text)).toEqual(['Grey stone wall', "Rue's corner"]);
+  });
+});
+
+describe('shown types fit what the text says (judge Nov 29)', async () => {
+  const { displayType, clueTypeName, typeName } = await import('./clueview');
+  it('a number with a street word is a house number, whatever Nano called it', () => {
+    for (const t of ['32 REVOLUCI', '32 REVOLUČNÍ', 'Rue du Port 205', '92a Труда', '№ 7 Ленина', '12/3 Baker St']) expect(displayType({ type: 'other', text: t }), t).toBe('house_number');
+    expect(displayType({ type: 'landmark', text: '32 REVOLUCI' })).toBe('house_number');
+    for (const t of ['Since 1932', 'Open 24 hours', 'Small yellow sign above the blue sign with text 32 and REVOLUSEN', 'Grey wall'])
+      expect(displayType({ type: 'other', text: t }), t).toBe('other');
+    expect(displayType({ type: 'street_sign', text: '32 Baker St' })).toBe('street_sign'); // Nano's sign types stay
+    expect(clueTypeName({ type: 'other', text: '32 REVOLUCI' })).toBe(typeName('house_number'));
+  });
+  it('a group shows its most specific type: the street sign read inside a "shop sign" whole-photo read', () => {
+    const [c] = shownClues([
+      { type: 'shop_sign', text: 'Třída Tomáše Bati Zlín-město', region: 'center', confidence: 1 },
+      { type: 'street_sign', text: 'Trída Tomáše Bati', region: 'r0c0/bottom', confidence: 1 },
+    ]);
+    expect(c.type).toBe('street_sign');
+  });
+  it('a street sign with no street word names an area, not "the street"', () => {
+    const shown = shownClues([
+      { type: 'street_sign', text: 'Zlín-město', region: 'r1c0/top', confidence: 1 },
+      { type: 'street_sign', text: 'Rectory Road', region: 'r0c0/top', confidence: 1 },
+      { type: 'street_sign', text: '小竹町通り', region: 'r1c1/top', confidence: 1 },
+    ]);
+    expect(shown.find((c) => c.text === 'Zlín-město')!.why).toBe('Names a street or an area that can be looked up');
+    expect(shown.find((c) => c.text === 'Rectory Road')!.why).toBe('Names the street');
+    expect(shown.find((c) => c.text === '小竹町通り')!.why).toBe('Names the street');
   });
 });

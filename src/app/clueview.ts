@@ -1,6 +1,7 @@
 /** Turns raw on-device clues into what the screens show: numbered, de-duplicated, with photo cells. */
 import type { Clue } from '../extract';
-import { isNewClue, isStrong } from './engine';
+import { displayType, isNewClue, isStrong } from './engine';
+export { displayType };
 import { looksLikeCoordinates } from '../attack';
 import { areaCells, cellsBox, clueCells, components, GRID, growRect, hideRect, readBox, rectBox, rectCells, sameRect, tidyCells, type Box, type Rect } from './regions';
 
@@ -59,6 +60,30 @@ const WHY: Record<Clue['type'], string> = {
 };
 export const typeName = (t: Clue['type']) => TYPE_NAME[t];
 
+/** typeName for one raw clue (a reading-screen line or a sent line), consistent with the result screen. */
+export const clueTypeName = (c: Pick<Clue, 'type' | 'text'>) => TYPE_NAME[displayType(c)];
+/** The most specific type in a group: a house number beats the street it's on, a street sign beats a "shop sign" read. */
+const TYPE_RANK: Clue['type'][] = ['house_number', 'street_sign', 'school_crest', 'license_plate', 'shop_sign', 'landmark', 'window_view', 'architecture', 'vegetation', 'other'];
+const groupType = (g: Clue[]): Clue['type'] =>
+  g.map(displayType).sort((a, b) => TYPE_RANK.indexOf(a) - TYPE_RANK.indexOf(b))[0];
+
+/** Words that make a sign a street name, in the languages of the eval set and the usual others. CJK: by character. */
+const STREET_WORDS = new Set(
+  ('street st str road rd avenue ave av lane ln drive dr boulevard blvd way place pl square sq court ct close crescent terrace row highway hwy ' +
+    'ulice ul ulica trida namesti nabrezi rue chemin allee strasse weg gasse platz calle avenida paseo plaza via viale piazza corso rua praca ' +
+    'caddesi sokak cad sk utca ut ter katu gatan vagen vej gade straat laan plein steeg ' +
+    'улица ул проспект пр переулок пер шоссе бульвар площадь набережная вулиця кошеси кошесi даңгылы').split(' '),
+);
+const isStreetName = (text: string) => {
+  const words = text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return words.some((w) => STREET_WORDS.has(w)) || /[路街道通]|대로|길/.test(text);
+};
+/** Why a clue matters, fitted to what it says: a sign without a street word ("Zlín-město") names an area, not a street. */
+function whyFor(type: Clue['type'], text: string): string {
+  if (type === 'street_sign' && !isStreetName(text)) return 'Names a street or an area that can be looked up';
+  return WHY[type];
+}
+
 /** The stranger's reasoning often ends with a period; the UI adds its own. */
 const tidyWhy = (s: string) => s.trim().replace(/[.\s]+$/, '');
 
@@ -73,18 +98,19 @@ export function shownClues(clues: Clue[], reasoning: { clue: string; inference: 
   }
   const out: ShownClue[] = groups.map((g, i) => {
     const { reads, rough, cells } = placeReads(g);
+    const type = groupType(g);
     const reason = reasoning.find((r) => r.clue && (r.clue.includes(g[0].text) || g[0].text.includes(r.clue)));
     return {
       key: `s${i}`,
       n: i + 1,
       text: g[0].text,
-      type: g[0].type,
+      type,
       members: g,
       cells,
       reads,
       rough,
       hideCells: [...new Set(reads.flatMap((r) => rectCells(hideRect(r))))], // tidied below, within the budget
-      why: looksLikeCoordinates(g[0].text) ? 'Map coordinates printed on the photo: they point at the exact place. Kept on this device, never sent to the stranger' : tidyWhy(reason?.inference || WHY[g[0].type]),
+      why: looksLikeCoordinates(g[0].text) ? 'Map coordinates printed on the photo: they point at the exact place. Kept on this device, never sent to the stranger' : tidyWhy(reason?.inference || whyFor(type, g[0].text)),
     };
   });
   // shortest numbers for the most specific things: house numbers and street names first
@@ -111,7 +137,7 @@ export function shownClues(clues: Clue[], reasoning: { clue: string; inference: 
     // don't list a weak read of something already shown as a strong clue ("Zlín-město" twice)
     .filter((c, i, all) => isNewClue(c, said) && isNewClue(c, all.slice(0, i)))
     .slice(0, 4)
-    .map((c, i): ShownClue => ({ key: `w${i}`, n: null, text: c.text, type: c.type, members: [c], cells: clueCells(c.region), reads: [], rough: null, hideCells: [], why: WHY[c.type] }));
+    .map((c, i): ShownClue => ({ key: `w${i}`, n: null, text: c.text, type: displayType(c), members: [c], cells: clueCells(c.region), reads: [], rough: null, hideCells: [], why: whyFor(displayType(c), c.text) }));
   return [...out, ...weak];
 }
 

@@ -159,4 +159,16 @@ describe('analyze (QA Nov 28)', () => {
     expect(safeToPost({ ...base, attack: { ...far, distanceM: 400 } }, 0)).toBe(false);
     expect(safeToPost({ ...base, attack: nothingToSend({ gps: null }) }, 0)).toBe(false); // no GPS: can't measure
   });
+  it('the demo climax: GPS photo, everything hidden, the re-read finds nothing → nothing sent → "Safe to post"', async () => {
+    reads.full = [];
+    reads.tiles = [];
+    answers = () => new Error('must not be called');
+    const { analyze, safeToPost } = await engine();
+    const a = await analyze(photo(), 'after', () => {});
+    expect(calls).toEqual([]);
+    expect(a.attack).toMatchObject({ skipped: 'nothing_to_send', nothingToSend: true, gpsKnown: true, distanceM: null });
+    expect(a.incomplete).toBe(false);
+    expect(safeToPost(a, 0)).toBe(true);
+  });
 });
+

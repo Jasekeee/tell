@@ -43,6 +43,13 @@ Clues are grouped as before (`shownClues`: strong clues, longest text first, a c
 already said OR the joined characters are equal, so "92 a" and "92a" are one clue; "strong" = `isStrong` with the default `strongMinConfidence`, which the golden cases
 assume). For each group:
 
+- **Shown type** (judge Nov 29): `displayType(c)` = Nano's type, except an `other` or `landmark` clue whose text is a
+  1–3 digit number (optionally `№`/`No`/`Nr`/`#`, a letter, or `/n`) with 1–3 words before or after it ("32 REVOLUČNÍ",
+  "Rue du Port 205") is `house_number`. `isStrong` uses `displayType`, so such a clue is strong. A group's type is the
+  first of its members' display types in the order house_number, street_sign, school_crest, license_plate, shop_sign,
+  landmark, window_view, architecture, vegetation, other. Why-text: a `street_sign` with no street word (multilingual
+  list in `clueview.ts`; CJK 路 街 道 通 대로 길) says "Names a street or an area that can be looked up" ("Zlín-město"),
+  otherwise "Names the street". `clueTypeName(clue)` gives the same type name for a raw clue (reading list, sent lines).
 - `reads` = the distinct fine read boxes of its members, in member order.
 - If `reads` is empty: `rough` = the first coarse box (or none). **A rough-only strong clue is pre-hidden with its bare
   3x3 cell** (32x32 cells, no padding, never grown by Hide more), in display order, after the tidy pass, as long as the
