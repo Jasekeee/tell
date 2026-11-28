@@ -196,3 +196,40 @@ struct FallbackPrivacyTests {
     }
 }
 
+
+@Suite("Sent lines are de-duplicated (mirrors dedupeLines, web 9ec9d2d)")
+struct DedupeLinesTests {
+    func c(_ t: String, _ type: ClueType = .street_sign, _ conf: Double = 1) -> Clue { Clue(type: type, text: t, region: "", confidence: conf) }
+
+    @Test("one line per thing said, the most complete spelling, in first-seen order")
+    func dedupe() {
+        let lines = [c("Trída Tomáše Bati"), c("32", .house_number), c("Třída Tomáše Bati"), c("Zlín-město"), c("ZLIN MESTO", .street_sign, 0.8),
+                     c("32 REVOLUCI", .other), c("Třída Tomáše Bati Zlín-město", .shop_sign)]
+        let out = StrangerRequest.dedupeLines(lines).map(\.text)
+        // "32" stays next to "32 REVOLUCI" (a lone number is its own clue); each line folds into its first match, kept as
+        // the longest spelling (as on the web: "Zlín-město" stays its own line next to the longer sign line)
+        #expect(out == ["Třída Tomáše Bati Zlín-město", "32", "Zlín-město", "32 REVOLUCI"])
+        #expect(StrangerRequest.dedupeLines([c("Trída Tomáše Bati"), c("Třída Tomáše Bati")]).map(\.text) == ["Třída Tomáše Bati"])  // more accents wins
+    }
+
+    @Test("the prompt and cluesSent carry the de-duplicated lines; the withheld count doesn't change")
+    func wiring() {
+        let lines = [c("Zlín-město"), c("Zlin-mesto"), c("49.2254 17.6690", .other)]
+        #expect(StrangerRequest.outgoing(lines).map(\.text) == ["Zlín-město"])
+        #expect(StrangerRequest(clues: lines).prompt.components(separatedBy: "Zl").count == 2)
+        #expect(StrangerRequest.withheldCoordinates(lines).count == 1)
+    }
+}
+
+@Suite("Stranger tries on the proof page (mirrors attemptStatus, web 286c47e)")
+struct AttemptTests {
+    struct E: Error, CustomStringConvertible { var description: String }
+    @Test func statuses() {
+        #expect(StrangerAttempt.status(URLError(.notConnectedToInternet)) == .offline)
+        #expect(StrangerAttempt.status(E(description: "HTTP 429 RESOURCE_EXHAUSTED per day")) == .quota)
+        #expect(StrangerAttempt.status(E(description: "403 App Check token is invalid")) == .blocked)
+        #expect(StrangerAttempt.status(E(description: "500 internal")) == .error)
+        #expect(StrangerAttempt(model: "m", onDevice: true, status: .ok, ms: 5).label == "answered (on this device)")
+        #expect(StrangerAttempt(model: "m", onDevice: false, status: .quota, ms: 5).label == "failed: daily limit")
+    }
+}

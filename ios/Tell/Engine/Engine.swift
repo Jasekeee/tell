@@ -65,6 +65,10 @@ struct Attack: Sendable {
         case nothingToSend = "nothing_to_send"
     }
 
+    /// Every try of the stranger's fallback chain (live calls only) and the chain's wall time.
+    var attempts: [StrangerAttempt] = []
+    var totalMs: Int?
+
     static let noGpsNote = "No location data, so nothing was sent and nothing could be measured"
     static let nothingToSendNote = "Nothing readable was left, so nothing was sent"
 
@@ -210,7 +214,7 @@ enum Engine {
             run.steps[2].status = result.skipped == nil ? .done : .skipped
             run.steps[2].source = result.source
             run.steps[2].model = result.model
-            run.steps[2].ms = result.latencyMs
+            run.steps[2].ms = result.totalMs ?? result.latencyMs   // the whole chain, not only the answering try
             if let why = result.skipped { run.steps[2].note = why == .noGps ? Attack.noGpsNote : Attack.nothingToSendNote }
             if result.skipped == nil { cloudWindows.append((c0, Date())) }
         } catch {
@@ -237,7 +241,7 @@ enum Engine {
                 run.steps[3].status = .done
                 run.steps[3].source = result.source
                 run.steps[3].model = result.model
-                run.steps[3].ms = result.latencyMs
+                run.steps[3].ms = result.totalMs ?? result.latencyMs
                 cloudWindows.append((c1, Date()))
             } catch {
                 run.steps[3].status = .error
@@ -314,7 +318,9 @@ enum Engine {
             origin: .live,
             grounding: ans.onDevice ? .none : ans.grounding,
             maps: ans.onDevice ? nil : mapsAnswerFor(grounding: ans.grounding, sources: ans.mapsSources, placeName: g.placeName, hasGps: gps != nil),
-            sentNothing: ans.onDevice && ans.sentNothing
+            sentNothing: ans.onDevice && ans.sentNothing,
+            attempts: ans.attempts,
+            totalMs: ans.totalMs
         )
     }
 }

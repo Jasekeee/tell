@@ -162,6 +162,25 @@ struct HideAreaTests {
         #expect(Self.frac(defaultHidden(shown)) < 0.25, "\(shown.filter { $0.n != nil }.map { "\($0.text) \($0.reads) \($0.cellReads)" })")
     }
 
+    @Test("a sign read only on the whole photo still gets its plate from Vision (the web's 9d872dc gap doesn't exist here)")
+    func coarseOnlySignFindsPlate() async throws {
+        let clues = try await Self.placed(Samples.zlin, [Clue(type: .street_sign, text: "Třída Tomáše Bati", region: "center", confidence: 1)], [])
+        let sign = try #require(shownClues(clues).first { $0.n != nil })
+        #expect(sign.rough == nil && !sign.reads.isEmpty)
+        #expect(Grid.coverage(of: CGRect(x: 0.11, y: 0.385, width: 0.38, height: 0.19), by: Set(sign.hideCells)) == 1)
+    }
+
+    @Test("the QA Zlín reads (golden zlin-qa2-C, zlin-qa-mobile): with Vision the sign and the 32 plate are fully hidden by default",
+          arguments: ["zlin-qa2-C", "zlin-qa-mobile", "zlin-sample"])
+    func qaReadsCovered(id: String) async throws {
+        let p = try #require(HideSpecTests.cases.photos.first { $0.id == id })
+        let scan = await TextLocator.scan(try Self.load(Samples.zlin))
+        let hidden = defaultHidden(shownClues(TextLocator.place(p.clues, scan)))
+        #expect(Grid.coverage(of: CGRect(x: 0.11, y: 0.385, width: 0.38, height: 0.19), by: hidden) == 1, "\(id) sign")
+        #expect(Grid.coverage(of: CGRect(x: 0.82, y: 0.345, width: 0.045, height: 0.055), by: hidden) == 1, "\(id) 32 plate")
+        #expect(Self.frac(hidden) < 0.3, "\(id) \(Self.frac(hidden))")
+    }
+
     @Test("door: the stylised gold \"27\" is found by the fast text pass and gets a box on the door, not the whole door")
     func doorNumberExact() async throws {
         let shown = shownClues(try await Self.placed(Samples.door, Self.doorFull, Self.doorTiles))

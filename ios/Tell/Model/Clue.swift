@@ -79,3 +79,35 @@ func mergeClues(_ lists: [[Clue]]) -> [Clue] {
         .sorted { $0.element.confidence != $1.element.confidence ? $0.element.confidence > $1.element.confidence : $0.offset < $1.offset }
         .map(\.element)
 }
+
+/// (Lives here, not in Cloud/: the confidence only picks which spelling to keep; it never reaches the prompt.)
+/// One line per thing said (QA: "Třída Tomáše Bati" and "Trída Tomáše Bati", "Zlín-město" twice). Two lines are the
+/// same when their letters and digits match ignoring case, accents, spaces and punctuation, or when one contains the
+/// other and the shorter has at least 4 of them (a lone "32" stays next to "32 REVOLUCI"). Kept: the longer line; for
+/// the same letters, the one with more accents; then the higher confidence. Order: first occurrence. Mirrors
+/// dedupeLines in src/attack.ts.
+func dedupeLines(_ clues: [Clue]) -> [Clue] {
+    func decomposed(_ s: String) -> String.UnicodeScalarView { s.decomposedStringWithCanonicalMapping.unicodeScalars }
+    func isMark(_ u: Unicode.Scalar) -> Bool {
+        switch u.properties.generalCategory { case .nonspacingMark, .spacingMark, .enclosingMark: true; default: false }
+    }
+    func plain(_ s: String) -> String {
+        String(String.UnicodeScalarView(decomposed(s).filter { !isMark($0) })).lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+    func marks(_ s: String) -> Int { decomposed(s).filter(isMark).count }
+    var out: [Clue] = []
+    for c in clues {
+        let p = plain(c.text)
+        guard let k = out.firstIndex(where: { o in
+            let q = plain(o.text)
+            if p == q { return true }
+            let (short, long) = p.utf16.count < q.utf16.count ? (p, q) : (q, p)
+            return short.utf16.count >= 4 && long.contains(short)
+        }) else { out.append(c); continue }
+        let o = out[k], q = plain(o.text)
+        let better = p.utf16.count != q.utf16.count ? p.utf16.count > q.utf16.count
+            : marks(c.text) != marks(o.text) ? marks(c.text) > marks(o.text) : c.confidence > o.confidence
+        if better { out[k] = c }
+    }
+    return out
+}

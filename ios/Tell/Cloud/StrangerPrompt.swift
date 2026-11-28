@@ -38,8 +38,13 @@ struct StrangerRequest: Sendable, Equatable {
 }
 
 extension StrangerRequest {
-    /// The clues that may leave the phone, in order. Mirrors sendableClues in src/attack.ts.
-    static func outgoing(_ clues: [Clue]) -> [Clue] {
+    /// The lines that leave the phone, in order: the sendable clues, one line per thing said (mirrors
+    /// `dedupeLines(sendableClues(all))` in src/app/engine.ts).
+    static func outgoing(_ clues: [Clue]) -> [Clue] { Tell.dedupeLines(sendable(clues)) }
+    static func dedupeLines(_ clues: [Clue]) -> [Clue] { Tell.dedupeLines(clues) }
+
+    /// The clues that may leave the phone, in order, before de-duplication. Mirrors sendableClues in src/attack.ts.
+    static func sendable(_ clues: [Clue]) -> [Clue] {
         let sendable = clues.filter(\.isSendable)
         let keep = sendable.filter { !CoordinateGuard.looksLikeCoordinates($0.text) }
         // A pair can also be split across clues, alone or inside words ("Bus stop 49.22" + "Platform 17.66"), in any
@@ -54,9 +59,10 @@ extension StrangerRequest {
     /// Clues held back because they spell out a location (coordinates, or a split pair). Never "safe" while any remain.
     /// (Vision fallback text that isn't a location is "not sent" too, but it isn't a location, so it isn't counted here.)
     static func withheldCoordinates(_ clues: [Clue]) -> [Clue] {
-        let out = Set(outgoing(clues))
+        let out = Set(sendable(clues))
         return clues.filter { $0.isSendable && !out.contains($0) }
     }
+
 }
 
 /// Coordinates printed in a photo (a GPS overlay, a map screenshot, a survey marker) would hand the stranger the

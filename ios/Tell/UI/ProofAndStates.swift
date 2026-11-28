@@ -21,7 +21,8 @@ struct ProofScreen: View {
         // Another reading of a line that WAS sent ("REVOLUENI" for "REVOLÜN!") isn't "kept": it shows under that line.
         let allSent = runs.flatMap { $0.attack.cluesSent }
         let notSent = mergeClues(runs.map { r in
-            let out = Set(StrangerRequest.outgoing(r.clues))
+            // before de-duplication: a second spelling of a sent line was not "kept here"
+            let out = Set(StrangerRequest.sendable(r.clues))
             return r.clues.filter { !out.contains($0) }
         })
         let keptText = notSent.filter { k in !allSent.contains { sameWords($0.text, k.text) } }
@@ -95,7 +96,7 @@ struct ProofScreen: View {
                         }
                         .frame(width: 28, alignment: .leading)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(c.type.rawValue).font(T.text(14)).foregroundStyle(T.ink2)
+                            Text(clueTypeName(c)).font(T.text(14)).foregroundStyle(T.ink2)   // the same type name as the result screen
                             Text(c.text).font(T.sign(23)).fixedSize(horizontal: false, vertical: true)
                             ForEach(alsoRead(c), id: \.self) { v in
                                 Text("The text recognizer also read this as “\(v)”").font(T.text(14)).foregroundStyle(T.ink2)
@@ -176,6 +177,23 @@ struct ProofScreen: View {
                             }
                             if let n = s.note, s.status != .done { Caption(t: n) }
                             if let d = s.detail { Caption(t: d + ".") }
+                            // the stranger's fallback chain, in order: which tries failed and why, and which one answered
+                            if s.id == answeringStep(r), !r.attack.attempts.isEmpty {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    ForEach(Array(r.attack.attempts.enumerated()), id: \.offset) { k, t in
+                                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                            Text("\(k + 1).").font(T.text(14)).foregroundStyle(T.ink2).monospacedDigit()
+                                            (Text(t.model).bold() + Text(" " + t.label)).font(T.text(14))
+                                                .foregroundStyle(t.status == .ok ? T.ink : T.ink2).fixedSize(horizontal: false, vertical: true)
+                                            Spacer(minLength: 4)
+                                            Text(secs(t.ms)).font(T.text(14)).foregroundStyle(T.ink2).monospacedDigit()
+                                        }
+                                        .accessibilityElement(children: .combine)
+                                    }
+                                }
+                                .padding(10)
+                                .background(T.sunken, in: RoundedRectangle(cornerRadius: T.rControl))
+                            }
                         }
                         .padding(.vertical, 8)
                         Rectangle().fill(T.rule).frame(height: 1)
@@ -211,6 +229,12 @@ struct ProofScreen: View {
             Image(systemName: Sym.check).font(.system(size: 17, weight: .bold)).foregroundStyle(T.safe).frame(width: 22)
             Text(t).font(T.text(19)).fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// The step whose answer the check used: the re-test when it ran, else the first test.
+    private func answeringStep(_ r: Analysis) -> Step.ID {
+        let a2 = r.steps.first { $0.id == .attack2 }
+        return a2?.status == .done && a2?.source != "none" ? .attack2 : .attack1
     }
 
     private func measured(_ a: Attack) -> Text {

@@ -18,6 +18,40 @@ struct StrangerAnswer: Sendable {
     var onDevice: Bool = false
     /// On-device answer AND no cloud attempt could have delivered the text (every attempt was made offline).
     var sentNothing: Bool = false
+    /// Every try of the fallback chain, in order; the last one is this answer (for the proof page).
+    var attempts: [StrangerAttempt] = []
+    /// Wall time of the whole chain, all tries and waits included (latencyMs is only the answering try).
+    var totalMs: Int?
+}
+
+/// One try of the stranger test in the fallback chain. Mirrors StrangerAttempt in src/app/engine.ts.
+struct StrangerAttempt: Sendable, Equatable {
+    enum Status: String, Sendable { case ok, error, quota, blocked, offline }
+    var model: String
+    /// cloud = a cloud model; device = the on-device stranger (the hybrid step).
+    var onDevice: Bool
+    var status: Status
+    var ms: Int
+
+    /// Plain words for the proof page.
+    var label: String {
+        switch status {
+        case .ok: onDevice ? "answered (on this device)" : "answered (in the cloud)"
+        case .quota: "failed: daily limit"
+        case .blocked: "blocked by the security check"
+        case .offline: "failed: offline"
+        case .error: "failed: server error"
+        }
+    }
+
+    /// Mirrors attemptStatus in src/app/engine.ts: App Check / 403 refusals are "blocked".
+    static func status(_ error: Error) -> Status {
+        if Stranger.isOffline(error) { return .offline }
+        let msg = String(describing: error)
+        if msg.range(of: "429|quota|RESOURCE_EXHAUSTED", options: [.regularExpression, .caseInsensitive]) != nil { return .quota }
+        if msg.range(of: "app ?check|appcheck|403|permission|forbidden|recaptcha|attestation", options: [.regularExpression, .caseInsensitive]) != nil { return .blocked }
+        return .error
+    }
 }
 
 /// GoogleService-Info.plist is missing, so Firebase isn't set up. Shown as a calm "not configured" screen.
@@ -80,6 +114,9 @@ enum Stranger {
     static func askWithFallback(clues: [Clue], grounding: Grounding) async throws -> (StrangerRequest, StrangerAnswer) {
         guard FirebaseApp.app() != nil else { throw NotConfiguredError() }
         var lastError: Error?
+        var tries: [StrangerAttempt] = []
+        let chainStart = Date()
+        let since = { (t: Date) in Int(Date().timeIntervalSince(t) * 1000) }
         var triedOnline = false // any attempt that wasn't a "no connection" failure may have delivered the text
         var offline = false
         #if DEBUG
@@ -89,9 +126,15 @@ enum Stranger {
             chain: for model in StrangerConfig.fallbacks where !QuotaBook.exhausted(model) {
                 let req = StrangerRequest(clues: clues, model: model, grounding: grounding)
                 attempts: for attempt in 0..<2 {
+                    let t = Date()
                     do {
-                        return (req, try await ask(req))
+                        var ans = try await ask(req)
+                        tries.append(StrangerAttempt(model: ans.model, onDevice: false, status: .ok, ms: since(t)))
+                        ans.attempts = tries
+                        ans.totalMs = since(chainStart)
+                        return (req, ans)
                     } catch {
+                        tries.append(StrangerAttempt(model: model, onDevice: false, status: StrangerAttempt.status(error), ms: since(t)))
                         lastError = error
                         if isOffline(error) {
                             // a dropped connection may already have delivered the text; "not connected" means nothing left
@@ -117,11 +160,16 @@ enum Stranger {
         // The hybrid step: the cloud couldn't answer, so the same text-only prompt runs on Apple's on-device model.
         let local = StrangerRequest(clues: clues, model: LocalStranger.modelName, grounding: .none)
         if LocalStranger.isAvailable {
+            let t = Date()
             do {
                 var ans = try await LocalStranger.ask(local)
                 ans.sentNothing = !triedOnline
+                tries.append(StrangerAttempt(model: ans.model, onDevice: true, status: .ok, ms: since(t)))
+                ans.attempts = tries
+                ans.totalMs = since(chainStart)
                 return (local, ans)
             } catch {
+                tries.append(StrangerAttempt(model: LocalStranger.modelName, onDevice: true, status: .error, ms: since(t)))
                 lastError = lastError ?? error
             }
         }
