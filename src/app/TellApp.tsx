@@ -438,6 +438,8 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
                     {s.where === 'device' || s.source === 'on_device' ? <I.Device /> : <I.Cloud />}
                     {s.where === 'device'
                       ? 'On this device'
+                      : s.source === 'none'
+                        ? 'Not sent'
                       : s.source === 'on_device'
                         ? 'On this device: the cloud didn’t answer, so a smaller stranger ran here (words only)'
                         : s.status === 'running' && !navigator.onLine
@@ -472,6 +474,18 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
 // clues the on-device reader can still see. The stranger's own claimed level is never used here.
 /** `safe` (After only) is the screen's final verdict, computed by the caller; colour follows it, never the other way round. */
 function Verdict({ a, strong, prevM, after, safe }: { a: Attack; strong: number; prevM?: number | null; after?: boolean; safe?: boolean }) {
+  if (a.nothingToSend && after) {
+    // no stranger was asked at all: say that, never "the stranger couldn't place it" or anything on-device
+    return (
+      <div className="verdict">
+        <p className="pre">Nothing readable is left in the photo</p>
+        <p className={`dist level ${safe ? 'safe' : 'neutral'}`}>Nothing sent</p>
+        <p className="post">
+          The device found no words left to send, so no stranger was asked{prevM != null ? `. Before, its guess landed ${fmtDistance(prevM).n} ${fmtDistance(prevM).u} away.` : '.'}
+        </p>
+      </div>
+    );
+  }
   if (a.gpsKnown && a.distanceM == null) {
     return (
       <div className="verdict">
@@ -758,7 +772,7 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onReche
         <section className="sheet" style={{ display: 'grid', gap: 20 }}>
           <Verdict a={after.attack} strong={remaining} prevM={before.attack.distanceM} after safe={safe} />
           {m1 != null && m0 != null && (
-            <RingMap reachM={m1} fromM={m0} ghostM={m0} tone={safe ? 'safe' : after.attack.distanceM == null ? 'neutral' : 'risk'} label={after.attack.distanceM != null ? ringLabel(m1, true) : 'The stranger made no guess'} caption={`The dashed ring is where the stranger’s guess landed before: ${fmtDistance(m0).n} ${fmtDistance(m0).u}.${after.attack.distanceM != null ? '' : ' Now it has no guess, so the circle covers everything.'}`} />
+            <RingMap reachM={m1} fromM={m0} ghostM={m0} tone={safe ? 'safe' : after.attack.distanceM == null ? 'neutral' : 'risk'} label={after.attack.distanceM != null ? ringLabel(m1, true) : after.attack.nothingToSend ? 'Nothing was sent, so there is no guess' : 'The stranger made no guess'} caption={`The dashed ring is where the stranger’s guess landed before: ${fmtDistance(m0).n} ${fmtDistance(m0).u}.${after.attack.distanceM != null ? '' : after.attack.nothingToSend ? ' Nothing was sent this time, so there is no guess and the circle covers everything.' : ' Now it has no guess, so the circle covers everything.'}`} />
           )}
           <MapsSources m={after.attack.maps} />
           <div>
@@ -878,6 +892,10 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
                 <div key={r.phase}>
                   <dt>{runs.length > 1 ? (r.phase === 'after' ? 'After hiding' : 'Before hiding') : 'Stranger test'}</dt>
                   <dd>
+                    {r.attack.nothingToSend ? (
+                      <>No stranger was asked: nothing readable was left, so nothing was sent.<br /></>
+                    ) : (
+                    <>
                     {localStranger(r.attack) ? 'The on-device stranger thought: ' : 'The stranger thought: '}
                     <b>{r.attack.claimedPrecision === 'none' ? 'it couldn’t tell where this is' : `${LEVEL_NAME[r.attack.claimedPrecision]} level`}</b>
                     {photo.gps && r.attack.claimedPrecision !== 'none' ? `, within about ${fmtDistance(r.attack.claimedRadiusM).n} ${fmtDistance(r.attack.claimedRadiusM).u}` : ''}.
@@ -885,8 +903,10 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
                       ? ' Its level and its radius don’t even agree, which is why Tell doesn’t trust either.'
                       : ' Its own claim, not trusted.'}
                     <br />
+                    </>
+                    )}
                     {r.attack.gpsKnown && r.attack.distanceM == null ? (
-                      <>Measured on this device: <b>no guess</b> to measure. The stranger couldn’t place it.</>
+                      r.attack.nothingToSend ? <>Measured on this device: <b>no guess</b>, because there was nothing to ask about.</> : <>Measured on this device: <b>no guess</b> to measure. The stranger couldn’t place it.</>
                     ) : r.attack.distanceM != null ? (
                       <>Measured on this device: <b>{fmtDistance(r.attack.distanceM).n} {fmtDistance(r.attack.distanceM).u}</b> from the real place ({LEVEL_NAME[measuredLevel(r.attack)!]} level). This is what Tell shows you.</>
                     ) : (
@@ -945,7 +965,7 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
               <tbody>
                 {[
                   // a check whose cloud step never got through: its attempts are listed, but they are not "sent"
-                  ...runs.flatMap((run) => run.cloudRequests.map((r) => ({ r, part: run.attack.sentNothing ? 'Stranger test: attempted, failed (offline)' : 'Stranger test' }))),
+                  ...runs.flatMap((run) => run.cloudRequests.map((r) => ({ r, part: run.attack.sentNothing && !run.attack.nothingToSend ? 'Stranger test: attempted, failed (offline)' : 'Stranger test' }))),
                   ...reading.map((r) => ({ r, part: 'Reading (should never happen)' })),
                 ].map(({ r, part }, i) => (
                   <tr key={i}><td style={{ overflowWrap: 'anywhere' }}>{r.url}</td><td className="num">{(r.bytes / 1024).toFixed(1)} KB</td><td>{part}</td></tr>
@@ -960,54 +980,87 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
   );
 }
 
+/** The request whose body carries exactly this prompt (so a disclosure never shows another attempt's body). */
+const requestFor = (reqs: Analysis['cloudRequests'], prompt: string) => {
+  const ai = reqs.filter((r) => /generateContent/.test(r.url));
+  const esc = JSON.stringify(prompt).slice(1, -1);
+  return (prompt && ai.find((r) => r.body?.includes(esc))) || ai[ai.length - 1];
+};
+
+function SentList({ sent, shownFirst }: { sent: Clue[]; shownFirst: ShownClue[] }) {
+  return (
+    <ol className="sent-lines">
+      {sent.map((c, i) => {
+        const n = shownNumber(c, shownFirst);
+        // a weak read folded into a numbered group shows that group's type, so Proof and Result agree
+        const group = n != null ? shownFirst.find((g) => g.n === n) : undefined;
+        return (
+          <li key={i}>
+            {n != null ? <span className="tag n">{n}</span> : <span aria-label="Not a numbered clue">·</span>}
+            <span>
+              <em>
+                {typeName(group?.type ?? c.type)} <code>{c.type}</code>
+              </em>
+              {c.text}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 /** One check's sent lines, with that same check's full request text and raw body (never mixed across checks). */
 function SentBlock({ run, shownFirst, title }: { run: Analysis; shownFirst: ShownClue[]; title: string | null }) {
   const a = run.attack;
   const sent = a.cluesSent;
-  const aiReq = [...run.cloudRequests].reverse().find((r) => /generateContent/.test(r.url));
+  const aiReq = requestFor(run.cloudRequests, a.sentPrompt);
   const lines = plural(sent.length, 'line');
-  const intro = localStranger(a)
-    ? a.sentNothing
-      ? `Nothing${title ? '' : ', in this check'}. The cloud couldn’t be reached, so the stranger test ran on this device, on your browser’s built-in AI. These ${lines} of text stayed here:`
-      : `The cloud didn’t answer (for example a daily limit or a refused security check), so the stranger test ran on this device, on your browser’s built-in AI. These ${lines} of text may have reached the cloud first, and nothing else:`
-    : sent.length
-      ? `${lines} of text, exactly as sent. The numbers match the clues on the result screen:`
-      : 'Nothing was sent in this check: no clues were left to send.';
+  const fb = run.retestFellBack;
+  const intro = a.nothingToSend
+    ? 'Nothing readable was left, so nothing was sent.'
+    : localStranger(a)
+      ? a.sentNothing
+        ? `Nothing${title ? '' : ', in this check'}. The cloud couldn’t be reached, so the stranger test ran on this device, on your browser’s built-in AI. These ${lines} of text stayed here:`
+        : `The cloud didn’t answer (for example a daily limit or a refused security check), so the stranger test ran on this device, on your browser’s built-in AI. These ${lines} of text may have reached the cloud first, and nothing else:`
+      : sent.length
+        ? `${lines} of text, exactly as sent. The numbers match the clues on the result screen:`
+        : 'Nothing was sent in this check.';
+  const tag = title ? ` (${title.toLowerCase()})` : '';
   return (
     <div className="sent-block">
-      {title && <h3 className="h4 sent-title">{title}: {localStranger(a) && a.sentNothing ? 'nothing sent' : lines}</h3>}
+      {title && <h3 className="h4 sent-title">{title}: {a.nothingToSend || (localStranger(a) && a.sentNothing) ? 'nothing sent' : lines}</h3>}
       <p className="muted">{intro}</p>
-      {sent.length > 0 && (
-        <ol className="sent-lines">
-          {sent.map((c, i) => {
-            const n = shownNumber(c, shownFirst);
-            // a weak read folded into a numbered group shows that group's type, so Proof and Result agree
-            const group = n != null ? shownFirst.find((g) => g.n === n) : undefined;
-            return (
-              <li key={i}>
-                {n != null ? <span className="tag n">{n}</span> : <span aria-label="Not a numbered clue">·</span>}
-                <span>
-                  <em>
-                    {typeName(group?.type ?? c.type)} <code>{c.type}</code>
-                  </em>
-                  {c.text}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+      {sent.length > 0 && <SentList sent={sent} shownFirst={shownFirst} />}
       {sent.length > 0 && (
         <>
           <details className="raw" style={{ marginTop: 12 }}>
-            <summary>Show the full request text{title ? ` (${title.toLowerCase()})` : ''}</summary>
+            <summary>Show the full request text{tag}</summary>
             <pre className="code">{a.sentPrompt}</pre>
           </details>
           <details className="raw">
-            <summary>Show the raw request body, as captured leaving the page{title ? ` (${title.toLowerCase()})` : ''}</summary>
+            <summary>Show the raw request body, as captured leaving the page{tag}</summary>
             <pre className="code">{aiReq?.body ? pretty(aiReq.body) : a.origin !== 'live' ? 'No request was made in this run (recorded result).' : 'No request body reached the network in this check.'}</pre>
           </details>
         </>
+      )}
+      {fb && (
+        // the re-test after the closer look: its on-device answer wasn't used, but what it may have sent is listed in full
+        <div className="sent-retest">
+          <p className="muted">
+            <b>A second stranger test (after the closer look) couldn’t reach the cloud; its on-device answer wasn’t used. The first cloud answer is shown.</b>
+            {fb.sentNothing
+              ? ' It sent nothing: these lines stayed on this device.'
+              : ` These ${plural(fb.cluesSent.length, 'line')} of text may have been sent before it gave up:`}
+          </p>
+          {fb.cluesSent.length > 0 && <SentList sent={fb.cluesSent} shownFirst={shownFirst} />}
+          {fb.sentPrompt && (
+            <details className="raw" style={{ marginTop: 12 }}>
+              <summary>Show the second test’s full request text{tag}</summary>
+              <pre className="code">{fb.sentPrompt}</pre>
+            </details>
+          )}
+        </div>
       )}
     </div>
   );
