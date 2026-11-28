@@ -1069,6 +1069,10 @@
       "n": 1,
       "text": "32",
       "type": "house_number",
+      "members": [
+       "32",
+       "32 REVOLUCI"
+      ],
       "reads": [
        [
         16,
@@ -1092,6 +1096,10 @@
       "n": 2,
       "text": "Třída Tomáše Bati",
       "type": "street_sign",
+      "members": [
+       "Třída Tomáše Bati",
+       "Trída Tomáše Bati"
+      ],
       "reads": [
        [
         32,
@@ -1115,6 +1123,10 @@
       "n": 3,
       "text": "Zlín-město",
       "type": "street_sign",
+      "members": [
+       "Zlín-město",
+       "Zlín-město"
+      ],
       "reads": [
        [
         48,
@@ -1134,6 +1146,47 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       13,
+       61,
+       35,
+       83
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       29,
+       13,
+       51,
+       35
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       45,
+       29,
+       67,
+       51
+      ],
+      "nums": [
+       3
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "REVOLUȚIEI"
     ],
     "defaultHidden": 1416,
     "hideMore": [
@@ -1184,6 +1237,9 @@
       "n": 1,
       "text": "27",
       "type": "house_number",
+      "members": [
+       "27"
+      ],
       "reads": [
        [
         32,
@@ -1207,6 +1263,9 @@
       "n": 2,
       "text": "LARKSPUR LANE",
       "type": "street_sign",
+      "members": [
+       "LARKSPUR LANE"
+      ],
       "reads": [
        [
         16,
@@ -1230,6 +1289,9 @@
       "n": 3,
       "text": "St Aldwyn's Primary",
       "type": "school_crest",
+      "members": [
+       "St Aldwyn's Primary"
+      ],
       "reads": [
        [
         48,
@@ -1249,6 +1311,48 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       29,
+       29,
+       51,
+       51
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       13,
+       77,
+       35,
+       96
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       45,
+       29,
+       67,
+       51
+      ],
+      "nums": [
+       3
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "Red brick terraced house, teal panelled door",
+     "Potted round box shrub"
     ],
     "defaultHidden": 1254,
     "hideMore": [
@@ -1371,6 +1475,9 @@
       "n": 1,
       "text": "улица Труда",
       "type": "street_sign",
+      "members": [
+       "улица Труда"
+      ],
       "reads": [
        [
         0,
@@ -1394,6 +1501,9 @@
       "n": 2,
       "text": "92a",
       "type": "street_sign",
+      "members": [
+       "92a"
+      ],
       "reads": [
        [
         0,
@@ -1417,6 +1527,9 @@
       "n": 3,
       "text": "ЧЕЛЯБИНСКИЙ ГОСУДАРСТВЕННЫЙ МУЗЕЙ ИЗОБРАЗИТЕЛЬНЫХ ИСКУССТВ",
       "type": "shop_sign",
+      "members": [
+       "ЧЕЛЯБИНСКИЙ ГОСУДАРСТВЕННЫЙ МУЗЕЙ ИЗОБРАЗИТЕЛЬНЫХ ИСКУССТВ"
+      ],
       "reads": [
        [
         64,
@@ -1440,6 +1553,9 @@
       "n": 4,
       "text": "КАРТИННАЯ ГАЛЕРЕЯ",
       "type": "shop_sign",
+      "members": [
+       "КАРТИННАЯ ГАЛЕРЕЯ"
+      ],
       "reads": [
        [
         64,
@@ -1463,6 +1579,9 @@
       "n": 5,
       "text": "ОКТЯБРЯ",
       "type": "shop_sign",
+      "members": [
+       "ОКТЯБРЯ"
+      ],
       "reads": [
        [
         0,
@@ -1486,6 +1605,9 @@
       "n": 6,
       "text": "0+",
       "type": "shop_sign",
+      "members": [
+       "0+"
+      ],
       "reads": [
        [
         0,
@@ -1505,6 +1627,75 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       0,
+       77,
+       19,
+       96
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       0,
+       45,
+       19,
+       67
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       61,
+       61,
+       83,
+       83
+      ],
+      "nums": [
+       3,
+       4
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       0,
+       0,
+       19,
+       19
+      ],
+      "nums": [
+       5
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       0,
+       29,
+       19,
+       51
+      ],
+      "nums": [
+       6
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "Red and white facade with a glass window frame",
+     "Plaque text: ОБЪЕКТ КУЛЬТУРНОГО НАСЛЕДИЯ ФЕДЕРАЛЬНОГО ЗНАЧЕНИЯ, ЗДАНИЕ ПАССАЖА ЯУШЕВЫХ 1912-1913, ПОДЛЕЖИТ ГОСУДАРСТВЕННОЙ ОХРАНЕ",
+     "Архитектор А.А. Федоров",
+     "Brick and stucco building facade"
     ],
     "defaultHidden": 1928,
     "hideMore": [
@@ -1579,6 +1770,10 @@
       "n": 1,
       "text": "32",
       "type": "house_number",
+      "members": [
+       "32",
+       "Small yellow sign above the blue sign with text '32' and 'ŘEVOĽUŠEN'"
+      ],
       "reads": [
        [
         32,
@@ -1602,6 +1797,11 @@
       "n": 2,
       "text": "Třída Tomáše Bati Zlín-město",
       "type": "shop_sign",
+      "members": [
+       "Třída Tomáše Bati Zlín-město",
+       "Trída Tomáše Bati",
+       "Zlín-město"
+      ],
       "reads": [
        [
         32,
@@ -1628,11 +1828,43 @@
       ]
      }
     ],
+    "outlines": [
+     {
+      "rect": [
+       29,
+       45,
+       51,
+       67
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       29,
+       0,
+       67,
+       35
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "light-colored facade with a darker grey/brown horizontal band below it",
+     "Gray, textured, stone or concrete wall surface",
+     "Grey textured stone facade, stacked rectangular blocks",
+     "Rectangular joints between stone blocks"
+    ],
     "defaultHidden": 1350,
     "hideMore": [
-     2294,
-     2560,
-     2560
+     2694,
+     2944,
+     2944
     ]
    }
   },
@@ -1695,6 +1927,9 @@
       "n": 1,
       "text": "11",
       "type": "house_number",
+      "members": [
+       "11"
+      ],
       "reads": [],
       "rough": [
        32,
@@ -1709,6 +1944,9 @@
       "n": 2,
       "text": "1",
       "type": "house_number",
+      "members": [
+       "1"
+      ],
       "reads": [
        [
         48,
@@ -1728,6 +1966,38 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       32,
+       32,
+       64,
+       64
+      ],
+      "nums": [
+       1
+      ],
+      "rough": true
+     },
+     {
+      "rect": [
+       45,
+       45,
+       67,
+       67
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "Red brick wall with visible mortar joints",
+     "Brick wall with white mortar lines",
+     "Red brick wall with decorative brickwork",
+     "Wrangler® text on an advertisement banner"
     ],
     "defaultHidden": 484,
     "hideMore": [
@@ -1790,6 +2060,10 @@
       "n": 1,
       "text": "735100",
       "type": "house_number",
+      "members": [
+       "735100",
+       "QR code with text '邮政编码 735100'"
+      ],
       "reads": [
        [
         64,
@@ -1813,6 +2087,9 @@
       "n": 2,
       "text": "三 新西路",
       "type": "street_sign",
+      "members": [
+       "三 新西路"
+      ],
       "reads": [],
       "rough": [
        32,
@@ -1827,6 +2104,10 @@
       "n": 3,
       "text": "兰新\n1",
       "type": "street_sign",
+      "members": [
+       "兰新\n1",
+       "1"
+      ],
       "reads": [
        [
         32,
@@ -1850,6 +2131,9 @@
       "n": 4,
       "text": "西路",
       "type": "street_sign",
+      "members": [
+       "西路"
+      ],
       "reads": [
        [
         16,
@@ -1873,6 +2157,9 @@
       "n": 5,
       "text": "即 政 倘",
       "type": "shop_sign",
+      "members": [
+       "即 政 倘"
+      ],
       "reads": [
        [
         64,
@@ -1893,6 +2180,69 @@
       ]
      }
     ],
+    "outlines": [
+     {
+      "rect": [
+       61,
+       61,
+       83,
+       83
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       32,
+       32,
+       64,
+       64
+      ],
+      "nums": [
+       2
+      ],
+      "rough": true
+     },
+     {
+      "rect": [
+       29,
+       29,
+       51,
+       51
+      ],
+      "nums": [
+       3
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       13,
+       61,
+       35,
+       83
+      ],
+      "nums": [
+       4
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       61,
+       13,
+       83,
+       35
+      ],
+      "nums": [
+       5
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [],
     "defaultHidden": 1936,
     "hideMore": [
      3600,
@@ -1990,6 +2340,9 @@
       "n": 1,
       "text": "16",
       "type": "house_number",
+      "members": [
+       "16"
+      ],
       "reads": [
        [
         64,
@@ -2013,6 +2366,11 @@
       "n": 2,
       "text": "STARBUCKS COFFEE",
       "type": "shop_sign",
+      "members": [
+       "STARBUCKS COFFEE",
+       "Starbucks",
+       "Green circular Starbucks logo"
+      ],
       "reads": [
        [
         64,
@@ -2036,6 +2394,10 @@
       "n": 3,
       "text": "스타벅스 COFFEE",
       "type": "shop_sign",
+      "members": [
+       "스타벅스 COFFEE",
+       "스타벅"
+      ],
       "reads": [
        [
         16,
@@ -2067,6 +2429,60 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       61,
+       0,
+       83,
+       19
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       61,
+       13,
+       83,
+       35
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       0,
+       29,
+       19,
+       51
+      ],
+      "nums": [
+       3
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       13,
+       61,
+       35,
+       83
+      ],
+      "nums": [],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "Modern commercial building facade with glass and stone accents",
+     "Silver/grey textured facade with intricate relief patterns",
+     "Metal double glass doors set into a grey frame",
+     "large glass storefront with dark framing"
     ],
     "defaultHidden": 1672,
     "hideMore": [
@@ -2189,6 +2605,9 @@
       "n": 1,
       "text": "205",
       "type": "house_number",
+      "members": [
+       "205"
+      ],
       "reads": [
        [
         64,
@@ -2212,6 +2631,9 @@
       "n": 2,
       "text": "Rue Du Port",
       "type": "street_sign",
+      "members": [
+       "Rue Du Port"
+      ],
       "reads": [
        [
         48,
@@ -2235,6 +2657,9 @@
       "n": 3,
       "text": "La maison de l'investisseur LA PIERRE QUI RAPORTE",
       "type": "shop_sign",
+      "members": [
+       "La maison de l'investisseur LA PIERRE QUI RAPORTE"
+      ],
       "reads": [
        [
         64,
@@ -2258,6 +2683,9 @@
       "n": 4,
       "text": "La maison de l'investisseur LA PIERRE CUIRRAPTE",
       "type": "shop_sign",
+      "members": [
+       "La maison de l'investisseur LA PIERRE CUIRRAPTE"
+      ],
       "reads": [],
       "rough": [
        32,
@@ -2272,6 +2700,9 @@
       "n": 5,
       "text": "LES PETITS CHAPERONS ROUGES by Grandir",
       "type": "shop_sign",
+      "members": [
+       "LES PETITS CHAPERONS ROUGES by Grandir"
+      ],
       "reads": [
        [
         48,
@@ -2291,6 +2722,74 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       61,
+       0,
+       83,
+       19
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       45,
+       77,
+       67,
+       96
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       61,
+       13,
+       83,
+       35
+      ],
+      "nums": [
+       3
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       32,
+       32,
+       64,
+       64
+      ],
+      "nums": [
+       4
+      ],
+      "rough": true
+     },
+     {
+      "rect": [
+       45,
+       45,
+       67,
+       67
+      ],
+      "nums": [
+       5
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "Modernist building facade with pinkish-red and dark gray paneling",
+     "Series of white-framed rectangular windows",
+     "Multi-story residential building with a facade featuring alternating bands of terracotta/pink and grey concrete/stucco.",
+     "Modern building facade with dark metal paneling and large glass storefront"
     ],
     "defaultHidden": 1672,
     "hideMore": [
@@ -2395,6 +2894,9 @@
       "n": 1,
       "text": "David Aghmashenebeli Ave. 7 <1",
       "type": "street_sign",
+      "members": [
+       "David Aghmashenebeli Ave. 7 <1"
+      ],
       "reads": [
        [
         32,
@@ -2418,6 +2920,9 @@
       "n": 2,
       "text": "MORE TRAV A PHARMACY",
       "type": "shop_sign",
+      "members": [
+       "MORE TRAV A PHARMACY"
+      ],
       "reads": [
        [
         0,
@@ -2441,6 +2946,9 @@
       "n": 3,
       "text": "X3L PHARMACY",
       "type": "shop_sign",
+      "members": [
+       "X3L PHARMACY"
+      ],
       "reads": [
        [
         32,
@@ -2464,6 +2972,9 @@
       "n": 4,
       "text": "Խել 3",
       "type": "shop_sign",
+      "members": [
+       "Խել 3"
+      ],
       "reads": [
        [
         0,
@@ -2487,6 +2998,9 @@
       "n": 5,
       "text": "NUXE",
       "type": "shop_sign",
+      "members": [
+       "NUXE"
+      ],
       "reads": [
        [
         48,
@@ -2510,6 +3024,9 @@
       "n": 6,
       "text": "Х3Л",
       "type": "shop_sign",
+      "members": [
+       "Х3Л"
+      ],
       "reads": [],
       "rough": [
        32,
@@ -2520,6 +3037,86 @@
       "hideCells": 0,
       "areas": []
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       29,
+       45,
+       51,
+       67
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       0,
+       29,
+       19,
+       51
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       29,
+       13,
+       51,
+       35
+      ],
+      "nums": [
+       3
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       0,
+       45,
+       19,
+       67
+      ],
+      "nums": [
+       4
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       45,
+       0,
+       67,
+       19
+      ],
+      "nums": [
+       5
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       32,
+       32,
+       64,
+       64
+      ],
+      "nums": [
+       6
+      ],
+      "rough": true
+     }
+    ],
+    "lowRisk": [
+     "Black vertical metal pole/pipe running along the facade",
+     "Facade of a building with vertical architectural details and horizontal banding",
+     "External wall surface with graffiti",
+     "Multistory building facade with ornate detailing and awnings"
     ],
     "defaultHidden": 2072,
     "hideMore": [
@@ -2612,6 +3209,11 @@
       "n": 1,
       "text": "IMAM HARON RD",
       "type": "street_sign",
+      "members": [
+       "IMAM HARON RD",
+       "ARON RD",
+       "IMAM HA"
+      ],
       "reads": [
        [
         32,
@@ -2637,6 +3239,26 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       29,
+       29,
+       51,
+       67
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "Traffic light pole structure",
+     "Red STOP sign with white text",
+     "Modern, multi-story building with large rectangular windows",
+     "Building under construction/under renovation with exposed concrete framework"
     ],
     "defaultHidden": 836,
     "hideMore": [
@@ -2783,6 +3405,9 @@
       "n": 1,
       "text": "Angélica\nAv. Angélica\n1212 a 1016",
       "type": "street_sign",
+      "members": [
+       "Angélica\nAv. Angélica\n1212 a 1016"
+      ],
       "reads": [
        [
         48,
@@ -2802,6 +3427,26 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       45,
+       13,
+       67,
+       35
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "Ornate white facade with green shutters and decorative moldings",
+     "Dense green trees and lush foliage",
+     "Dense, lush green foliage and various types of tropical and broadleaf trees dominating the foreground and midground",
+     "Neoclassical/Classical facade with ornate decoration and a prominent cornice."
     ],
     "defaultHidden": 484,
     "hideMore": [
@@ -2954,6 +3599,9 @@
       "n": 1,
       "text": "RECTORY ROAD",
       "type": "street_sign",
+      "members": [
+       "RECTORY ROAD"
+      ],
       "reads": [
        [
         64,
@@ -2973,6 +3621,26 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       61,
+       61,
+       83,
+       83
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "green grass strip along the sidewalk",
+     "dense green hedge",
+     "Utility pole with wires",
+     "low-rise residential buildings with pastel-colored facades"
     ],
     "defaultHidden": 484,
     "hideMore": [
@@ -3041,6 +3709,10 @@
       "n": 1,
       "text": "ДОСТЫК кошеси",
       "type": "street_sign",
+      "members": [
+       "ДОСТЫК кошеси",
+       "ОСТЫК"
+      ],
       "reads": [
        [
         32,
@@ -3060,6 +3732,26 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       29,
+       45,
+       51,
+       67
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "A yellow and black traffic light assembly with a visible camera component.",
+     "Traffic light showing a pedestrian crossing",
+     "Dense green foliage and trees",
+     "A dark, rectangular panel or sign attached to the pole, partially visible with text 'ДС' (Cyrillic letters)."
     ],
     "defaultHidden": 484,
     "hideMore": [
@@ -3140,6 +3832,9 @@
       "n": 1,
       "text": "1",
       "type": "house_number",
+      "members": [
+       "1"
+      ],
       "reads": [
        [
         48,
@@ -3163,6 +3858,10 @@
       "n": 2,
       "text": "Coyocán",
       "type": "street_sign",
+      "members": [
+       "Coyocán",
+       "Plaque with text: \"Presidente Carranza\", \"C.P. 04\", \"Z.P. 21\", \"Coyocan\""
+      ],
       "reads": [
        [
         48,
@@ -3182,6 +3881,27 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       45,
+       45,
+       67,
+       67
+      ],
+      "nums": [
+       1,
+       2
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "Dense green vines and leaves covering the wall",
+     "White or light-colored textured wall surface",
+     "white textured wall with a circular plaque",
+     "textured white stucco wall"
     ],
     "defaultHidden": 484,
     "hideMore": [
@@ -3328,6 +4048,9 @@
       "n": 1,
       "text": "89 - 101 MELBOURNE ST",
       "type": "street_sign",
+      "members": [
+       "89 - 101 MELBOURNE ST"
+      ],
       "reads": [],
       "rough": [
        32,
@@ -3342,6 +4065,9 @@
       "n": 2,
       "text": "101ourne ST",
       "type": "street_sign",
+      "members": [
+       "101ourne ST"
+      ],
       "reads": [
        [
         16,
@@ -3365,6 +4091,9 @@
       "n": 3,
       "text": "Sign displaying 'GUNNESS'",
       "type": "shop_sign",
+      "members": [
+       "Sign displaying 'GUNNESS'"
+      ],
       "reads": [
        [
         48,
@@ -3384,6 +4113,50 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       32,
+       32,
+       64,
+       64
+      ],
+      "nums": [
+       1
+      ],
+      "rough": true
+     },
+     {
+      "rect": [
+       13,
+       45,
+       35,
+       67
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       45,
+       77,
+       67,
+       96
+      ],
+      "nums": [
+       3
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "Mature trees with green and autumnal foliage",
+     "Multi-story building with beige/tan facade and balconies",
+     "Multi-story residential or commercial buildings with light-colored facades",
+     "Paved sidewalk and street with asphalt"
     ],
     "defaultHidden": 902,
     "hideMore": [
@@ -3524,6 +4297,9 @@
       "n": 1,
       "text": "Ozaku Sta. N",
       "type": "street_sign",
+      "members": [
+       "Ozaku Sta. N"
+      ],
       "reads": [
        [
         0,
@@ -3547,6 +4323,9 @@
       "n": 2,
       "text": "小竹町",
       "type": "street_sign",
+      "members": [
+       "小竹町"
+      ],
       "reads": [],
       "rough": [
        0,
@@ -3561,6 +4340,9 @@
       "n": 3,
       "text": "Daytona Cafe",
       "type": "shop_sign",
+      "members": [
+       "Daytona Cafe"
+      ],
       "reads": [
        [
         48,
@@ -3580,6 +4362,50 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       0,
+       45,
+       19,
+       67
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       0,
+       64,
+       32,
+       96
+      ],
+      "nums": [
+       2
+      ],
+      "rough": true
+     },
+     {
+      "rect": [
+       45,
+       29,
+       67,
+       51
+      ],
+      "nums": [
+       3
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "Traffic light",
+     "Modernist/International Style building with a reflective metallic facade",
+     "Brown brick building with a green roof and balconies",
+     "Modern, glass and metal building structure"
     ],
     "defaultHidden": 902,
     "hideMore": [
@@ -3696,6 +4522,9 @@
       "n": 1,
       "text": "Health Partner",
       "type": "shop_sign",
+      "members": [
+       "Health Partner"
+      ],
       "reads": [
        [
         16,
@@ -3719,6 +4548,10 @@
       "n": 2,
       "text": "PHARMACY LTD.",
       "type": "shop_sign",
+      "members": [
+       "PHARMACY LTD.",
+       "PHARMA"
+      ],
       "reads": [
        [
         16,
@@ -3742,6 +4575,9 @@
       "n": 3,
       "text": "S\nACY LTD.",
       "type": "shop_sign",
+      "members": [
+       "S\nACY LTD."
+      ],
       "reads": [
        [
         16,
@@ -3761,6 +4597,39 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       13,
+       45,
+       35,
+       67
+      ],
+      "nums": [
+       1,
+       3
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       13,
+       13,
+       35,
+       35
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "Dense, lush green grass and various low-lying plants covering the foreground",
+     "Large green banana/plant leaves overhead",
+     "Dense, overgrown green grass and foliage dominating the foreground and background.",
+     "031 229 4837 / 024 588 3757"
     ],
     "defaultHidden": 968,
     "hideMore": [
@@ -3895,6 +4764,10 @@
       "n": 1,
       "text": "SCHOOL",
       "type": "school_crest",
+      "members": [
+       "SCHOOL",
+       "Thai script reading 'โรงเรียนวัดโพธิ์นิมิต Watphonimit School'"
+      ],
       "reads": [
        [
         32,
@@ -3918,6 +4791,9 @@
       "n": 2,
       "text": "NUIT",
       "type": "school_crest",
+      "members": [
+       "NUIT"
+      ],
       "reads": [
        [
         32,
@@ -3941,6 +4817,9 @@
       "n": 3,
       "text": "Large tree trunk on the far right foreground",
       "type": "landmark",
+      "members": [
+       "Large tree trunk on the far right foreground"
+      ],
       "reads": [],
       "rough": [
        32,
@@ -3951,6 +4830,39 @@
       "hideCells": 0,
       "areas": []
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       29,
+       45,
+       51,
+       67
+      ],
+      "nums": [
+       1,
+       2
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       32,
+       64,
+       64,
+       96
+      ],
+      "nums": [
+       3
+      ],
+      "rough": true
+     }
+    ],
+    "lowRisk": [
+     "Ornate red and gold facade with decorative carvings and scrolling metalwork.",
+     "large, dense green trees in the background",
+     "large tree trunk with rough, textured bark in the foreground",
+     "Ornate, gilded wall structure with gold detailing"
     ],
     "defaultHidden": 484,
     "hideMore": [
@@ -4061,6 +4973,9 @@
       "n": 1,
       "text": "Sign partially visible at the top left with text like 'an' and a logo/graphic.",
       "type": "shop_sign",
+      "members": [
+       "Sign partially visible at the top left with text like 'an' and a logo/graphic."
+      ],
       "reads": [
        [
         48,
@@ -4084,6 +4999,9 @@
       "n": 2,
       "text": "Mama's Place",
       "type": "shop_sign",
+      "members": [
+       "Mama's Place"
+      ],
       "reads": [
        [
         48,
@@ -4103,6 +5021,38 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       45,
+       45,
+       67,
+       67
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       45,
+       13,
+       67,
+       35
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "textured gray wall with irregular pattern",
+     "Black metal railing in foreground",
+     "Dark, textured facade, possibly stucco or painted brickwork",
+     "Potted flowering plants in front of the storefront"
     ],
     "defaultHidden": 968,
     "hideMore": [
@@ -4249,6 +5199,9 @@
       "n": 1,
       "text": "Door/Signage indicates 'DIRBASME'",
       "type": "street_sign",
+      "members": [
+       "Door/Signage indicates 'DIRBASME'"
+      ],
       "reads": [
        [
         64,
@@ -4272,6 +5225,10 @@
       "n": 2,
       "text": "VETERINARIJOS VAISTINĖ № 1 Repulsus",
       "type": "shop_sign",
+      "members": [
+       "VETERINARIJOS VAISTINĖ № 1 Repulsus",
+       "Repulsus"
+      ],
       "reads": [
        [
         32,
@@ -4307,6 +5264,9 @@
       "n": 3,
       "text": "VETERINARIUS VAISTVINE",
       "type": "shop_sign",
+      "members": [
+       "VETERINARIUS VAISTVINE"
+      ],
       "reads": [],
       "rough": [
        32,
@@ -4321,6 +5281,9 @@
       "n": 4,
       "text": "Kennels Favourite",
       "type": "shop_sign",
+      "members": [
+       "Kennels Favourite"
+      ],
       "reads": [
        [
         48,
@@ -4344,6 +5307,10 @@
       "n": 5,
       "text": "ZOOPREKÉS",
       "type": "shop_sign",
+      "members": [
+       "ZOOPREKÉS",
+       "ZOOPREKĖS"
+      ],
       "reads": [
        [
         48,
@@ -4363,6 +5330,73 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       61,
+       45,
+       83,
+       67
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       29,
+       0,
+       51,
+       19
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       61,
+       29,
+       83,
+       51
+      ],
+      "nums": [],
+      "rough": false
+     },
+     {
+      "rect": [
+       32,
+       32,
+       64,
+       64
+      ],
+      "nums": [
+       3
+      ],
+      "rough": true
+     },
+     {
+      "rect": [
+       45,
+       77,
+       67,
+       96
+      ],
+      "nums": [
+       4,
+       5
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "Indoor display featuring horses and goats.",
+     "Two-story building with a pitched roof and a central skylight/vent on the roof. The facade is painted a reddish-brown color.",
+     "Large, dense green tree canopy on the right side of the image.",
+     "Large, mature green deciduous trees framing the building on the left and right"
     ],
     "defaultHidden": 1672,
     "hideMore": [
@@ -4449,6 +5483,9 @@
       "n": 1,
       "text": "126",
       "type": "house_number",
+      "members": [
+       "126"
+      ],
       "reads": [],
       "rough": [
        64,
@@ -4463,6 +5500,9 @@
       "n": 2,
       "text": "INTERNATIONAL OWL CENTER",
       "type": "shop_sign",
+      "members": [
+       "INTERNATIONAL OWL CENTER"
+      ],
       "reads": [],
       "rough": [
        0,
@@ -4477,6 +5517,9 @@
       "n": 3,
       "text": "Kids' Owl Art",
       "type": "shop_sign",
+      "members": [
+       "Kids' Owl Art"
+      ],
       "reads": [
        [
         32,
@@ -4500,6 +5543,9 @@
       "n": 4,
       "text": "INTERNA OWLC",
       "type": "shop_sign",
+      "members": [
+       "INTERNA OWLC"
+      ],
       "reads": [
        [
         16,
@@ -4519,6 +5565,62 @@
        ]
       ]
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       64,
+       0,
+       96,
+       32
+      ],
+      "nums": [
+       1
+      ],
+      "rough": true
+     },
+     {
+      "rect": [
+       0,
+       32,
+       32,
+       64
+      ],
+      "nums": [
+       2
+      ],
+      "rough": true
+     },
+     {
+      "rect": [
+       29,
+       0,
+       51,
+       19
+      ],
+      "nums": [
+       3
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       13,
+       13,
+       35,
+       35
+      ],
+      "nums": [
+       4
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [
+     "Streetlamp/light fixture with a decorative top",
+     "Red brick building with stone/light-colored trim",
+     "Brick facade with light-colored stone/metal trim and a dark blue sign.",
+     "Red brick building facade with multiple windows"
     ],
     "defaultHidden": 866,
     "hideMore": [
@@ -4631,6 +5733,13 @@
    ],
    "expect": {
     "shown": [],
+    "outlines": [],
+    "lowRisk": [
+     "Ornate yellow and green building facade with white trim and decorative elements",
+     "Multiple brightly lit rectangular windows with white frames on the building",
+     "Large, mature pine trees in the foreground",
+     "Domed, ornate building with golden domes and colorful patterned facades"
+    ],
     "defaultHidden": 0,
     "hideMore": [
      0,
@@ -4740,6 +5849,9 @@
       "n": 1,
       "text": "Statue on a pedestal (likely a famous equestrian statue)",
       "type": "landmark",
+      "members": [
+       "Statue on a pedestal (likely a famous equestrian statue)"
+      ],
       "reads": [],
       "rough": [
        32,
@@ -4750,6 +5862,26 @@
       "hideCells": 0,
       "areas": []
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       32,
+       32,
+       64,
+       64
+      ],
+      "nums": [
+       1
+      ],
+      "rough": true
+     }
+    ],
+    "lowRisk": [
+     "Wrought iron fence/railing running across the foreground.",
+     "Statue on a pedestal with a figure wearing a military uniform on horseback",
+     "Grand Neoclassical building facade with multiple windows.",
+     "Large, multi-story, cream-colored, classical-style building."
     ],
     "defaultHidden": 0,
     "hideMore": [
@@ -4878,6 +6010,9 @@
       "n": 1,
       "text": "No clearly legible street signs visible.",
       "type": "street_sign",
+      "members": [
+       "No clearly legible street signs visible."
+      ],
       "reads": [],
       "rough": [
        0,
@@ -4888,6 +6023,26 @@
       "hideCells": 0,
       "areas": []
      }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       0,
+       32,
+       32,
+       64
+      ],
+      "nums": [
+       1
+      ],
+      "rough": true
+     }
+    ],
+    "lowRisk": [
+     "Abundant mature trees lining both sides of the road.",
+     "Modern and older buildings lining the street, dense urban development.",
+     "Dense green tree canopy",
+     "Roadway with concrete curbing and paved surface"
     ],
     "defaultHidden": 0,
     "hideMore": [

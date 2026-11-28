@@ -172,6 +172,44 @@ enum Grid {
         return out
     }
 
+    // ---------- tidy shapes (hide-spec section 3) ----------
+    /// A tidy area may add at most this share over the pieces it replaces (clean rectangles, at most 30 % more).
+    static let tidyMax = 0.3
+    /// The default mask (all clues) never grows past this share of the photo by tidying.
+    static let defaultMax = 0.25
+
+    /// Each 4-connected group of cells becomes its bounding rectangle when that adds at most `tidyMax` (an L or a step under
+    /// a sign); otherwise the group stays as it is. Separate groups are never joined, and nothing is ever removed.
+    static func tidyCells(_ cells: some Sequence<Int>) -> [Int] {
+        var out = Set<Int>()
+        for comp in components(Set(cells)) {
+            guard let r = cellsRect(comp) else { continue }
+            let box = (r.r1 - r.r0) * (r.c1 - r.c0)
+            out.formUnion(Double(box) <= Double(comp.count) * (1 + tidyMax) ? rectCells(r) : comp)
+        }
+        return out.sorted()
+    }
+
+    /// The hide cells of one clue: the union of its areas, tidied.
+    static func areaCells(_ rects: [Rect]) -> [Int] { tidyCells(rects.flatMap(rectCells)) }
+
+    /// Clean shapes within a budget: each clue's tidy shape is accepted in order of fewest added cells (ties: lower index)
+    /// while the union of all clues' cells stays <= `defaultMax` of the photo; otherwise that clue keeps its raw cells.
+    static func tidyWithin(_ raw: [[Int]]) -> [[Int]] {
+        let tidy = raw.map { tidyCells($0) }
+        var pick = raw
+        let order = raw.indices.sorted { a, b in
+            let da = tidy[a].count - raw[a].count, db = tidy[b].count - raw[b].count
+            return da != db ? da < db : a < b
+        }
+        for k in order where tidy[k].count != raw[k].count {
+            let prev = pick[k]
+            pick[k] = tidy[k]
+            if Double(Set(pick.joined()).count) > defaultMax * Double(size * size) { pick[k] = prev }
+        }
+        return pick
+    }
+
     /// Share of the photo that is hidden, 0...1.
     static func fraction(_ cells: Set<Int>) -> Double { Double(cells.count) / Double(size * size) }
 

@@ -11,8 +11,9 @@ struct HideSpecTests {
         struct ReadBoxCase: Decodable { var region: String; var rect: [Int]?; var quality: String? }
         struct HideRectCase: Decodable { var read: [Int]; var step: Int; var rect: [Int] }
         struct BrushCase: Decodable { var row: Int; var col: Int; var size: Int; var rect: [Int] }
-        struct Shown: Decodable, Equatable { var n: Int; var text: String; var type: String; var reads: [[Int]]; var rough: [Int]?; var hideCells: Int; var areas: [[Int]] }
-        struct Expect: Decodable, Equatable { var shown: [Shown]; var defaultHidden: Int; var hideMore: [Int] }
+        struct Shown: Decodable, Equatable { var n: Int; var text: String; var type: String; var members: [String]; var reads: [[Int]]; var rough: [Int]?; var hideCells: Int; var areas: [[Int]] }
+        struct Outline: Decodable, Equatable { var rect: [Int]; var nums: [Int]; var rough: Bool }
+        struct Expect: Decodable, Equatable { var shown: [Shown]; var outlines: [Outline]; var lowRisk: [String]; var defaultHidden: Int; var hideMore: [Int] }
         struct PhotoCase: Decodable { var id: String; var clues: [Clue]; var expect: Expect }
         var grid: Int; var pad: Double; var step: Int; var maxSide: Int
         var readBox: [ReadBoxCase]; var hideRect: [HideRectCase]; var brushRect: [BrushCase]; var photos: [PhotoCase]
@@ -32,10 +33,13 @@ struct HideSpecTests {
         let hidden = defaultHidden(shown)
         var h = hidden, more: [Int] = []
         for _ in 0..<3 { h = hideMoreCells(shownClues(clues), clues, h); more.append(h.count) }
+        let g = CGFloat(Grid.size), cells = { (b: CGRect) in [b.minY, b.minX, b.maxY, b.maxX].map { Int(($0 * g).rounded()) } }
         return Cases.Expect(shown: shown.map { c in
-            Cases.Shown(n: c.n!, text: c.text, type: c.type.rawValue, reads: c.reads.map(\.array), rough: c.rough?.array, hideCells: c.hideCells.count,
+            Cases.Shown(n: c.n!, text: c.text, type: c.type.rawValue, members: c.members.map(\.text), reads: c.reads.map(\.array), rough: c.rough?.array,
+                        hideCells: c.hideCells.count,
                         areas: Grid.components(Set(c.hideCells)).compactMap(Grid.cellsRect).map(\.array).sorted { ($0[0], $0[1]) < ($1[0], $1[1]) })
-        }, defaultHidden: hidden.count, hideMore: more)
+        }, outlines: tagGroups(shownClues(clues)).map { Cases.Outline(rect: cells($0.box), nums: $0.nums, rough: $0.rough) },
+           lowRisk: shownClues(clues).filter { $0.n == nil }.map(\.text), defaultHidden: hidden.count, hideMore: more)
     }
 
     @Test("the spec constants") func constants() {
@@ -68,6 +72,8 @@ struct HideSpecTests {
             let got = Self.expectFor(p.clues)
             #expect(got.shown.count == p.expect.shown.count, "\(p.id) count")
             for (g, e) in zip(got.shown, p.expect.shown) { #expect(g == e, "\(p.id) #\(e.n)") }
+            #expect(got.outlines == p.expect.outlines, "\(p.id) outlines")
+            #expect(got.lowRisk == p.expect.lowRisk, "\(p.id) low risk")
             #expect(got.defaultHidden == p.expect.defaultHidden, "\(p.id) default")
             #expect(got.hideMore == p.expect.hideMore, "\(p.id) hide more")
         }

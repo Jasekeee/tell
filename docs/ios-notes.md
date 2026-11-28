@@ -147,4 +147,9 @@ let r = try await model.generateContent(prompt)
   Default hidden with Vision: door 17.4%, Zlín 23.0% (web with its colour snap: 23.1%).
 - **Brush on the phone is off by default** (the web's is on): with it on, a drag over the photo paints instead of scrolling the
   page, and the UI walkthrough's swipe painted a grey column. Off: a tap dabs once, a drag scrolls. `testBrushAndUndo` covers it.
+- **Spec round 3 (`2a118dc`), ported:** `Grid.tidyCells` (a touching group becomes its bounding rectangle when that adds
+  <= 30 %), `Grid.tidyWithin` (accepted smallest-first while the default mask stays <= 25 %), `Grid.areaCells` for each
+  Hide-more step, outlines merged at IoU >= 0.6 (`tagGroups`, numbers side by side), and weak reads that say part of a strong
+  clue (`wordsInside`, the web's `sameWords`) fold into its members instead of "Also noticed". The golden test also checks
+  `members`, `outlines` and `lowRisk` for all 24 photos.
 - `-devGoTo` needed a 0.7 s delay: two screen changes in one run-loop turn rendered only the first (it silently stayed on Result).

@@ -37,6 +37,16 @@ private func tokens(_ s: String) -> [String] {
 /// Lengths as the web counts them (UTF-16 units of the NFD form), so "스타벅" counts as 7 like in JavaScript.
 private func jsLength(_ s: String) -> Int { s.utf16.count }
 
+/// One text's words all appear in the other's, either way round ("32 REVOLUCI" and "32"). The side whose words must all
+/// appear has to join to at least 2 characters (a lone "S" folds nothing). Mirrors `sameWords` in src/app/clueview.ts
+/// (iOS's own `sameWords` below is a different, fuzzier test for Vision duplicates).
+func wordsInside(_ a: String, _ b: String) -> Bool {
+    let A = Set(tokens(a)), B = Set(tokens(b))
+    guard !A.isEmpty, !B.isEmpty else { return false }
+    let inside = { (x: Set<String>, y: Set<String>) in jsLength(x.joined()) >= 2 && x.isSubset(of: y) }
+    return inside(A, B) || inside(B, A)
+}
+
 /// True if `c` says something the earlier clues did not already say. Mirrors isNewClue in src/app/engine.ts.
 func isNewClue(_ c: Clue, _ seen: [Clue]) -> Bool {
     let t = tokens(c.text)
@@ -132,10 +142,22 @@ func shownClues(_ clues: [Clue], reasoning: [Reasoning] = []) -> [ShownClue] {
         return a != b ? a < b : $0.offset < $1.offset
     }.map(\.element)
     for i in out.indices { out[i].n = i + 1 }
+    // clean shapes, within the 25 % budget (hide-spec section 3)
+    for (k, cells) in Grid.tidyWithin(out.map(\.hideCells)).enumerated() { out[k].hideCells = cells }
+    // a weak read whose words contain a strong clue's words, or are contained in them ("32 REVOLUCI" and the house
+    // number "32"), is that clue: it folds into its members (the proof page numbers it the same). It adds no hide area.
+    let weakAll = clues.filter { !isStrong($0) }
+    var folded: [Clue] = []
+    for w in weakAll {
+        if let k = out.firstIndex(where: { $0.members.contains { wordsInside(w.text, $0.text) } }) {
+            out[k].members.append(w)
+            folded.append(w)
+        }
+    }
     // don't list a weak read of something already shown as a strong clue ("Zlín-město" twice)
     let said = out.flatMap(\.members)
-    let weakAll = clues.filter { !isStrong($0) }
-    let weak = weakAll.enumerated().filter { i, c in isNewClue(c, said) && isNewClue(c, Array(weakAll[..<i])) }.map(\.element)
+    let unfolded = weakAll.filter { !folded.contains($0) }
+    let weak = unfolded.enumerated().filter { i, c in isNewClue(c, said) && isNewClue(c, Array(unfolded[..<i])) }.map(\.element)
         .prefix(4).enumerated().map { i, c in
             ShownClue(id: "w\(i)", n: nil, text: c.text, type: c.type, members: [c], reads: [], rough: nil, hideCells: [], why: whyText(c.type))
         }
@@ -179,7 +201,7 @@ func hideMoreCells(_ before: [ShownClue], _ afterClues: [Clue], _ hidden: Set<In
     let still = stillReadable(before, afterClues)
     var out = hidden
     for c in before where still.contains(c.id) {
-        for r in uniq(c.reads + c.cellReads) { out.formUnion(Grid.rectCells(Grid.growRect(r, hidden))) }
+        out.formUnion(Grid.areaCells(uniq(c.reads + c.cellReads).map { Grid.growRect($0, hidden) }))
     }
     for c in shownClues(afterClues) where c.n != nil { out.formUnion(c.hideCells) }
     return out
@@ -194,10 +216,19 @@ struct TagGroup: Hashable {
     var rough = false
 }
 
+/// Outlines this alike are drawn as one.
+let sameIoU = 0.6
+private func iou(_ a: CGRect, _ b: CGRect) -> Double {
+    let i = a.intersection(b)
+    guard !i.isNull, i.width > 0, i.height > 0 else { return 0 }
+    let x = Double(i.width * i.height)
+    return x / (Double(a.width * a.height + b.width * b.height) - x)
+}
+
 /// The outlines on the photo: exactly what "Hide" pre-fills, one outline per connected area of a clue (a clue read in two
 /// far-apart places gets two outlines), its number on the first (Vision's box first, then top-most). A rough-only clue
-/// gets its dashed whole-photo cell. Outlines that overlap or nearly touch then share one outline and one row of tags,
-/// so tags never pile up on a small plate.
+/// gets its dashed whole-photo cell. Two outlines with IoU >= 0.6 (two clues on one sign) share one outline and one row
+/// of tags (hide-spec section 7).
 func tagGroups(_ shown: [ShownClue]) -> [TagGroup] {
     var groups: [TagGroup] = []
     for c in shown {
@@ -208,24 +239,22 @@ func tagGroups(_ shown: [ShownClue]) -> [TagGroup] {
                 let pa = refined.contains { a.overlaps($0) }, pb = refined.contains { b.overlaps($0) }
                 return pa != pb ? pa : (a.r0, a.c0) < (b.r0, b.c0)
             }
+        // two clues on the same sign (IoU >= 0.6): one outline around both, their tags side by side
+        func add(_ box: CGRect, _ num: Int?, rough: Bool) {
+            if let k = groups.firstIndex(where: { $0.rough == rough && iou($0.box, box) >= sameIoU }) {
+                if let num, !groups[k].nums.contains(num) { groups[k].nums.append(num) }
+                groups[k].box = groups[k].box.union(box)
+            } else {
+                groups.append(TagGroup(box: box, nums: num.map { [$0] } ?? [], atRight: false, rough: rough))
+            }
+        }
         if !areas.isEmpty {
-            for (k, r) in areas.enumerated() { groups.append(TagGroup(box: r.unit, nums: k == 0 ? [n] : [], atRight: false)) }
+            for (k, r) in areas.enumerated() { add(r.unit, k == 0 ? n : nil, rough: false) }
         } else if let r = c.rough {
-            groups.append(TagGroup(box: r.unit, nums: [n], atRight: false, rough: true))
+            add(r.unit, n, rough: true)
         }
     }
-    var merged = true
-    while merged {
-        merged = false
-        outer: for i in groups.indices { for j in groups.indices where j > i && groups[i].rough == groups[j].rough
-            && groups[i].box.insetBy(dx: -0.01, dy: -0.01).intersects(groups[j].box) {
-            groups[i].box = groups[i].box.union(groups[j].box)
-            groups[i].nums = (groups[i].nums + groups[j].nums).sorted()
-            groups.remove(at: j)
-            merged = true
-            break outer
-        } }
-    }
+    for i in groups.indices { groups[i].nums.sort() }
     // tags sit outside the box at its top-left; a box near the right edge puts them at its top-right
     for i in groups.indices { groups[i].atRight = groups[i].box.minX > 0.75 }
     return groups
