@@ -8,7 +8,7 @@ import {
   type Analysis, type Attack, type PhotoInput, type Step,
 } from './engine';
 import { checkReader, prepareReader, type ReaderState } from './reader';
-import { hideMoreCells, shownClues, shownNumber, stillReadable, tagGroups, typeName, type ShownClue } from './clueview';
+import { clueTypeName, hideMoreCells, shownClues, shownNumber, stillReadable, tagGroups, type ShownClue } from './clueview';
 import { PhotoView } from './PhotoView';
 import { loadPixels, snapShown, type Pixels } from './snap';
 import { BRUSH_SIZES, HideBrush, HideTools, useHideHistory, useUndoKey, type BrushSize } from './HideEditor';
@@ -433,7 +433,7 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
             {strong.map((c) => (
               <span className="chip" key={c.key}>
                 {c.text}
-                <i>{typeName(c.type)}</i>
+                <i>{clueTypeName(c)}</i>
               </span>
             ))}
           </div>
@@ -549,7 +549,7 @@ function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis
                 <div>
                   <div className="read">{c.n == null ? sentence(c.text) : c.text}</div>
                   <div className="why">
-                    {typeName(c.type)}. {c.why}.
+                    {clueTypeName(c)}. {c.why}.
                   </div>
                 </div>
                 {c.n != null && <span className="risk">Gives it away</span>}
@@ -656,7 +656,7 @@ function Fix({ photo, shown, hidden, setHidden, onCheck, canCheck, onSave }: {
                         <span className="tag" style={{ marginRight: 10, verticalAlign: '2px' }}>{c.n}</span>
                         {c.text}
                       </div>
-                      <div className="why">{typeName(c.type)}. {c.why}.</div>
+                      <div className="why">{clueTypeName(c)}. {c.why}.</div>
                     </div>
                     <span />
                   </label>
@@ -670,7 +670,7 @@ function Fix({ photo, shown, hidden, setHidden, onCheck, canCheck, onSave }: {
                       <span className="tag" style={{ marginRight: 10, verticalAlign: '2px' }}>{c.n}</span>
                       {c.text}
                     </div>
-                    <div className="why">{typeName(c.type)}. {c.why}.</div>
+                    <div className="why">{clueTypeName(c)}. {c.why}.</div>
                     <div className="rough-note">{c.rough ? 'Tell only knows roughly where this is (the dashed box). Brush over it.' : 'Tell doesn’t know where this is in the photo. Brush over it.'}</div>
                   </div>
                   <span />
@@ -739,7 +739,7 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onReche
                 <span className="tag n" style={still.has(c.key) ? undefined : { background: 'var(--safe)', color: 'var(--on-safe)' }}>{c.n}</span>
                 <div>
                   <div className="read">{still.has(c.key) ? c.text : <s>{c.text}</s>}</div>
-                  <div className="why">{typeName(c.type)}</div>
+                  <div className="why">{clueTypeName(c)}</div>
                 </div>
                 {still.has(c.key) ? <span className="risk">Still readable</span> : <span className="gone">Gone</span>}
               </li>
@@ -749,7 +749,7 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onReche
                 <span className="n low" role="img" aria-label="Found in the re-read" />
                 <div>
                   <div className="read">{c.text}</div>
-                  <div className="why">{typeName(c.type)}, found when Tell read it again</div>
+                  <div className="why">{clueTypeName(c)}, found when Tell read it again</div>
                 </div>
                 <span className="risk">Still readable</span>
               </li>
@@ -768,7 +768,7 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onReche
               {safe
                 ? 'Your device found no strong clue left to read. Tell checks words and signs only: faces, a well-known view or your caption can still give a place away.'
                 : remaining === 0 && noGps(after.attack)
-                  ? 'Your device found no strong clue left to read. Nothing was sent: this photo has no location data, so Tell can’t measure how close a stranger could get. Tell checks words and signs only: faces, a well-known view or your caption can still give a place away.'
+                  ? 'Your device can’t read any strong clue now. Without location data Tell can’t measure how close a stranger could get, so it won’t say “Safe to post”. Nothing was sent. Faces, a well-known view or your caption can still give a place away.'
                 : remaining
                   ? `${plural(shownRemaining || remaining, 'clue')} can still be read. Hide a little more around ${(shownRemaining || remaining) === 1 ? 'it' : 'them'}.`
                   : after.withheld
@@ -781,10 +781,15 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onReche
             </p>
           </div>
           <div className="actions">
-            {safe || doneNoGps ? (
-              <button className={`btn ${safe ? 'safe' : 'primary'}`} onClick={() => { onSave(); setSaved(true); }}>
+            {safe ? (
+              <button className="btn safe" onClick={() => { onSave(); setSaved(true); }}>
                 <I.Download />
                 Save cleaned photo
+              </button>
+            ) : doneNoGps ? (
+              <button className="btn primary" onClick={() => { onSave(); setSaved(true); }}>
+                <I.Download />
+                Save with these parts hidden
               </button>
             ) : nothingToHide ? (
               <button className="btn primary" onClick={onRecheck}>
@@ -797,7 +802,7 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onReche
                 Hide more
               </button>
             )}
-            {nothingToHide && (
+            {(nothingToHide || doneNoGps) && (
               <button className="btn ghost" onClick={onMore}>
                 Hide more
               </button>
@@ -998,7 +1003,7 @@ function SentList({ sent, shownFirst }: { sent: Clue[]; shownFirst: ShownClue[] 
             {n != null ? <span className="tag n">{n}</span> : <span aria-label="Not a numbered clue">·</span>}
             <span>
               <em>
-                {typeName(group?.type ?? c.type)} <code>{c.type}</code>
+                {clueTypeName(group ?? c)}
               </em>
               {c.text}
             </span>
@@ -1087,7 +1092,7 @@ function FoundOnDevice({ clues, title = 'Found on this device' }: { clues: Clue[
         {strong.map((c) => (
           <span className="chip" key={c.key}>
             {c.text}
-            <i>{typeName(c.type)}</i>
+            <i>{clueTypeName(c)}</i>
           </span>
         ))}
       </div>
