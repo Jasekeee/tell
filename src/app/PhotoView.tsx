@@ -1,6 +1,7 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
-import { GRID, cellRC, cellsBox, components } from './regions';
+import type { ReactNode } from 'react';
+import { GRID, cellsBox, components, rowRuns } from './regions';
 import type { TagGroup } from './clueview';
+import './hide.css';
 
 export interface PhotoViewProps {
   src: string;
@@ -8,34 +9,22 @@ export interface PhotoViewProps {
   tags?: TagGroup[];
   /** Cells painted with the neutral "Hidden" fill. */
   hidden?: Set<number>;
-  /** Fix mode: every cell becomes a toggle button. */
-  onToggle?: (cell: number) => void;
+  /** The photo at `src` already has these cells painted grey (the re-encoded copy): draw only the "Hidden" labels. */
+  labelsOnly?: Set<number>;
+  /** Fix mode: the hide brush, drawn over the photo. */
+  children?: ReactNode;
   /** Reading: 'full' outlines the photo; 0-3 highlights that quarter. */
   scan?: 'full' | number | null;
 }
 
 const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
+/** A "Hidden" label only where it fits (a brushed dab smaller than this gets the fill alone). */
+const LABEL_MIN_W = 7 / GRID, LABEL_MIN_H = 3 / GRID;
 
-export function PhotoView({ src, alt, tags = [], hidden, onToggle, scan = null }: PhotoViewProps) {
-  const hiddenSet = hidden ?? new Set<number>();
-  // one Tab stop for the whole grid; arrow keys move between cells (roving tabindex)
-  const [focusCell, setFocusCell] = useState(0);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const onGridKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const { row, col } = cellRC(focusCell);
-    const move: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-    let next: number | null = null;
-    if (move[e.key]) {
-      const [dr, dc] = move[e.key];
-      next = Math.min(GRID - 1, Math.max(0, row + dr)) * GRID + Math.min(GRID - 1, Math.max(0, col + dc));
-    } else if (e.key === 'Home') next = row * GRID;
-    else if (e.key === 'End') next = row * GRID + GRID - 1;
-    if (next == null) return;
-    e.preventDefault();
-    setFocusCell(next);
-    (gridRef.current?.children[next] as HTMLElement | undefined)?.focus();
-  };
-  const groups = components(hiddenSet).map(cellsBox).filter((b) => b != null);
+export function PhotoView({ src, alt, tags = [], hidden, labelsOnly, children, scan = null }: PhotoViewProps) {
+  const fill = hidden ?? new Set<number>();
+  const labelled = labelsOnly ?? fill;
+  const labels = components(labelled).map(cellsBox).filter((b) => b != null && b.w >= LABEL_MIN_W && b.h >= LABEL_MIN_H);
   return (
     <div className="photo">
       <img src={src} alt={alt} draggable={false} />
@@ -46,39 +35,31 @@ export function PhotoView({ src, alt, tags = [], hidden, onToggle, scan = null }
         </>
       )}
       {scan === 'full' && <div className="scan" style={{ inset: 0 }} />}
-      {!onToggle &&
-        [...hiddenSet].map((i) => {
-          const { row, col } = cellRC(i);
-          return <div key={i} className="cell hidden" style={{ left: pct(col / GRID), top: pct(row / GRID), width: pct(1 / GRID + 0.002), height: pct(1 / GRID + 0.002) }} />;
-        })}
-      {onToggle && (
-        <div ref={gridRef} className="grid-pick" role="group" aria-label="Photo grid: choose the parts to hide. Arrow keys move, Space hides or shows a square." onKeyDown={onGridKey}>
-          {Array.from({ length: GRID * GRID }, (_, i) => {
-            const { row, col } = cellRC(i);
-            const on = hiddenSet.has(i);
-            return (
-              <button key={i} type="button" tabIndex={i === focusCell ? 0 : -1} aria-pressed={on} aria-label={`Row ${row + 1}, column ${col + 1}: ${on ? 'hidden' : 'visible'}`}
-                onFocus={() => setFocusCell(i)} onClick={() => onToggle(i)} />
-            );
-          })}
-        </div>
+      {fill.size > 0 && (
+        // one solid shape, row runs merged, crisp edges: no seams of the original between cells
+        <svg className="hide-fill" viewBox={`0 0 ${GRID} ${GRID}`} preserveAspectRatio="none" aria-hidden="true" shapeRendering="crispEdges">
+          <path d={rowRuns(fill).map(([r, c0, c1]) => `M${c0} ${r}h${c1 - c0}v1h${c0 - c1}z`).join('')} />
+        </svg>
       )}
-      {groups.map((b, k) => (
-        <span key={k} className="hidden-lab" style={{ position: 'absolute', left: pct(b.x + b.w / 2), top: pct(b.y + b.h / 2), transform: 'translate(-50%, -50%)' }}>
+      {labels.map((b, k) => (
+        <span key={k} className="hidden-lab" aria-hidden="true" style={{ position: 'absolute', left: pct(b!.x + b!.w / 2), top: pct(b!.y + b!.h / 2), transform: 'translate(-50%, -50%)' }}>
           Hidden
         </span>
       ))}
       {tags.map((g, k) => (
-        <div key={k} className="region" style={{ left: pct(g.box.x), top: pct(g.box.y), width: pct(g.box.w), height: pct(g.box.h), opacity: onToggle ? 0.9 : 1 }}>
-          <span className="tags" style={g.atBottom ? { left: 'auto', right: 3 } : undefined}>
-            {g.nums.map((n) => (
-              <span key={n} className="tag">
-                {n}
-              </span>
-            ))}
-          </span>
+        <div key={k} className={`region${g.rough ? ' rough' : ''}`} style={{ left: pct(g.box.x), top: pct(g.box.y), width: pct(g.box.w), height: pct(g.box.h) }}>
+          {g.nums.length > 0 && (
+            <span className="tags" style={g.atBottom ? { left: 'auto', right: 3 } : undefined}>
+              {g.nums.map((n) => (
+                <span key={n} className="tag">
+                  {n}
+                </span>
+              ))}
+            </span>
+          )}
         </div>
       ))}
+      {children}
     </div>
   );
 }

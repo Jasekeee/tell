@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../firebase', () => ({ ai: {}, appCheckReady: false, firebaseApp: {} }));
 import { buildPrompt, looksLikeCoordinates } from '../attack';
 import { parseClues, type Clue } from '../extract';
-import { clueCells, defaultHideCells, fillBox, GRID } from './regions';
+import { clueCells, GRID, readHideCells } from './regions';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { isFar, isNewClue, levelOfMeters, measuredLevel, type Attack } from './engine';
@@ -61,13 +61,12 @@ describe('on-device output', () => {
 });
 
 describe('regions', () => {
-  it('maps whole-photo and closer-look cells onto the 12x12 grid', () => {
-    expect(clueCells('center')).toHaveLength(16);
-    expect(clueCells('r1c1/bottom-right')).toEqual([10 * GRID + 10, 10 * GRID + 11, 11 * GRID + 10, 11 * GRID + 11]);
+  it('maps whole-photo and closer-look cells onto the grid', () => {
+    expect(GRID).toBe(96);
+    expect(clueCells('center')).toHaveLength(32 * 32); // a whole-photo 3x3 cell = 1/3 per side
+    expect(clueCells('r1c1/bottom-right')).toHaveLength(16 * 16); // a closer-look cell = 1/6 per side
+    expect(clueCells('r1c1/bottom-right')[0]).toBe(80 * GRID + 80);
     expect(clueCells('somewhere')).toEqual([]);
-  });
-  it('fills holes inside a hidden area', () => {
-    expect(fillBox([0, 2 * GRID + 2]).length).toBe(9);
   });
 });
 
@@ -145,10 +144,11 @@ describe('hybrid inference boundaries (source scan)', () => {
 });
 
 describe('default hide area', () => {
-  it('gives house numbers the wide sideways margin, like signs', () => {
+  it('is the closer-look cell plus 18 % on each side, and nothing for a whole-photo read', () => {
     const c = { type: 'house_number' as const, text: '32', region: 'r0c1/top-left', confidence: 1 };
-    const cols = new Set(defaultHideCells(c).map((i) => i % GRID));
-    expect(cols.size).toBe(6); // 2 cells of the clue + 2 each side
+    const cols = new Set(readHideCells(c).map((i: number) => i % GRID));
+    expect(cols.size).toBe(16 + 3 + 3);
+    expect(readHideCells({ ...c, region: 'top-right' })).toEqual([]);
   });
 });
 

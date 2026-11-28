@@ -2,7 +2,7 @@
 import type { Clue } from '../extract';
 import { isNewClue, isStrong } from './engine';
 import { looksLikeCoordinates } from '../attack';
-import { cellsBox, clueCells, defaultHideCells, fillBox, type Box } from './regions';
+import { cellsBox, clueCells, components, growRect, hideRect, readBox, rectBox, rectCells, sameRect, type Box, type Rect } from './regions';
 
 export interface ShownClue {
   key: string;
@@ -10,9 +10,25 @@ export interface ShownClue {
   text: string;
   type: Clue['type'];
   members: Clue[]; // the raw clues folded into this one (e.g. full-image + closer-look reads)
-  cells: number[];
+  cells: number[]; // where Nano read it (the read cells of the members used for placing it)
+  /** Fine read boxes (closer-look cells) used for hiding: one area each, never merged into one bounding box. */
+  reads: Rect[];
+  /** No fine read: the whole-photo 3x3 cell, drawn dashed as "roughly here". Never hidden by default. */
+  rough: Rect | null;
+  /** What "Hide" pre-fills: the union of hideRect(read) over `reads`. Empty for a rough-only clue. */
   hideCells: number[];
   why: string;
+}
+
+const uniqRects = (rs: Rect[]) => rs.filter((r, i) => rs.findIndex((o) => sameRect(o, r)) === i);
+/** Read boxes of a set of raw reads, split into fine and coarse. */
+function placeReads(g: Clue[]): { reads: Rect[]; rough: Rect | null; cells: number[] } {
+  const boxes = g.map((c) => readBox(c.region)).filter((b) => b != null);
+  const reads = uniqRects(boxes.filter((b) => b.quality === 'fine').map((b) => b.rect));
+  const coarse = uniqRects(boxes.filter((b) => b.quality === 'coarse').map((b) => b.rect));
+  // closer-look reads are 2x finer per side than whole-photo reads: when there are any, they alone place the clue
+  const placed = reads.length ? reads : coarse;
+  return { reads, rough: reads.length ? null : coarse[0] ?? null, cells: [...new Set(placed.flatMap(rectCells))] };
 }
 
 const TYPE_NAME: Record<Clue['type'], string> = {
@@ -54,10 +70,7 @@ export function shownClues(clues: Clue[], reasoning: { clue: string; inference: 
     else groups.push([c]);
   }
   const out: ShownClue[] = groups.map((g, i) => {
-    // closer-look (tile) reads have a 4x finer position than whole-photo reads: prefer them
-    const precise = g.filter((c) => c.region.includes('/'));
-    const placed = precise.length ? precise : g;
-    const cells = [...new Set(placed.flatMap((c) => clueCells(c.region)))];
+    const { reads, rough, cells } = placeReads(g);
     const reason = reasoning.find((r) => r.clue && (r.clue.includes(g[0].text) || g[0].text.includes(r.clue)));
     return {
       key: `s${i}`,
@@ -66,7 +79,9 @@ export function shownClues(clues: Clue[], reasoning: { clue: string; inference: 
       type: g[0].type,
       members: g,
       cells,
-      hideCells: fillBox([...new Set(placed.flatMap(defaultHideCells))]),
+      reads,
+      rough,
+      hideCells: [...new Set(reads.flatMap((r) => rectCells(hideRect(r))))],
       why: looksLikeCoordinates(g[0].text) ? 'Map coordinates printed on the photo: they point at the exact place. Kept on this device, never sent to the stranger' : tidyWhy(reason?.inference || WHY[g[0].type]),
     };
   });
@@ -80,30 +95,54 @@ export function shownClues(clues: Clue[], reasoning: { clue: string; inference: 
     // don't list a weak read of something already shown as a strong clue ("Zlín-město" twice)
     .filter((c, i, all) => isNewClue(c, said) && isNewClue(c, all.slice(0, i)))
     .slice(0, 4)
-    .map((c, i): ShownClue => ({ key: `w${i}`, n: null, text: c.text, type: c.type, members: [c], cells: clueCells(c.region), hideCells: [], why: WHY[c.type] }));
+    .map((c, i): ShownClue => ({ key: `w${i}`, n: null, text: c.text, type: c.type, members: [c], cells: clueCells(c.region), reads: [], rough: null, hideCells: [], why: WHY[c.type] }));
   return [...out, ...weak];
 }
 
-export interface TagGroup { box: Box; nums: number[]; atBottom: boolean /* true = tags at top-right */ }
+export interface TagGroup {
+  box: Box;
+  nums: number[];
+  atBottom: boolean; // true = tags at top-right
+  /** Dashed: only roughly here (a whole-photo read), not what Hide covers. */
+  rough?: boolean;
+}
 export function tagGroups(shown: ShownClue[]): TagGroup[] {
   const groups: TagGroup[] = [];
+  const add = (box: Box, n: number | null, rough: boolean) => {
+    const same = groups.find((g) => g.box.x === box.x && g.box.y === box.y && g.box.w === box.w && g.box.h === box.h);
+    if (same) {
+      if (n != null && !same.nums.includes(n)) same.nums.push(n);
+      same.rough = same.rough && rough;
+    } else groups.push({ box, nums: n == null ? [] : [n], atBottom: false, rough });
+  };
   for (const c of shown) {
     if (c.n == null) continue;
-    // draw the area Tell would hide (the cells plus a margin): Nano's grid cell is only roughly where the thing is,
-    // so the bare cell often sat beside the sign. What is boxed here is exactly what "Hide" pre-fills.
-    const box = cellsBox(c.hideCells.length ? c.hideCells : c.cells);
-    if (!box) continue;
-    const same = groups.find((g) => g.box.x === box.x && g.box.y === box.y && g.box.w === box.w && g.box.h === box.h);
-    if (same) same.nums.push(c.n);
-    else groups.push({ box, nums: [c.n], atBottom: false });
+    // draw exactly what "Hide" pre-fills: one outline per connected area (a clue read in two far-apart places
+    // gets two outlines, never one box spanning both). The number goes on the first area.
+    const areas = components(new Set(c.hideCells)).map(cellsBox).filter((b) => b != null).sort((a, b) => a.y - b.y || a.x - b.x);
+    if (areas.length) areas.forEach((b, k) => add(b, k === 0 ? c.n : null, false));
+    else if (c.rough) add(rectBox(c.rough), c.n, true);
   }
   // tags sit in each box's top-left corner; if two corners are close, the smaller box's tags go to its top-right
   const near = (a: Box, b: Box) => Math.abs(a.x - b.x) < 0.07 && Math.abs(a.y - b.y) < 0.07;
   for (const g of groups) {
-    const clash = groups.find((o) => o !== g && !o.atBottom && near(o.box, g.box));
-    if (clash && g.box.w * g.box.h <= clash.box.w * clash.box.h) g.atBottom = true;
+    const clash = groups.find((o) => o !== g && !o.atBottom && o.nums.length && near(o.box, g.box));
+    if (clash && g.nums.length && g.box.w * g.box.h <= clash.box.w * clash.box.h) g.atBottom = true;
   }
   return groups;
+}
+
+/**
+ * "Hide more" after a re-check: grow, by one step, only the areas of clues the re-check could still read, and add the
+ * default area wherever the re-check read a strong clue on a fine cell. Bounded: each area stops at MAX_SIDE, and
+ * nothing is ever bounding-boxed across the photo. A rough-only clue adds nothing (the user brushes it).
+ */
+export function hideMoreCells(before: ShownClue[], afterClues: Clue[], hidden: Set<number>): Set<number> {
+  const still = stillReadable(before, afterClues);
+  const out = new Set(hidden);
+  for (const c of before) if (still.has(c.key)) for (const r of c.reads) rectCells(growRect(r, hidden)).forEach((i) => out.add(i));
+  for (const c of shownClues(afterClues)) if (c.n != null) c.hideCells.forEach((i) => out.add(i));
+  return out;
 }
 
 /** Which earlier clues the re-check could still read. */

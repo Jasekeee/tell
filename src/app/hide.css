@@ -1,0 +1,29 @@
+/* Hiding: the grey fill, the dashed "roughly here" box, the brush and its toolbar. Owned by the hide fix (docs/hide-spec.md). */
+
+/* the fill: one SVG path over the photo, solid, no seams */
+.photo .hide-fill { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.photo .hide-fill path { fill: var(--hidden); }
+.photo .hidden-lab { z-index: 1; }
+
+/* a whole-photo read: Tell only knows roughly where it is. Dashed, and never hidden by default. */
+.region.rough { border-style: dashed; border-width: 3px; }
+
+/* the brush surface over the photo */
+.hide-brush { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+.hide-brush.on { cursor: crosshair; touch-action: none; }
+.hide-brush:focus-visible { box-shadow: inset 0 0 0 3px var(--water); border-radius: inherit; }
+.brush-cursor { position: absolute; pointer-events: none; border: 2px solid #fff; outline: 2px solid var(--ink); border-radius: 2px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35) inset; }
+
+/* the toolbar under the photo */
+.hide-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; }
+.hide-tools .tool { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: var(--r-control); border: 1.5px solid var(--rule-strong); background: transparent; color: var(--ink); font: 700 var(--t-s)/1 var(--font-text); cursor: pointer; }
+.hide-tools .tool svg { width: 20px; height: 20px; flex: none; }
+.hide-tools .tool[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.hide-tools .tool:disabled { opacity: 0.45; cursor: default; }
+.hide-tools .tool-group { display: inline-flex; align-items: center; gap: 6px; }
+.hide-tools .tool-lab { font-size: var(--t-xs); color: var(--ink-2); margin-right: 2px; }
+.hide-tools .tool-hint { font-size: var(--t-xs); color: var(--ink-2); flex-basis: 100%; }
+
+/* a clue Tell can only place roughly: a dashed marker in the checkbox column */
+.clues .rough-mark { width: 24px; height: 24px; margin: 3px 0 0 5px; border: 2.5px dashed var(--overprint); border-radius: 4px; }
+.clues .rough-note { font-size: var(--t-s); color: var(--ink); margin-top: 4px; font-weight: 700; }

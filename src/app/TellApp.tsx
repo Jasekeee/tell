@@ -4,13 +4,13 @@ import './styles.css';
 import type { Clue } from '../extract';
 import { readGps, type Gps } from '../exif';
 import {
-  analyze, dailyLimitReached, FIXTURE_ATTACKER, fmtDistance, isFar, isStrong, LEVEL_NAME, LimitError, measuredLevel, MOCK_DEVICE, NoModelError, OfflineError, RING_M, ringMeters,
+  analyze, dailyLimitReached, FIXTURE_ATTACKER, fmtDistance, isFar, LEVEL_NAME, LimitError, measuredLevel, MOCK_DEVICE, NoModelError, OfflineError, RING_M, ringMeters,
   type Analysis, type Attack, type PhotoInput, type Step,
 } from './engine';
 import { checkReader, prepareReader, type ReaderState } from './reader';
-import { shownClues, shownNumber, stillReadable, tagGroups, typeName, type ShownClue } from './clueview';
+import { hideMoreCells, shownClues, shownNumber, stillReadable, tagGroups, typeName, type ShownClue } from './clueview';
 import { PhotoView } from './PhotoView';
-import { defaultHideCells, widerHideCells } from './regions';
+import { BRUSH_SIZES, HideBrush, HideTools, useHideHistory, useUndoKey, type BrushSize } from './HideEditor';
 import { RingMap, ringLabel } from './RingMap';
 import { MapsSources } from './MapsSources';
 import { download, hiddenFile, renderHidden } from './redact';
@@ -204,11 +204,8 @@ export default function TellApp() {
       body = photo && before && after && (
         <After photo={photo} src={hiddenUrl ?? photo.url} before={before} after={after} shownBefore={shownBefore} hidden={hidden}
           onMore={() => {
-            // pre-fill "Hide more": widen the area around every clue still readable, plus where the re-read found it
-            const still = stillReadable(shownBefore, after.clues);
-            const grow = shownBefore.filter((c) => still.has(c.key)).flatMap((c) => widerHideCells(c.hideCells));
-            const seenAgain = after.clues.filter(isStrong).flatMap(defaultHideCells);
-            setHidden(new Set([...hidden, ...grow, ...seenAgain]));
+            // pre-fill "Hide more": one small step around each clue still readable, plus where the re-read found it (bounded)
+            setHidden(hideMoreCells(shownBefore, after.clues, hidden));
             go({ k: 'fix' });
           }} onProof={() => go({ k: 'proof', back: screen })} onSave={() => saveCleaned(photo, hidden)} onNew={home} />
       );
@@ -544,55 +541,78 @@ function Fix({ photo, shown, hidden, setHidden, onCheck, canCheck, onSave }: {
   photo: Photo; shown: ShownClue[]; hidden: Set<number>; setHidden: (s: Set<number>) => void; onCheck: () => void; canCheck: boolean; onSave: () => void;
 }) {
   const strong = shown.filter((c) => c.n != null);
+  const hist = useHideHistory(hidden, setHidden);
+  const [brushOn, setBrushOn] = useState(true);
+  const [size, setSize] = useState<BrushSize>('small');
+  const [said, setSaid] = useState('');
+  const [brushFocus, setBrushFocus] = useState(false);
+  const undo = useCallback(() => {
+    if (hist.undo()) setSaid('Undone.');
+  }, [hist]);
+  useUndoKey(undo);
   const isOn = (c: ShownClue) => c.hideCells.length > 0 && c.hideCells.every((i) => hidden.has(i));
   const toggleClue = (c: ShownClue) => {
     const s = new Set(hidden);
     if (isOn(c)) c.hideCells.forEach((i) => s.delete(i));
     else c.hideCells.forEach((i) => s.add(i));
-    setHidden(s);
-  };
-  const toggleCell = (i: number) => {
-    const s = new Set(hidden);
-    if (s.has(i)) s.delete(i);
-    else s.add(i);
-    setHidden(s);
+    hist.commit(s);
   };
   return (
     <main className="main">
       <div className="col">
-        <PhotoView src={photo.url} alt={photo.sample?.alt ?? 'Your photo'} hidden={hidden} onToggle={toggleCell} tags={tagGroups(shown)} />
-        <p className="caption">Tap any square to hide or show it. Hidden parts are filled with flat grey, so no colour or texture is left to recognise.</p>
+        <PhotoView src={photo.url} alt={photo.sample?.alt ?? 'Your photo'} hidden={hidden} tags={tagGroups(shown)}>
+          <HideBrush hidden={hidden} setHidden={setHidden} snapshot={hist.snapshot} commit={hist.commit} size={BRUSH_SIZES[size]} enabled={brushOn} onAnnounce={setSaid} onFocusChange={setBrushFocus} />
+        </PhotoView>
+        <HideTools enabled={brushOn} setEnabled={setBrushOn} size={size} setSize={setSize} canUndo={hist.canUndo} onUndo={undo} focused={brushFocus} />
+        <p className="caption" style={{ marginTop: 8 }}>Brush over anything Tell missed. Hidden parts are filled with flat grey, so no colour or texture is left to recognise.</p>
+        <p className="sr-only" role="status" aria-live="polite">{said}</p>
       </div>
       <div className="col">
         <div>
           <h1 className="h2">Hide what gives it away</h1>
-          <p className="lede" style={{ marginTop: 10 }}>Then Tell reads the photo again and reruns the stranger test, so you see the real difference.</p>
+          <p className="lede" style={{ marginTop: 10 }}>Then Tell reads it again and asks the stranger again, so you see the real difference.</p>
         </div>
         <section className="sheet">
           <ul className="clues">
-            {strong.map((c) => (
-              <li key={c.key}>
-                <label>
-                  <input type="checkbox" checked={isOn(c)} onChange={() => toggleClue(c)} />
+            {strong.map((c) =>
+              c.hideCells.length ? (
+                <li key={c.key}>
+                  <label>
+                    <input type="checkbox" checked={isOn(c)} onChange={() => toggleClue(c)} />
+                    <div>
+                      <div className="read">
+                        <span className="tag" style={{ marginRight: 10, verticalAlign: '2px' }}>{c.n}</span>
+                        {c.text}
+                      </div>
+                      <div className="why">{typeName(c.type)}. {c.why}.</div>
+                    </div>
+                    <span />
+                  </label>
+                </li>
+              ) : (
+                // read on the whole photo only: Tell knows roughly where (the dashed box), so it hides nothing by itself
+                <li key={c.key}>
+                  <span className="rough-mark" aria-hidden="true" />
                   <div>
                     <div className="read">
                       <span className="tag" style={{ marginRight: 10, verticalAlign: '2px' }}>{c.n}</span>
                       {c.text}
                     </div>
                     <div className="why">{typeName(c.type)}. {c.why}.</div>
+                    <div className="rough-note">{c.rough ? 'Tell only knows roughly where this is (the dashed box). Brush over it.' : 'Tell doesn’t know where this is in the photo. Brush over it.'}</div>
                   </div>
                   <span />
-                </label>
-              </li>
-            ))}
-            {!strong.length && <li><span /><div className="why">No strong clues were found. You can still hide parts of the photo by tapping it.</div><span /></li>}
+                </li>
+              ),
+            )}
+            {!strong.length && <li><span /><div className="why">No strong clues were found. You can still brush over anything you’d rather hide.</div><span /></li>}
           </ul>
         </section>
         <div className="actions">
           {canCheck ? (
             <button className="btn primary" onClick={onCheck} disabled={!hidden.size}>
               <I.Hide />
-              Hide the grey areas and check again
+              Hide and check again
             </button>
           ) : (
             <button className="btn primary" onClick={onSave} disabled={!hidden.size}>
@@ -601,7 +621,7 @@ function Fix({ photo, shown, hidden, setHidden, onCheck, canCheck, onSave }: {
             </button>
           )}
           {hidden.size > 0 && (
-            <button className="btn quiet" onClick={() => setHidden(new Set())}>
+            <button className="btn quiet" onClick={() => hist.commit(new Set())}>
               Show everything
             </button>
           )}
@@ -629,7 +649,7 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
     <main className="main">
       <h1 className="sr-only">Your photo, checked again</h1>
       <div className="col">
-        <PhotoView src={src} alt={(photo.sample?.alt ?? 'Your photo') + ', with parts hidden'} hidden={src === photo.url ? hidden : undefined} />
+        <PhotoView src={src} alt={(photo.sample?.alt ?? 'Your photo') + ', with parts hidden'} hidden={src === photo.url ? hidden : undefined} labelsOnly={src === photo.url ? undefined : hidden} />
         <section>
           <h2 className="h3" style={{ marginBottom: 6 }}>After hiding</h2>
           <ul className="clues">

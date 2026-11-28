@@ -3,7 +3,7 @@
  * so nothing of the original colour or texture survives (a blurred blue blob still says
  * "blue street sign"). The canvas re-encode also drops every EXIF field, including GPS.
  */
-import { GRID, cellRC } from './regions';
+import { GRID, rowRuns } from './regions';
 
 export const HIDDEN_FILL = '#5f6361'; // neutral grey, the same in both themes
 
@@ -16,10 +16,9 @@ export async function renderHidden(file: File, hidden: Set<number>, quality = 0.
     const ctx = canvas.getContext('2d')!;
     ctx.drawImage(bmp, 0, 0);
     ctx.fillStyle = HIDDEN_FILL;
-    for (const i of hidden) {
-      const { row, col } = cellRC(i);
-      // integer edges, overlapping by a pixel, so no seams of the original show between cells
-      const x0 = Math.floor((col * bmp.width) / GRID), x1 = Math.ceil(((col + 1) * bmp.width) / GRID);
+    // one rect per horizontal run of hidden cells; integer edges, grown by a pixel, so no seams of the original show
+    for (const [row, c0, c1] of rowRuns(hidden)) {
+      const x0 = Math.floor((c0 * bmp.width) / GRID), x1 = Math.ceil((c1 * bmp.width) / GRID);
       const y0 = Math.floor((row * bmp.height) / GRID), y1 = Math.ceil(((row + 1) * bmp.height) / GRID);
       ctx.fillRect(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2);
     }
