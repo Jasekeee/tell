@@ -1015,6 +1015,176 @@
    ]
   }
  ],
+ "outlineCases": [
+  {
+   "name": "smaller half inside the larger, and a small one fully inside (iOS Zlín)",
+   "areas": [
+    [
+     5,
+     65,
+     25,
+     90
+    ],
+    [
+     30,
+     0,
+     60,
+     50
+    ],
+    [
+     50,
+     20,
+     70,
+     40
+    ],
+    [
+     10,
+     70,
+     14,
+     74
+    ]
+   ],
+   "outlines": [
+    {
+     "rect": [
+      5,
+      65,
+      25,
+      90
+     ],
+     "nums": [
+      1,
+      4
+     ]
+    },
+    {
+     "rect": [
+      30,
+      0,
+      70,
+      50
+     ],
+     "nums": [
+      2,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "name": "only a third inside: separate",
+   "areas": [
+    [
+     30,
+     0,
+     60,
+     50
+    ],
+    [
+     54,
+     20,
+     72,
+     40
+    ]
+   ],
+   "outlines": [
+    {
+     "rect": [
+      30,
+      0,
+      60,
+      50
+     ],
+     "nums": [
+      1
+     ]
+    },
+    {
+     "rect": [
+      54,
+      20,
+      72,
+      40
+     ],
+     "nums": [
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nearly the same box (IoU >= 0.6): one outline",
+   "areas": [
+    [
+     30,
+     0,
+     60,
+     50
+    ],
+    [
+     32,
+     2,
+     62,
+     52
+    ]
+   ],
+   "outlines": [
+    {
+     "rect": [
+      30,
+      0,
+      62,
+      52
+     ],
+     "nums": [
+      1,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "far apart: separate",
+   "areas": [
+    [
+     0,
+     0,
+     16,
+     16
+    ],
+    [
+     80,
+     80,
+     96,
+     96
+    ]
+   ],
+   "outlines": [
+    {
+     "rect": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "nums": [
+      1
+     ]
+    },
+    {
+     "rect": [
+      80,
+      80,
+      96,
+      96
+     ],
+     "nums": [
+      2
+     ]
+    }
+   ]
+  }
+ ],
  "photos": [
   {
    "id": "zlin-sample",

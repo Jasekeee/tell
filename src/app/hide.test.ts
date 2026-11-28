@@ -30,6 +30,13 @@ describe('golden cases (hide-cases.json, shared with iOS)', () => {
   it('brush rects', () => {
     for (const c of cases.brushRect) expect(R(brushRect(c.row, c.col, c.size))).toEqual(c.rect);
   });
+  it('outline merging cases', () => {
+    const mk = (n: number, a: number[]) => ({ key: `s${n}`, n, text: `c${n}`, type: 'street_sign' as const, members: [], cells: [], reads: [rect(a)], rough: null, hideCells: rectCells(rect(a)), why: '' });
+    for (const c of cases.outlineCases) {
+      const got = tagGroups(c.areas.map((a, i) => mk(i + 1, a))).map((g) => ({ rect: [g.box.y, g.box.x, g.box.y + g.box.h, g.box.x + g.box.w].map((v) => Math.round(v * GRID)), nums: g.nums }));
+      expect(got, c.name).toEqual(c.outlines);
+    }
+  });
   it('every photo', () => {
     expect(photos.length).toBeGreaterThanOrEqual(2);
     for (const p of photos) expect(expectFor(p.clues), p.id).toEqual(p.expect);
@@ -186,6 +193,20 @@ describe('one outline for one sign (round 3)', () => {
     ];
     const g = tagGroups(shownClues(clues));
     expect(g.map((x) => x.nums)).toEqual([[1], [2, 3]]);
+  });
+  it('a smaller outline at least half inside a larger one joins it (iOS Zlín: Zlín-město half inside the sign, REVOLUČNÍ inside 32)', () => {
+    const mk = (n: number, r: Rect) => ({ key: `s${n}`, n, text: `c${n}`, type: 'street_sign' as const, members: [], cells: [], reads: [r], rough: null, hideCells: rectCells(r), why: '' });
+    const big = { r0: 30, c0: 0, r1: 60, c1: 50 }; // the sign
+    const halfIn = { r0: 50, c0: 20, r1: 70, c1: 40 }; // 10 of its 20 rows inside: 50 %
+    const small = { r0: 10, c0: 70, r1: 14, c1: 74 }, house = { r0: 5, c0: 65, r1: 25, c1: 90 }; // REVOLUČNÍ inside 32
+    const g = tagGroups([mk(1, house), mk(2, big), mk(3, halfIn), mk(4, small)]);
+    expect(g.map((x) => x.nums)).toEqual([[1, 4], [2, 3]]);
+    // the merged outline holds both boxes
+    const b = g[1].box;
+    expect([b.x, b.y, b.w, b.h].map((v) => Math.round(v * 96))).toEqual([0, 30, 50, 40]);
+    // a box only a third inside stays separate
+    const third = { r0: 54, c0: 20, r1: 72, c1: 40 };
+    expect(tagGroups([mk(2, big), mk(3, third)])).toHaveLength(2);
   });
   it('different places keep separate outlines', () => {
     const g = tagGroups(shownClues([

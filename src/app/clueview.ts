@@ -154,17 +154,23 @@ export function tidyWithin(raw: number[][]): number[][] {
 
 /** Outlines this alike are drawn as one. */
 export const SAME_IOU = 0.6;
-function iou(a: Box, b: Box): number {
+/** An outline at least this much inside another (share of the smaller one's area) is drawn as part of it. */
+export const INSIDE_SHARE = 0.5;
+function inter(a: Box, b: Box): number {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-  if (w <= 0 || h <= 0) return 0;
-  const i = w * h;
-  return i / (a.w * a.h + b.w * b.h - i);
+  return w <= 0 || h <= 0 ? 0 : w * h;
 }
+function iou(a: Box, b: Box): number {
+  const i = inter(a, b);
+  return i ? i / (a.w * a.h + b.w * b.h - i) : 0;
+}
+/** Two outlines are drawn as one when nearly the same (IoU) or when the smaller is mostly inside the larger. */
+const alike = (a: Box, b: Box) => iou(a, b) >= SAME_IOU || inter(a, b) >= INSIDE_SHARE * Math.min(a.w * a.h, b.w * b.h) - 1e-12;
 export function tagGroups(shown: ShownClue[]): TagGroup[] {
   const groups: TagGroup[] = [];
   const add = (box: Box, n: number | null, rough: boolean) => {
     // two clues on the same sign (IoU >= SAME_IOU): one outline around both, their tags side by side
-    const same = groups.find((g) => g.rough === rough && iou(g.box, box) >= SAME_IOU);
+    const same = groups.find((g) => g.rough === rough && alike(g.box, box));
     if (same) {
       if (n != null && !same.nums.includes(n)) same.nums.push(n);
       const x0 = Math.min(same.box.x, box.x), y0 = Math.min(same.box.y, box.y);
