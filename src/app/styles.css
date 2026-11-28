@@ -326,12 +326,12 @@ pre.code { margin: 8px 0 0; padding: var(--s-4); background: var(--sunken); bord
 .nomodel-bar svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--overprint); }
 .linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--water); text-decoration: underline; cursor: pointer; }
 .linklike:focus-visible { box-shadow: var(--focus); border-radius: 4px; outline: none; }
-.realrun { margin-top: 32px; display: grid; gap: 10px; }
-.realrun-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.realrun { --rr-w: min(1240px, calc(100vw - 48px)); margin-top: 32px; display: grid; gap: 10px; width: var(--rr-w); justify-self: start; margin-left: calc((100% - var(--rr-w)) / 2); }
+.realrun-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
 .realrun-shots img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--rule); background: var(--raised); }
 @media (max-width: 700px) { .realrun-shots { grid-template-columns: 1fr; } }
 .realrun-shots figure { margin: 0; display: grid; gap: 6px; }
-.realrun-shots figcaption { font-size: 14px; line-height: 1.35; color: var(--ink-2); }
+.realrun-shots figcaption { font-size: 16px; line-height: 1.4; color: var(--ink-2); }
 .realrun-shots a { display: block; border-radius: 8px; }
 .realrun-shots a:focus-visible { box-shadow: var(--focus); outline: none; }
 .realrun-shots a:hover img { border-color: var(--rule-strong); }

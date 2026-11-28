@@ -319,19 +319,20 @@ const REPO_URL = 'https://github.com/Jasekeee/tell';
 /** Real screenshots from a real run (Nov 26, 2026, Zlín sample, Chrome with Gemini Nano), for browsers that can't run Tell. */
 function RealRun() {
   const shots = [
-    { cap: 'Cloud stranger: 246 m away, measured on the device', src: '/run/2-result-cloud.jpg', alt: 'Result screen: the stranger’s best guess landed 246 metres from where the photo was taken, measured on the device' },
-    { cap: 'Offline: the SDK ran a weaker stranger on the device', src: '/run/3-result-on-device.jpg', alt: 'Result screen offline: the stranger ran on the device through the SDK’s hybrid fallback, weaker, clearly labelled' },
-    { cap: 'Proof: 0 requests while reading, and the exact text sent', src: '/run/4-proof.jpg', alt: 'Proof page: 0 network requests while reading the photo, and the exact lines of text sent to the cloud' },
+    { cap: '1. Gemini Nano read the photo on this device. A cloud stranger got only the words, and its guess landed 293 m away, measured on the device.', src: '/run/nov28/1-cloud-293m.jpg', alt: 'Result screen: clue boxes on the street sign and house number, and the stranger’s best guess landed 293 metres from where the photo was taken' },
+    { cap: '2. Proof: the exact lines of text sent to the cloud, numbered like the clues on the photo. 0 network requests while reading.', src: '/run/nov28/2-sent-lines.jpg', alt: 'Proof page: what stayed on the device, and the 7 lines of text sent to the cloud' },
+    { cap: '3. After hiding the clues with flat grey, the stranger couldn’t guess at all: Safe to post, and the cleaned copy is saved without location data.', src: '/run/nov28/3-safe-to-post.jpg', alt: 'After hiding: every clue gone, no guess, Safe to post, Save cleaned photo' },
+    { cap: '4. Offline, Firebase AI Logic’s hybrid mode ran the text-only stranger on Gemini Nano: weaker (166 km off), clearly labelled, nothing sent.', src: '/run/nov28/4-offline-166km.jpg', alt: 'Result screen offline: a notice says the stranger ran on the device; its guess landed 166 kilometres away' },
   ];
   return (
     <section className="realrun" aria-labelledby="rr-h">
       <h2 className="h3" id="rr-h">What a check looks like</h2>
-      <p className="caption">Screenshots of a real run on Nov 26, 2026 (the Zlín sample) in Chrome with Gemini Nano. Nothing is being computed here.</p>
+      <p className="caption">Screenshots of real runs on Nov 28, 2026 (the Zlín sample) in Chrome with Gemini Nano. Nothing is being computed here. Click a screenshot to open it full size.</p>
       <div className="realrun-shots">
         {shots.map((s) => (
           <figure key={s.src}>
             <a href={s.src} target="_blank" rel="noopener noreferrer" aria-label={`${s.cap} (opens the full screenshot)`}>
-              <img src={s.src} alt={s.alt} loading="lazy" width={960} height={540} />
+              <img src={s.src} alt={s.alt} loading="lazy" width={1600} height={900} />
             </a>
             <figcaption>{s.cap}</figcaption>
           </figure>
