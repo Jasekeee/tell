@@ -53,22 +53,45 @@ describe('backend start and telemetry', () => {
     await m.backendIdle();
     expect(log).toEqual(['rc:fetch']);
   });
-  it('signs in lazily with the first count, and backendIdle waits until it has fully settled', async () => {
+  it('sends a count only after a quiet moment, signs in lazily once, and backendIdle waits for the write', async () => {
     const { m } = await backend();
-    void m.recordRun(run as never, false);
-    let idle = false;
-    const waiting = m.backendIdle().then(() => (idle = true));
-    await new Promise((r) => setTimeout(r, 10));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    m.recordRun(run as never, false);
+    expect(log).toEqual([]); // queued, nothing sent yet
+    await vi.advanceTimersByTimeAsync(2600);
     expect(log).toEqual(['auth:signIn', 'auth:ready']);
-    expect(idle).toBe(false); // the write is still in flight: reading must not start yet
+    vi.useRealTimers();
+    let idle = false;
+    const waiting = m.backendIdle(5000).then(() => (idle = true));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(idle).toBe(false); // the write is still in flight
     releaseWrite();
     await waiting;
     expect(log).toEqual(['auth:signIn', 'auth:ready', 'firestore:addDoc']);
-    // a second count reuses the sign-in
-    void m.recordRun(run as never, false);
-    await new Promise((r) => setTimeout(r, 10));
-    releaseWrite();
-    await m.backendIdle();
-    expect(log.filter((l) => l === 'auth:signIn')).toHaveLength(1);
+  });
+  it('a reading that starts before the count was sent drops it: no request can land during reading', async () => {
+    const { m } = await backend();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    m.recordRun(run as never, false);
+    const r = m.beginReading();
+    await vi.advanceTimersByTimeAsync(10_000);
+    await r;
+    expect(log).toEqual(['rc:fetch']); // settings only; the count was dropped, no sign-in
+    m.endReading();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(log).toEqual(['rc:fetch']);
+    vi.useRealTimers();
+  });
+  it('after the cloud refused this page (App Check 403), no count and no sign-in, ever', async () => {
+    const { m } = await backend();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const refusedRun = { ...run, attack: { ...run.attack, attempts: [{ model: 'm', mode: 'cloud', status: 'blocked', ms: 1 }] } };
+    m.recordRun(refusedRun as never, false);
+    m.recordRun(run as never, false); // a later, fine run on the same page: still nothing
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(log).toEqual([]);
+    vi.useRealTimers();
+    expect(m.cloudRefused({ ...run, attack: { ...run.attack, inferenceSource: 'on_device', sentNothing: false } } as never)).toBe(true);
+    expect(m.cloudRefused({ ...run, attack: { ...run.attack, inferenceSource: 'on_device', sentNothing: true } } as never)).toBe(false); // offline: not a refusal
   });
 });

@@ -20,7 +20,7 @@ import { ContourField, Landing } from './Landing';
 import { RealRun } from './RealRun';
 import { REPO_URL } from './links';
 import * as I from './icons';
-import { backendIdle, recordRun, startBackend, telemetryOn } from './backend';
+import { beginReading, endReading, recordRun, startBackend, telemetryOn } from './backend';
 
 // ---------- state ----------
 interface Photo {
@@ -93,11 +93,10 @@ export default function TellApp() {
       setLive({ steps: [], clues: [] });
       const input: PhotoInput = { file, gps: p.gps, sampleId: p.sample?.id };
       try {
-        // settings (Remote Config) and any telemetry still in flight finish BEFORE reading starts, never during it
-        await startBackend();
-        await backendIdle();
-        const a = await analyze(input, phase, (steps, clues) => setLive({ steps, clues }));
-        void recordRun(a, a.steps.some((s) => s.id === 'attack2' && s.status === 'done'));
+        // settings first; telemetry not yet sent is dropped, one in flight gets at most 1 s: none of it during reading
+        await beginReading();
+        const a = await analyze(input, phase, (steps, clues) => setLive({ steps, clues })).finally(endReading);
+        recordRun(a, a.steps.some((s) => s.id === 'attack2' && s.status === 'done'));
         if (phase === 'before') {
           setBefore(a);
           go({ k: 'result' });
@@ -143,12 +142,21 @@ export default function TellApp() {
 
   const pickSample = useCallback(
     async (s: Sample) => {
-      const blob = await (await fetch(s.src)).blob();
-      const file = new File([blob], s.src.split('/').pop()!, { type: 'image/jpeg' });
-      const size = await imageSize(s.src);
+      // show the reading screen at once (QA2: on a slow connection the click seemed to do nothing while it downloaded)
+      setPhoto({ file: new File([], s.src.split('/').pop()!, { type: 'image/jpeg' }), url: s.src, name: s.title, gps: s.gps, sample: s, width: 0, height: 0 });
+      setLive({ steps: [{ id: 'load', what: 'Loading the sample photo', where: 'device', status: 'running', t0: performance.now() }], clues: [] });
+      go({ k: 'reading', phase: 'before' });
+      let file: File, size: { w: number; h: number };
+      try {
+        const blob = await (await fetch(s.src)).blob();
+        file = new File([blob], s.src.split('/').pop()!, { type: 'image/jpeg' });
+        size = await imageSize(s.src);
+      } catch {
+        return fail(new Error('Couldn’t load the sample photo. Check your connection and try again.'));
+      }
       start({ file, url: s.src, name: s.title, gps: s.gps, sample: s, width: size.w, height: size.h });
     },
-    [start],
+    [start, go, fail],
   );
 
   const recheck = useCallback(async () => {

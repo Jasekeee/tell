@@ -57,10 +57,49 @@ function track<T>(p: Promise<T>): Promise<T> {
   void p.finally(() => inflight.delete(p)).catch(() => {});
   return p;
 }
-/** Resolves when no backend request is in flight (or after `ms`). Called right before a photo is read. */
-export async function backendIdle(ms = 8000): Promise<void> {
+/** Resolves when no backend request is in flight (or after `ms`). */
+export async function backendIdle(ms = 1000): Promise<void> {
   const until = Date.now() + ms;
   while (inflight.size && Date.now() < until) await withTimeout(Promise.allSettled([...inflight]), Math.max(0, until - Date.now()));
+}
+
+/**
+ * Telemetry never runs while a photo is read (QA2 run B: after an App Check 403 the sign-in hung, the old 8 s wait ran
+ * out, and securetoken + accounts:lookup fired during reading):
+ * - a count is queued, and sent only after QUIET_MS without a reading starting;
+ * - beginReading() drops a queued count that hasn't started, and waits at most 1 s for one already in flight;
+ * - once the cloud refused this page (App Check / permission, or the SDK fell back to the device while online),
+ *   no count and no sign-in is ever started again on this page.
+ */
+const QUIET_MS = 2500;
+let queued: (() => Promise<void>) | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
+let reading = false;
+let refused = false;
+function flush() {
+  timer = null;
+  if (reading || !queued) return;
+  const job = queued;
+  queued = null;
+  void track(job());
+}
+/** Call right before a photo is read: settings first (max 3 s), no new telemetry, at most 1 s for one in flight. */
+export async function beginReading(): Promise<void> {
+  reading = true;
+  queued = null;
+  if (timer) clearTimeout(timer);
+  timer = null;
+  await withTimeout(startBackend(), 3000);
+  await backendIdle(1000);
+}
+/** Call when the reading (and its stranger test) is over. */
+export function endReading() {
+  reading = false;
+}
+/** The cloud refused this page: App Check / permission, or an online fallback to the device (the SDK hides why). */
+export function cloudRefused(a: Analysis): boolean {
+  const t = a.attack;
+  return !!t.attempts?.some((x) => x.status === 'blocked') || (t.inferenceSource === 'on_device' && !t.sentNothing) || !!a.retestFellBack;
 }
 
 /**
@@ -78,8 +117,8 @@ async function signIn(): Promise<string | null> {
 
 /**
  * Settings (Remote Config) before any reading. Started only when this browser can read photos on device (TellApp calls
- * it once the reader is available or downloadable) and again in start(): a visitor without the on-device model, or
- * one who only reads the landing page, sends no settings or sign-in requests. Reading waits for it (backendIdle).
+ * it once the reader is available or downloadable) and again in beginReading(): a visitor without the on-device model,
+ * or one who only reads the landing page, sends no settings or sign-in requests. Reading waits for it (max 3 s).
  */
 let started: Promise<void> | null = null;
 export function startBackend(): Promise<void> {
@@ -91,9 +130,15 @@ export function startBackend(): Promise<void> {
 }
 
 /** One anonymous count per finished check. Fire-and-forget; failures are ignored. */
-export function recordRun(a: Analysis, retested: boolean): Promise<void> {
-  if (!TELEMETRY) return Promise.resolve();
-  return track(sendRun(a, retested));
+export function recordRun(a: Analysis, retested: boolean): void {
+  if (!TELEMETRY || refused) return;
+  if (cloudRefused(a)) {
+    refused = true; // App Check is throttled for this page now: a sign-in would hang and trail into the next reading
+    return;
+  }
+  queued = () => sendRun(a, retested);
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(flush, QUIET_MS);
 }
 async function sendRun(a: Analysis, retested: boolean) {
   uid ??= signIn().catch((e) => {

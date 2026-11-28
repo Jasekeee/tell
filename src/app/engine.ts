@@ -31,7 +31,8 @@ export const MOCK_DEVICE = import.meta.env.DEV && qs.get('device') === 'mock';
 // ---------- types ----------
 export type StepStatus = 'waiting' | 'running' | 'done' | 'skipped' | 'error';
 export interface Step {
-  id: 'full' | 'tiles' | 'attack1' | 'attack2';
+  /** load = the sample photo downloading from this site, before any reading (shown at once on a slow connection) */
+  id: 'load' | 'full' | 'tiles' | 'attack1' | 'attack2';
   what: string;
   where: 'device' | 'cloud';
   status: StepStatus;
