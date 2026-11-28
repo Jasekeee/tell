@@ -107,6 +107,15 @@ describe('snapped clues', () => {
     expect(snapped).toHaveLength(1);
     expect(snapped[0].reads).toContainEqual({ r0: 32, c0: 77, r1: 39, c1: 85 });
   });
+  it('a sign read only on the whole photo finds the plate in and around its rough cell (QA2 run C)', () => {
+    const px = sign();
+    const shown = shownClues([{ type: 'street_sign', text: 'Třída Tomáše Bati', region: 'center', confidence: 0.9 }]);
+    const [c] = snapShown(shown, px);
+    expect(c.reads).toEqual([{ r0: 37, c0: 10, r1: 56, c1: 47 }]);
+    expect(c.cellReads).toEqual([]);
+    expect(shown[0].hideCells.every((i) => c.hideCells.includes(i))).toBe(true); // the bare cell stays (rule 1)
+    expect(rectCells({ r0: 37, c0: 10, r1: 56, c1: 47 }).every((i) => c.hideCells.includes(i))).toBe(true);
+  });
   it('a sign type with no plate nearby gains nothing', () => {
     const shown = shownClues([{ type: 'house_number', text: '32', region: 'r1c1/bottom-right', confidence: 1 }]);
     expect(snapShown(shown, sign())[0]).toBe(shown[0]);

@@ -1533,6 +1533,340 @@
    }
   },
   {
+   "id": "zlin-qa2-C",
+   "source": "Zlín sample, QA run C Nov 28 (real Nano): sign clues read only on the whole photo, \"center\"",
+   "clues": [
+    {
+     "type": "street_sign",
+     "text": "Třída Tomáše Bati",
+     "region": "center",
+     "confidence": 0.9
+    },
+    {
+     "type": "street_sign",
+     "text": "Zlín-město",
+     "region": "center",
+     "confidence": 0.9
+    },
+    {
+     "type": "landmark",
+     "text": "32 REVOLUCI",
+     "region": "top-right",
+     "confidence": 0.9
+    },
+    {
+     "type": "house_number",
+     "text": "32",
+     "region": "r0c1/center",
+     "confidence": 0.9
+    },
+    {
+     "type": "street_sign",
+     "text": "REVOLUČNÍ",
+     "region": "r0c1/center",
+     "confidence": 0.9
+    }
+   ],
+   "expect": {
+    "shown": [
+     {
+      "n": 1,
+      "text": "32 REVOLUCI",
+      "type": "house_number",
+      "members": [
+       "32 REVOLUCI",
+       "32"
+      ],
+      "reads": [
+       [
+        16,
+        64,
+        32,
+        80
+       ]
+      ],
+      "rough": null,
+      "hideCells": 484,
+      "areas": [
+       [
+        13,
+        61,
+        35,
+        83
+       ]
+      ]
+     },
+     {
+      "n": 2,
+      "text": "Třída Tomáše Bati",
+      "type": "street_sign",
+      "members": [
+       "Třída Tomáše Bati"
+      ],
+      "reads": [],
+      "rough": [
+       32,
+       32,
+       64,
+       64
+      ],
+      "hideCells": 1024,
+      "areas": [
+       [
+        32,
+        32,
+        64,
+        64
+       ]
+      ]
+     },
+     {
+      "n": 3,
+      "text": "Zlín-město",
+      "type": "street_sign",
+      "members": [
+       "Zlín-město"
+      ],
+      "reads": [],
+      "rough": [
+       32,
+       32,
+       64,
+       64
+      ],
+      "hideCells": 1024,
+      "areas": [
+       [
+        32,
+        32,
+        64,
+        64
+       ]
+      ]
+     },
+     {
+      "n": 4,
+      "text": "REVOLUČNÍ",
+      "type": "street_sign",
+      "members": [
+       "REVOLUČNÍ"
+      ],
+      "reads": [
+       [
+        16,
+        64,
+        32,
+        80
+       ]
+      ],
+      "rough": null,
+      "hideCells": 484,
+      "areas": [
+       [
+        13,
+        61,
+        35,
+        83
+       ]
+      ]
+     }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       13,
+       61,
+       35,
+       83
+      ],
+      "nums": [
+       1,
+       4
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       32,
+       32,
+       64,
+       64
+      ],
+      "nums": [
+       2,
+       3
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [],
+    "defaultHidden": 1499,
+    "hideMore": [
+     1875,
+     1984,
+     1984
+    ]
+   }
+  },
+  {
+   "id": "zlin-qa-mobile",
+   "source": "Zlín sample, QA mobile run Nov 28 (real Nano): the street name read on the wall above the sign",
+   "clues": [
+    {
+     "type": "street_sign",
+     "text": "Třída Tomáše Bati",
+     "region": "r0c0/center",
+     "confidence": 0.9
+    },
+    {
+     "type": "street_sign",
+     "text": "Zlín-město",
+     "region": "r1c0/top-right",
+     "confidence": 0.9
+    },
+    {
+     "type": "house_number",
+     "text": "32",
+     "region": "r0c1/center",
+     "confidence": 0.9
+    },
+    {
+     "type": "landmark",
+     "text": "32 REVOLUCI",
+     "region": "top-right",
+     "confidence": 0.9
+    }
+   ],
+   "expect": {
+    "shown": [
+     {
+      "n": 1,
+      "text": "32 REVOLUCI",
+      "type": "house_number",
+      "members": [
+       "32 REVOLUCI",
+       "32"
+      ],
+      "reads": [
+       [
+        16,
+        64,
+        32,
+        80
+       ]
+      ],
+      "rough": null,
+      "hideCells": 484,
+      "areas": [
+       [
+        13,
+        61,
+        35,
+        83
+       ]
+      ]
+     },
+     {
+      "n": 2,
+      "text": "Třída Tomáše Bati",
+      "type": "street_sign",
+      "members": [
+       "Třída Tomáše Bati"
+      ],
+      "reads": [
+       [
+        16,
+        16,
+        32,
+        32
+       ]
+      ],
+      "rough": null,
+      "hideCells": 484,
+      "areas": [
+       [
+        13,
+        13,
+        35,
+        35
+       ]
+      ]
+     },
+     {
+      "n": 3,
+      "text": "Zlín-město",
+      "type": "street_sign",
+      "members": [
+       "Zlín-město"
+      ],
+      "reads": [
+       [
+        48,
+        32,
+        64,
+        48
+       ]
+      ],
+      "rough": null,
+      "hideCells": 484,
+      "areas": [
+       [
+        45,
+        29,
+        67,
+        51
+       ]
+      ]
+     }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       13,
+       61,
+       35,
+       83
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       13,
+       13,
+       35,
+       35
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       45,
+       29,
+       67,
+       51
+      ],
+      "nums": [
+       3
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [],
+    "defaultHidden": 1452,
+    "hideMore": [
+     2700,
+     3072,
+     3072
+    ]
+   }
+  },
+  {
    "id": "e01",
    "source": "Nov 25 eval, public Wikimedia Commons photo: real Gemini Nano output",
    "clues": [

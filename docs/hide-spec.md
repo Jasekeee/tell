@@ -113,14 +113,19 @@ Which boxes are added (web):
 1. **Own plate**: for each fine read, `snapRead(read)` (below). Every plate found is added.
 2. **Nearby plate**, only for clues with at least one `house_number`, `street_sign` or `shop_sign` member (a group led
    by the landmark "32 REVOLUCI" that holds the house number "32" counts) none of whose reads found an own plate:
-   for each read, probe boxes of the read's size (16x16) with top-left `(r0 + i*8, c0 + j*8)` for `i in -2..2`,
-   `j in -4..4` (rows: within 1 read-height; columns: within 2 read-widths, because Nano's cell is most often off
-   sideways), skipping probes that leave the photo. Run `snapRead(probe)` on each; collect distinct plates. Sort them
+   for each read, probe boxes of 16x16 cells with top-left `(r, c)`, `r` from `r0 - 16` to `r1` and `c` from `c0 - 32` to
+   `c1 + 16`, both in steps of 8 (for a 16x16 read: within 1 read-height up or down and 2 read-widths sideways, because
+   Nano's cell is most often off sideways), skipping probes that leave the photo. Run `snapRead(probe)` on each; collect distinct plates. Sort them
    by (1) taken: 0 if the plate overlaps (shares a cell with) no clue's own plate from step 1, else 1, then (2) centre
    distance to the read's centre (Euclidean, in cells), ties: first found (reads in order, probes row-major). Add the
    first. So a house number takes its own unclaimed plate, not the street sign's, but two clues on one sign share it
    (QA Nov 28: "Třída Tomáše Bati" read just above the sign that "Zlín-město" had snapped to). At most one nearby
    plate per clue.
+3. **Rough-only clues** (no fine read, a coarse `rough` box) with a plate-type member: the same nearby search around the
+   rough 32x32 cell (probes as above, `r0..r1`/`c0..c1` of the rough cell), same ranking; the plate found becomes the
+   clue's `reads = [plate]`, `cellReads = []`, and `hideCells` = its current cells (the bare cell, if pre-hidden) ∪
+   `cells(hideRect(plate))`. QA2 run C: the street sign read only on the whole photo, its "center" cell half on the
+   sign; now the whole sign is hidden by default (golden photo `zlin-qa2-C`, unsnapped expectations).
 
 Web algorithm, on a 192x192 RGBA thumbnail of the upright photo (2x2 samples per cell; `RES = 2`):
 

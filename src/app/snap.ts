@@ -179,14 +179,15 @@ export function snapRead(px: Pixels, read: Rect): Rect | null {
  * 2 read-widths left and right and 1 read-height up and down: Nano's cell is most often off sideways). Each probe
  * is tested exactly like a read (snapRead), so a plate is found when one probe sits mostly on it.
  */
-export function platesNear(px: Pixels, read: Rect): Rect[] {
-  const w = read.c1 - read.c0, h = read.r1 - read.r0;
-  const sh = Math.max(1, Math.floor(h / 2)), sw = Math.max(1, Math.floor(w / 2));
+export function platesNear(px: Pixels, area: Rect): Rect[] {
+  // probes are closer-look-cell sized (16 cells); for a closer-look read this is exactly "within 1 read-height up or
+  // down and 2 read-widths sideways"; a whole-photo (rough) cell is searched the same way around its whole extent
+  const P = GRID / 6, step = P / 2;
   const out: Rect[] = [];
-  for (let r0 = read.r0 - h; r0 <= read.r0 + h; r0 += sh)
-    for (let c0 = read.c0 - 2 * w; c0 <= read.c0 + 2 * w; c0 += sw) {
-      if (r0 < 0 || c0 < 0 || r0 + h > GRID || c0 + w > GRID) continue;
-      const plate = snapRead(px, { r0, c0, r1: r0 + h, c1: c0 + w });
+  for (let r0 = area.r0 - P; r0 <= area.r1; r0 += step)
+    for (let c0 = area.c0 - 2 * P; c0 <= area.c1 + P; c0 += step) {
+      if (r0 < 0 || c0 < 0 || r0 + P > GRID || c0 + P > GRID) continue;
+      const plate = snapRead(px, { r0, c0, r1: r0 + P, c1: c0 + P });
       if (plate && !out.some((o) => sameRect(o, plate))) out.push(plate);
     }
   return out;
@@ -211,18 +212,26 @@ export function snapShown(shown: ShownClue[], px: Pixels | null | undefined): Sh
   if (!px || !SNAP_ON) return shown;
   const own = shown.map((c) => c.reads.map((r) => snapRead(px, r)).filter((p) => p != null));
   const claimed = own.flat();
+  const nearest = (areas: Rect[]) =>
+    areas
+      .flatMap((r) => platesNear(px, r).map((p) => ({ p, d: dist(p, r), taken: claimed.some((q) => overlaps(p, q)) ? 1 : 0 })))
+      .sort((a, b) => a.taken - b.taken || a.d - b.d)[0]?.p;
   const out = shown.map((c, k) => {
-    if (!c.reads.length) return c;
+    const plateType = c.members.some((m) => PLATE_TYPES.has(m.type));
+    if (!c.reads.length) {
+      // read only on the whole photo (QA2 run C: the street sign's rough cell sat half on the sign): look for a plate
+      // in and around that cell too, and add it (rule 1: the bare cell, if pre-hidden, stays)
+      const p = c.rough && plateType ? nearest([c.rough]) : undefined;
+      return p ? { ...c, reads: [p], cellReads: [], hideCells: [...new Set([...c.hideCells, ...rectCells(hideRect(p))])] } : c;
+    }
     let plates = own[k];
     // any member counts: "32" folded into a group led by the landmark "32 REVOLUCI" is still a house number
-    if (!plates.length && c.members.some((m) => PLATE_TYPES.has(m.type))) {
+    if (!plates.length && plateType) {
       // nearest plate, preferring one no other clue sits on: the house number takes its own plate, not the street
       // sign's; but two clues on one sign may share it (QA Nov 28: "Třída Tomáše Bati" read just above the sign
       // that "Zlín-město" had snapped to was left on bare wall)
-      const near = c.reads
-        .flatMap((r) => platesNear(px, r).map((p) => ({ p, d: dist(p, r), taken: claimed.some((q) => overlaps(p, q)) ? 1 : 0 })))
-        .sort((a, b) => a.taken - b.taken || a.d - b.d);
-      plates = near.length ? [near[0].p] : [];
+      const p = nearest(c.reads);
+      plates = p ? [p] : [];
     }
     if (!plates.length) return c;
     const reads = [...c.reads, ...plates].filter((r, i, all) => all.findIndex((o) => sameRect(o, r)) === i);

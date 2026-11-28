@@ -57,6 +57,13 @@ it.skipIf(!process.env.GEN_HIDE_CASES)('writes hide-cases.json', () => {
   const door = JSON.parse(readFileSync(join(__dirname, 'dev', 'sample-door.json'), 'utf8')).items.door;
   photos.push({ id: 'zlin-sample', source: 'The built-in Zlín sample (dev fixture e02): a real Gemini Nano read, Nov 28 (what ?device=mock replays)', clues: mergeClues([fx.e02.clues.full, fx.e02.clues.tiles]).map(strip) });
   photos.push({ id: 'door-sample', source: 'The illustrated door sample: hand-written stand-in clues (not Nano output)', clues: mergeClues([door.clues.full, door.clues.tiles]).map(strip) });
+  // two more real Nano reads of the Zlín sample from QA runs on Nov 28 (positions read off the QA screenshots'
+  // outlines; texts from the QA logs): the street sign read only on the whole photo (run C) and just above the sign
+  const qa = (type: Clue['type'], text: string, region: string): Clue => ({ type, text, region, confidence: 0.9 });
+  photos.push({ id: 'zlin-qa2-C', source: 'Zlín sample, QA run C Nov 28 (real Nano): sign clues read only on the whole photo, "center"', clues: [
+    qa('street_sign', 'Třída Tomáše Bati', 'center'), qa('street_sign', 'Zlín-město', 'center'), qa('landmark', '32 REVOLUCI', 'top-right'), qa('house_number', '32', 'r0c1/center'), qa('street_sign', 'REVOLUČNÍ', 'r0c1/center')] });
+  photos.push({ id: 'zlin-qa-mobile', source: 'Zlín sample, QA mobile run Nov 28 (real Nano): the street name read on the wall above the sign', clues: [
+    qa('street_sign', 'Třída Tomáše Bati', 'r0c0/center'), qa('street_sign', 'Zlín-město', 'r1c0/top-right'), qa('house_number', '32', 'r0c1/center'), qa('landmark', '32 REVOLUCI', 'top-right')] });
   const evalPath = join(root, 'results', 'eval-raw.json');
   if (existsSync(evalPath)) {
     for (const [id, v] of Object.entries<{ full?: { clues: Clue[] }; tiles?: { clues: Clue[] } }>(JSON.parse(readFileSync(evalPath, 'utf8')))) {
