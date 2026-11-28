@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import './landing.css';
 import { RingMap } from './RingMap';
 import { checkReader, type ReaderState } from './reader';
+import { MOCK_DEVICE } from './engine';
 import { SAMPLES, type Sample } from './samples';
 import * as I from './icons';
 
@@ -22,9 +23,18 @@ export interface LandingProps {
 export function Landing({ onFile, onSample, onNoModel }: LandingProps) {
   const input = useRef<HTMLInputElement>(null);
   // Say up front if this browser can't read photos on the device (Chrome's own status: no inference, no network)
-  const [reader, setReader] = useState<ReaderState | null>(null);
+  // No LanguageModel at all is known synchronously: show that notice in the first paint (no layout shift)
+  const [reader, setReader] = useState<ReaderState | null>(() => (!MOCK_DEVICE && !('LanguageModel' in globalThis) ? 'unavailable' : null));
   useEffect(() => {
     checkReader().then(setReader);
+  }, []);
+  // Hold the hero words (not the ring) until the reader status and the fonts are known, capped at 450 ms,
+  // so the notice or the font swap never shifts the layout after the first paint.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const cap = setTimeout(() => setReady(true), 450);
+    Promise.all([checkReader(), document.fonts?.ready]).then(() => setReady(true), () => setReady(true));
+    return () => clearTimeout(cap);
   }, []);
   const [door, zlin] = SAMPLES;
   // warm the HTTP cache so both samples also work after going offline (the airplane-mode demo)
@@ -35,7 +45,7 @@ export function Landing({ onFile, onSample, onNoModel }: LandingProps) {
   return (
     <>
       <main className="landing">
-        <Hero reader={reader} onPick={() => input.current?.click()} onSample={() => onSample(zlin)} onNoModel={onNoModel} />
+        <Hero reader={reader} ready={ready} onPick={() => input.current?.click()} onSample={() => onSample(zlin)} onNoModel={onNoModel} />
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
         <HowItWorks />
         <Verifies />
@@ -50,12 +60,12 @@ export function Landing({ onFile, onSample, onNoModel }: LandingProps) {
 }
 
 // ---------- hero ----------
-function Hero({ reader, onPick, onSample, onNoModel }: { reader: ReaderState | null; onPick: () => void; onSample: () => void; onNoModel: () => void }) {
+function Hero({ reader, ready, onPick, onSample, onNoModel }: { reader: ReaderState | null; ready: boolean; onPick: () => void; onSample: () => void; onNoModel: () => void }) {
   return (
     <section className="l-hero" aria-labelledby="l-h1">
       <ContourField />
       <div className="l-wrap l-hero-grid">
-        <div className="l-hero-copy">
+        <div className="l-hero-copy" data-ready={ready}>
           {reader === 'unavailable' && (
             <p className="nomodel-bar" role="note">
               <I.Stop />
