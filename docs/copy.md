@@ -271,7 +271,7 @@ reads as a name, not a sentence start. Either is fine; don't use both.
 | A-WEL-H1 | "See how close a stranger could get before you post." | Keep | Product promise; matches `L-HERO-H1`. (`h1.h1` is also a script selector.) |
 | A-WEL-FOR | "For parents, sellers and anyone who posts from home." | Keep | |
 | A-WEL-LEDE | "Tell finds the house numbers, street signs and school names in your photo, right on this device. Then a stranger in the cloud tries to find the place from those words alone." | **"Tell finds the house numbers, street signs and school names in your photo, right on this device. A stranger in the cloud then tries to find the place from those words alone, and your device measures how close it got."** | The current lede stops before the payoff. The third beat (your device measures) is the idea that makes Tell different. |
-| A-WEL-CTA-1 | "Choose a photo" | Keep. *Optional* ⚠ RENAME to "Check a photo" (matches `L-HERO-CTA-1`) only together with `video/record-web.mjs` line 177 (`/Choose a photo/`). | "Check" names the outcome, but it isn't worth breaking a recording script the day before the freeze. |
+| A-WEL-CTA-1 | "Choose a photo" | Keep. *Optional* ⚠ RENAME to "Check a photo" (matches `L-HERO-CTA-1`) only together with `video/record-web.mjs` line 177 (`/Choose a photo/`); iOS also uses it (`ios/TellUITests/ScreensUITests.swift:117`, `video/sim-driver/RecUITests/RecUITests.swift:36`), so rename the web only. | "Check" names the outcome, but it isn't worth breaking a recording script the day before the freeze. |
 | A-WEL-CTA-2 | "Try a sample photo" | Keep | Locked. |
 | A-WEL-TRUST-1 | "Your photo is read here and never uploaded." | **"Your photo is read on this device. It never leaves."** | "Here" is vague on a web page (here = the website?). "Never leaves" is stronger and simpler than "never uploaded". |
 | A-WEL-TRUST-2 | "Only the words it found go to the cloud, and you can read exactly what was sent." | Keep | |
@@ -497,9 +497,9 @@ say it.
 
 | Row | Change | Must update in the same commit |
 |---|---|---|
-| A-WEL-CTA-1 (optional) | "Choose a photo" → "Check a photo" | `video/record-web.mjs` line 177 |
-| A-FIX-CTA-CHECK | "Hide the grey areas and check again" → "Hide and check again" | Nothing: the script matches `/and check again/`. Check `ios/Tell/UI` if iOS copies it. |
-| A-PRF-BACK-H | "What came back" → "What the stranger said, and what your device measured" | Nothing found that depends on it. |
+| A-WEL-CTA-1 (optional) | "Choose a photo" → "Check a photo" (web only) | `video/record-web.mjs` line 177. Leave iOS as is: its UI tests and the Simulator recording driver tap "Choose a photo". |
+| A-FIX-CTA-CHECK | "Hide the grey areas and check again" → "Hide and check again" | Nothing: the script matches `/and check again/`. iOS already says "Hide {n} parts and check again" (`ResultScreens.swift:274`); fine as is. |
+| A-PRF-BACK-H | "What came back" → "What the stranger said, and what your device measured" | No test depends on it. iOS has the same heading (`ProofAndStates.swift:119`); change both for parity. |
 | A-BAR-PILL-* | header pill texts | Nothing found that depends on them. Retake any screenshot used in docs only if convenient. |
 
 No other accessible name changes.
