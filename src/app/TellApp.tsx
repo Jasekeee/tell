@@ -376,7 +376,7 @@ function RealRun() {
 /** Model text in sentence case (a descriptive "light-colored facade…" line, not text read off a sign). */
 const sentence = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
-const secs = (ms?: number) => (ms == null ? '' : `${(ms / 1000).toFixed(1)} s`);
+const secs = (ms?: number) => (ms == null ? '' : `${(ms / 1000).toFixed(1)}\u00a0s`);
 
 // ---------- welcome ----------
 /** The landing page lives in Landing.tsx: hero (pick a photo / try the sample), how it works, privacy, results, FAQ. */
@@ -406,6 +406,17 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
         </div>
         <section className="sheet" aria-live="polite">
           <ol className="steps">
+            {/* before the first step reports (settings still loading), say what is about to happen instead of an empty box */}
+            {!visible.length && (
+              <li className="running">
+                <span className="dot" aria-hidden="true" />
+                <div>
+                  <div className="what">Getting the reader ready</div>
+                  <div className="where"><I.Device />On this device</div>
+                </div>
+                <span className="t" />
+              </li>
+            )}
             {visible.map((s) => (
               <li key={s.id} className={s.status}>
                 <span className="dot" aria-hidden="true" />
