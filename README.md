@@ -218,6 +218,7 @@ device. The cloud stranger was tested on 12 of them, because free-tier quota ran
 | Speed, 4 close-ups (median) | ≤ 30 s | **8.9 s** |
 | Network requests while reading | 0 | **0** in all 44 runs |
 | Reading on the device | always | **110 of 110** Nano calls reported `on_device` |
+| (First photo after Chrome starts) | | Slower: the model loads first. 20–29 s for the whole photo in the demo-video takes |
 | False clues | ≤ 1 per photo | 0.30 (whole photo, 10 photos graded), 1.13 (close-ups, 8 photos graded). Partly graded; a 5-photo check by eye is pending |
 
 Verdict: **GO WITH CHANGES**. The changes are built: device-measured levels only, the free-tier "busy" state,
@@ -243,7 +244,7 @@ scripted ([scripts/maps-test.mjs](scripts/maps-test.mjs)) and needs billing on t
 
 ## iOS app
 
-**Status: verified in the iOS Simulator only. Not yet run on a physical iPhone [update after the on-device test].**
+**Status: verified in the iOS Simulator only. Not yet run on a physical iPhone.**
 
 | | |
 |---|---|
@@ -261,7 +262,7 @@ A native SwiftUI app for iOS 27 in [ios/](ios/), with the same loop and the same
 | Guard tests | Source scan: no `PREFER_ON_DEVICE` | Source scan: no `GeminiLanguageModel` or `PrivateCloudComputeLanguageModel` (cloud adapters behind Apple's API) ([ios/TellTests/PrivacyGuardTests.swift](ios/TellTests/PrivacyGuardTests.swift)) |
 | Measure + verdict | Device haversine; partial reads and printed coordinates never "safe" | The same: the phone measures the distance; incomplete reads and printed coordinates are never "safe" |
 
-**Verified:** 49 unit tests and 9 UI walkthroughs pass. In the iPhone 17 Simulator on iOS 27.2, with the real Apple model
+**Verified:** 52 unit tests and 9 UI walkthroughs pass. In the iPhone 17 Simulator on iOS 27.2, with the real Apple model
 and one real cloud call, the whole loop ran on the Zlín sample: the stranger claimed street level within 50 m, and the
 phone measured 478 m. A second online run on Nov 27 measured 347 m.
 **Not verified yet:** a physical iPhone. Setup steps: [docs/ios-setup.md](docs/ios-setup.md); API notes:
@@ -279,7 +280,7 @@ Requirements:
 cp .env.example .env.local   # Firebase web config + reCAPTCHA Enterprise key; never commit .env.local
 npm install
 npm run dev                  # http://localhost:5173
-npm test                     # 43 tests: privacy rules, coordinate filter, hybrid boundaries (source scan), device-verifies-the-cloud verdicts, Maps display rules
+npm test                     # 44 tests: privacy rules, coordinate filter, hybrid boundaries (source scan), device-verifies-the-cloud verdicts, Maps display rules
 npm run build
 ```
 

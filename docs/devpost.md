@@ -1,8 +1,10 @@
 # Devpost write-up
 
-> Nov 26. Ready to paste into the Devpost form. Lines marked **[update]** are still open: the video URL,
-> the iOS status (Simulator-verified only; physical iPhone test pending), and the with/without Maps numbers (Friday). Every number here comes from our own measurements
-> (`results/REPORT.md`, plus the Nov 26 live runs on the Zlín sample) or from the code. Don't add any others. Make the GitHub repo **public** before submitting.
+> Nov 28. Ready to paste into the Devpost form. The only open field is the **video URL** (marked [update]). Written for
+> today's state: iOS verified in the Simulator, Maps grounding off. If the physical-iPhone test or the Maps test happens
+> before submitting, change the two lines that say so (search "Simulator" and "Maps grounding"). Every number here comes
+> from our own measurements (`results/REPORT.md`, and the Nov 26–28 live runs on the Zlín sample) or from the code. Don't
+> add any others. Make the GitHub repo **public** before submitting.
 
 ## Form fields
 
@@ -10,11 +12,11 @@
 |---|---|
 | Project name | Tell |
 | Tagline (≤ 60 chars) | See how close a stranger could get before you post. |
-| Platform | **Web/Chrome**. Add **iOS** only if the iOS app works and is in the video **[update]** |
+| Platform | **Web/Chrome** (main). Also **iOS**: the same app in SwiftUI, shown in the video, verified in the Simulator |
 | New or existing project | New. Built during the submission period (first commit Nov 23, 2026), with an AI coding assistant. No pre-existing code |
 | Code | https://github.com/Jasekeee/tell (Apache-2.0) |
 | Try it out | https://tell-hybrid.web.app (and the GitHub repo) |
-| Video | **[update: public YouTube link, ≤ 3:00]** |
+| Video | [update: public YouTube link, ≤ 3:00] |
 
 **One-liner:** On-device AI reads your photo for location clues. Only the words go to a cloud "stranger".
 Your device then measures how close it got, and helps you hide what gives it away.
@@ -104,8 +106,8 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
   the whole photo is read, while the close-ups are still running. It is re-run only if the close-ups add strong new clues.
 - **In the cloud:** `gemini-4-hydrogen` through **Firebase AI Logic** (Gemini Developer API) with `ONLY_IN_CLOUD`.
   Thinking level is LOW: on ambiguous clues it gave the same answer in 9.8 s instead of 71 s. Output is a JSON schema,
-  with optional **Grounding with Google Maps**, used only for photos with GPS (hard-coded). On the free tier, Tell falls
-  back from hydrogen to `gemini-3.5-flash-lite`.
+  ready for **Grounding with Google Maps** (photos with GPS only, hard-coded), switched **off** for now: the free tier
+  doesn't include Maps grounding. On the free tier, Tell falls back from hydrogen to `gemini-3.5-flash-lite`.
 - **Hybrid routing for the text-only call:** the last attempt (`gemini-3.8-flash` by default) uses
   `InferenceMode.PREFER_IN_CLOUD` with `onDeviceParams` and a JSON `responseConstraint`. When the cloud can't answer
   (offline, daily limit, App Check refused), the SDK itself falls back to Gemini Nano. Tell reads the SDK's
@@ -118,11 +120,11 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 - **Anonymous Auth + Firestore Lite** for one anonymous count per finished check: the measured level, clue counts,
   timings and the model name. Create-only rules accept exactly those fields, and nobody can read them back.
 - **Firebase Hosting** with security headers (no referrer; geolocation, camera and microphone switched off).
-- **43 unit tests** for the privacy rules: the prompt carries clue text only, printed coordinates never leave the
+- **44 unit tests** for the privacy rules: the prompt carries clue text only, printed coordinates never leave the
   device, the device verifies the cloud, no coordinates are displayed, and the Maps display rules hold. A source scan fails the build if `PREFER_ON_DEVICE`
   appears anywhere, if `PREFER_IN_CLOUD` appears outside the text-only stranger, or if pixel reading uses any mode but
   `ONLY_ON_DEVICE`.
-- **iOS app [update: Simulator-verified only; confirm after the physical iPhone test and the video]:** SwiftUI for
+- **iOS app (verified in the Simulator; not yet on a physical iPhone):** SwiftUI for
   iOS 27, with the same loop and rules.
   - **Reading:** Apple Foundation Models (`SystemLanguageModel.default`) reads the photo with image input, after checking
     `capabilities.contains(.vision)`. Without that capability, Vision text recognition plus a text-only pass on the same
@@ -135,7 +137,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
     text-only request runs on Apple's on-device model, labelled `on_device` and never "safe".
   - **Guards:** source-scan tests ban `GeminiLanguageModel` and `PrivateCloudComputeLanguageModel`. The phone measures
     the distance, and incomplete reads are never "safe".
-  - **Tested so far:** 49 unit tests and 9 UI walkthroughs. In the iPhone 17 Simulator (iOS 27.2), with the real Apple
+  - **Tested so far:** 52 unit tests and 9 UI walkthroughs. In the iPhone 17 Simulator (iOS 27.2), with the real Apple
     model and one real cloud call, the stranger claimed street level within 50 m on the Zlín sample, and the phone
     measured 478 m (347 m in a second run on Nov 27). Not yet run on a physical iPhone.
 - **An evaluation harness, built before any UI.** The dataset is 29 public Wikimedia Commons photos from 23 countries
@@ -151,7 +153,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
   App Check refusal simply ended the stranger test. The fix was to turn the fallback around: the text-only stranger test
   now ends with `PREFER_IN_CLOUD`, so the SDK runs it on Gemini Nano when the cloud can't answer. Then we had to be honest
   about what that means. Measured live on the Zlín sample on Nov 26, the cloud stranger landed 246 m away (157–352 m in four later runs). The on-device
-  fallback landed 103 km, 11 km and 132 km away in three offline runs, and 74–80 km in two runs where App Check refused the
+  fallback landed 11–166 km away in five offline runs, and 74–80 km in two runs where App Check refused the
   automated browser. Every one was correctly labelled `on_device`. So the fallback result gets a clear notice, no green
   "far away" look, and never a "Safe to post".
 - **Our own request counter caught the SDK.** The first build reported one "network request" per photo. It was the
@@ -184,7 +186,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 
 - **0 network requests in all 44 on-device reading runs**, and 110 of 110 Nano calls reported `on_device`.
 - **77% of key text** (street names and house numbers, 20 of 26) read correctly on the device, in **2.9 s** for the
-  whole photo and **8.9 s** for the close-ups (medians). All three beat targets we set before running the eval.
+  whole photo and **8.9 s** for the close-ups (medians, model already loaded; the first photo after Chrome starts takes 20–30 s). All three beat targets we set before running the eval.
 - **A privacy design you can check yourself.** The Proof page shows the exact request body and states what its request
   counter covers.
 - **Anti-doxxing by design:** Tell doesn't help you locate other people's photos.
@@ -199,21 +201,21 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 - Hybrid AI isn't only about cost or speed. **Privacy decides the direction of the fallback.** Pixels must never fall
   back to the cloud (`ONLY_ON_DEVICE`), and text may fall back to the device (`PREFER_IN_CLOUD`). The mode flag is a
   security boundary: choose it per call, verify `inferenceSource`, and enforce it with a test.
-- A fallback model isn't the same test. On the same photo, the on-device stranger landed 11 km to 132 km away, where the
-  cloud one landed 246 m away, so the UI has to say which one answered.
+- A fallback model isn't the same test. On the same photo, the on-device stranger landed 11 km to 166 km away, where the
+  cloud one landed 157–352 m away, so the UI has to say which one answered.
 - A cloud model's self-reported confidence isn't a measurement. When the device holds the ground truth, let the device judge.
 - Splitting "seeing" from "knowing" works. A small on-device model is good at reading text in pixels, and a large cloud
   model is good at knowing where "Presidente Carranza, Coyoacán" is.
 - Measure first. The eval harness found the over-confidence, the false clues from close-ups and the quota limits before
   we designed a single screen.
 - Without grounding, the stranger is weaker than a real one: 0 of 12 guesses landed within 100 m, and 4 of 12 within
-  1 km. So today Tell *under*-states the risk on photos with a clear name. **[update: with/without Maps numbers from Friday]**
+  1 km. So today Tell *under*-states the risk on photos with a clear name.
 
 ## What's next for Tell
 
-- **Maps grounding by default** for photos with GPS **[update: with/without Maps numbers from Friday]**.
-- **iOS on real phones:** the app is built and verified in the Simulator; next is the physical iPhone test
-  **[update: iOS status]**.
+- **Maps grounding** for photos with GPS: built, display rules tested, waiting for a paid tier. A grounded stranger is
+  closer to a real one, so Tell's warning would be closer to the real risk.
+- **iOS on real phones:** the app is built and verified in the Simulator; next is the physical iPhone test.
 - **More than text:** faces of children, famous views, reflections in windows, visible screens.
 - **Check before posting, everywhere:** a share-sheet step on mobile, and an optional browser extension that checks a
   photo before you upload it to a social site.
@@ -225,12 +227,12 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 `firebase-app-check` · `recaptcha-enterprise` · `firebase-remote-config` · `firebase-authentication` · `cloud-firestore` ·
 `firebase-hosting` · `react` · `typescript` · `vite` · `vitest` · `playwright` · `exifr` · `wikimedia-commons`
 
-Add only if true on submission day:
-- `grounding-with-google-maps` **[update: only if Maps is switched on after Friday's test]**
-- `apple-foundation-models` · `swiftui` · `swift` **[update: only if the iOS app ships]**
+`apple-foundation-models` · `swiftui` · `swift` (the iOS app)
+
+Add `grounding-with-google-maps` only if Maps is switched on before submitting.
 
 ## Links
 
 - Code: https://github.com/Jasekeee/tell
 - Live demo: https://tell-hybrid.web.app
-- Video: **[update: public YouTube link]**
+- Video: [update: public YouTube link]
