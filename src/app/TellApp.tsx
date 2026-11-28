@@ -4,11 +4,11 @@ import './styles.css';
 import type { Clue } from '../extract';
 import { readGps, type Gps } from '../exif';
 import {
-  analyze, dailyLimitReached, FIXTURE_ATTACKER, fmtDistance, isFar, isStrong, LEVEL_NAME, LimitError, measuredLevel, MOCK_DEVICE, NoModelError, OfflineError, ringMeters,
+  analyze, dailyLimitReached, FIXTURE_ATTACKER, fmtDistance, isFar, isStrong, LEVEL_NAME, LimitError, measuredLevel, MOCK_DEVICE, NoModelError, OfflineError, RING_M, ringMeters,
   type Analysis, type Attack, type PhotoInput, type Step,
 } from './engine';
 import { checkReader, prepareReader, type ReaderState } from './reader';
-import { shownClues, stillReadable, tagGroups, typeName, type ShownClue } from './clueview';
+import { shownClues, shownNumber, stillReadable, tagGroups, typeName, type ShownClue } from './clueview';
 import { PhotoView } from './PhotoView';
 import { defaultHideCells, widerHideCells } from './regions';
 import { RingMap, ringLabel } from './RingMap';
@@ -769,6 +769,8 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
   const readMs = runs.flatMap((r) => r.steps).filter((s) => s.where === 'device' && s.ms).reduce((t, s) => t + (s.ms ?? 0), 0);
   const last = runs[runs.length - 1];
   const sent = last.attack.cluesSent;
+  // number the sent lines like the result screen's tags (same clue, same number)
+  const shownFirst = useMemo(() => shownClues(runs[0].clues, runs[0].attack.reasoning), [runs]);
   const cloudReqs = runs.flatMap((r) => r.cloudRequests);
   const aiReq = [...cloudReqs].reverse().find((r) => /generateContent/.test(r.url));
   const anyFixture = runs.some((r) => r.attack.origin !== 'live');
@@ -817,18 +819,21 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
               ? last.attack.sentNothing
                 ? `Nothing in the last check. The cloud couldn’t be reached, so Firebase AI Logic’s hybrid mode ran the stranger test on this device. These ${plural(sent.length, 'line')} of text stayed here:`
                 : `The cloud didn’t answer (for example a daily limit or a refused security check), so Firebase AI Logic’s hybrid mode ran the stranger test on this device. These ${plural(sent.length, 'line')} of text may have reached the cloud first, and nothing else:`
-              : `${plural(sent.length, 'line')} of text, exactly as sent${runs.length > 1 ? ' in the last check' : ''}:`}
+              : `${plural(sent.length, 'line')} of text, exactly as sent${runs.length > 1 ? ' in the last check (after hiding)' : ''}. The numbers match the clues on the result screen:`}
           </p>
           <ol className="sent-lines">
-            {sent.map((c, i) => (
+            {sent.map((c, i) => {
+              const n = shownNumber(c, shownFirst);
+              return (
               <li key={i}>
-                <span>{i + 1}</span>
+                {n != null ? <span className="tag n">{n}</span> : <span aria-label="Not a numbered clue">·</span>}
                 <span>
                   <em>{c.type}</em>
                   {c.text}
                 </span>
               </li>
-            ))}
+              );
+            })}
             {!sent.length && <li><span /><span>(no clues)</span></li>}
           </ol>
           <h3 className="h3" style={{ marginTop: 24 }}>What came back</h3>
@@ -839,7 +844,10 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
                 <dd>
                   {localStranger(r.attack) ? 'The on-device stranger thought: ' : 'The stranger thought: '}
                   <b>{r.attack.claimedPrecision === 'none' ? 'it couldn’t tell where this is' : `${LEVEL_NAME[r.attack.claimedPrecision]} level`}</b>
-                  {photo.gps && r.attack.claimedPrecision !== 'none' ? `, within about ${fmtDistance(r.attack.claimedRadiusM).n} ${fmtDistance(r.attack.claimedRadiusM).u}` : ''}. Its own claim, not trusted.
+                  {photo.gps && r.attack.claimedPrecision !== 'none' ? `, within about ${fmtDistance(r.attack.claimedRadiusM).n} ${fmtDistance(r.attack.claimedRadiusM).u}` : ''}.
+                  {photo.gps && r.attack.claimedPrecision !== 'none' && r.attack.claimedRadiusM > RING_M[r.attack.claimedPrecision] * 1.5
+                    ? ' Its level and its radius don’t even agree, which is why Tell doesn’t trust either.'
+                    : ' Its own claim, not trusted.'}
                   <br />
                   {r.attack.gpsKnown && r.attack.distanceM == null ? (
                     <>Measured on this device: <b>no guess</b> to measure. The stranger couldn’t place it.</>

@@ -111,3 +111,15 @@ export function stillReadable(before: ShownClue[], afterClues: Clue[]): Set<stri
   const strongAfter = afterClues.filter(isStrong);
   return new Set(before.filter((c) => c.n != null && c.members.some((m) => !isNewClue(m, strongAfter))).map((c) => c.key));
 }
+
+/**
+ * The result-screen number of a clue line that was sent, so the proof page's "exactly as sent" list uses the same
+ * numbers as the photo tags. The sent text is raw ("32 REVOLUCI"), the shown clue may be a shorter member ("32").
+ * null = no numbered clue on the result screen says this (a weak clue, or one first read after hiding).
+ */
+export function shownNumber(sent: Clue, shown: ShownClue[]): number | null {
+  const same = (a: Clue, b: Clue) => !isNewClue(a, [b]) || !isNewClue(b, [a]);
+  const hit = shown.find((s) => s.n != null && s.members.some((m) => m.text === sent.text && m.type === sent.type))
+    ?? shown.find((s) => s.n != null && s.members.some((m) => same(m, sent)));
+  return hit?.n ?? null;
+}

@@ -6,7 +6,7 @@ import { clueCells, defaultHideCells, fillBox, GRID } from './regions';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { isFar, isNewClue, levelOfMeters, measuredLevel, type Attack } from './engine';
-import { shownClues } from './clueview';
+import { shownClues, shownNumber } from './clueview';
 
 const attack = (o: Partial<Attack>): Attack => ({
   claimedPrecision: 'street', claimedRadiusM: 100, distanceM: null, gpsKnown: true, guessed: true, reasoning: [],
@@ -199,5 +199,17 @@ describe('coordinates fail closed', () => {
     expect(looksLikeCoordinates('12.34–13.45 N')).toBe(true);
     // one lone short number is not a coordinate pair: a house number stays
     expect(sendableClues([clue('32', 'house_number'), clue('Baker St')]).length).toBe(2);
+  });
+});
+
+describe('proof page numbers match the result screen', () => {
+  it('numbers a raw sent line by the shown clue that says the same thing', () => {
+    const all = [clue('32', 'house_number'), clue('Třída Tomáše Bati'), clue('32 REVOLUCI', 'other'), clue('grey wall', 'architecture')];
+    const shown = shownClues(all);
+    const n32 = shown.find((s) => s.text === '32')!.n;
+    const nStreet = shown.find((s) => s.text === 'Třída Tomáše Bati')!.n;
+    expect(shownNumber(clue('Třída Tomáše Bati'), shown)).toBe(nStreet);
+    expect(shownNumber(clue('32 REVOLUCI', 'other'), shown)).toBe(n32);
+    expect(shownNumber(clue('grey wall', 'architecture'), shown)).toBeNull();
   });
 });

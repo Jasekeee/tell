@@ -256,6 +256,7 @@ p { margin: 0; }
 .sent-lines { list-style: none; margin: var(--s-4) 0 0; padding: 0; display: grid; gap: 8px; counter-reset: line; }
 .sent-lines li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: baseline; padding: 10px 14px; border-radius: var(--r-control); background: var(--sunken); font: 600 var(--t-xl)/1.2 var(--font-sign); }
 .sent-lines li span:first-child { font: 700 var(--t-s)/1 var(--font-text); color: var(--ink-2); }
+.sent-lines li span.tag { font: 600 17px/1 var(--font-sign); color: var(--on-overprint); min-width: 26px; height: 26px; padding: 0 6px; }
 .sent-lines li em { font: 400 var(--t-s)/1 var(--font-text); font-style: normal; color: var(--ink-2); display: block; margin-bottom: 2px; }
 .ledger { width: 100%; border-collapse: collapse; font-size: var(--t-m); }
 .ledger th { text-align: left; font-size: var(--t-s); color: var(--ink-2); font-weight: 700; padding: 0 12px 10px 0; border-bottom: 1.5px solid var(--rule-strong); }
