@@ -4,7 +4,7 @@ import './styles.css';
 import type { Clue } from '../extract';
 import { readGps, type Gps } from '../exif';
 import {
-  analyze, dailyLimitReached, FIXTURE_ATTACKER, fmtDistance, isFar, LEVEL_NAME, LimitError, measuredLevel, MOCK_DEVICE, NoModelError, OfflineError, RING_M, ringMeters,
+  analyze, dailyLimitReached, FIXTURE_ATTACKER, isNewClue, fmtDistance, isFar, LEVEL_NAME, LimitError, measuredLevel, MOCK_DEVICE, NoModelError, OfflineError, RING_M, ringMeters,
   type Analysis, type Attack, type PhotoInput, type Step,
 } from './engine';
 import { checkReader, prepareReader, type ReaderState } from './reader';
@@ -224,7 +224,7 @@ export default function TellApp() {
             // pre-fill "Hide more": one small step around each clue still readable, plus where the re-read found it (bounded)
             setHidden(hideMoreCells(shownBefore, after.clues, hidden, (s) => snapShown(s, pixels)));
             go({ k: 'fix' });
-          }} onProof={() => go({ k: 'proof', back: screen })} onSave={() => saveCleaned(photo, hidden)} onNew={home} />
+          }} onRecheck={recheck} onProof={() => go({ k: 'proof', back: screen })} onSave={() => saveCleaned(photo, hidden)} onNew={home} />
       );
       break;
     case 'proof':
@@ -259,7 +259,7 @@ export default function TellApp() {
 
   return (
     <div className={`app${drag ? ' drop-active' : ''}`}>
-      <Bar onHome={home} pills={screen.k !== 'welcome'} />
+      <Bar onHome={home} pills={screen.k !== 'welcome' && !(screen.k === 'state' && screen.kind === 'nomodel')} />
       {body}
     </div>
   );
@@ -694,8 +694,8 @@ function Fix({ photo, shown, hidden, setHidden, onCheck, canCheck, onSave }: {
 }
 
 // ---------- after ----------
-function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof, onSave, onNew }: {
-  photo: Photo; src: string; before: Analysis; after: Analysis; shownBefore: ShownClue[]; hidden: Set<number>; onMore: () => void; onProof: () => void; onSave: () => void; onNew: () => void;
+function After({ photo, src, before, after, shownBefore, hidden, onMore, onRecheck, onProof, onSave, onNew }: {
+  photo: Photo; src: string; before: Analysis; after: Analysis; shownBefore: ShownClue[]; hidden: Set<number>; onMore: () => void; onRecheck: () => void; onProof: () => void; onSave: () => void; onNew: () => void;
 }) {
   const still = stillReadable(shownBefore, after.clues);
   const strongBefore = shownBefore.filter((c) => c.n != null);
@@ -706,6 +706,13 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
   // never "safe" on the strength of the weaker on-device stranger (hybrid fallback): ask for an online re-check
   const safe = remaining === 0 && isFar(after.attack) !== false && !localStranger(after.attack) && !after.incomplete && !after.withheld;
   const [saved, setSaved] = useState(false);
+  // display only (the verdict above is unchanged): list every clue the re-read still sees, so the count and the list agree.
+  // Before-clues still readable, plus strong clues the re-read found that match none of them.
+  const stillBefore = strongBefore.filter((c) => still.has(c.key));
+  const newInReread = shownClues(after.clues).filter((c) => c.n != null && !strongBefore.some((b) => c.members.some((m) => !isNewClue(m, b.members))));
+  const shownRemaining = stillBefore.length + newInReread.length;
+  // nothing readable is left but it isn't safe yet (on-device stranger, partial read): "Hide more" would change nothing
+  const nothingToHide = !safe && remaining === 0 && !after.withheld;
   return (
     <main className="main">
       <h1 className="sr-only">Your photo, checked again</h1>
@@ -722,6 +729,16 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
                   <div className="why">{typeName(c.type)}</div>
                 </div>
                 {still.has(c.key) ? <span className="risk">Still readable</span> : <span className="gone">Gone</span>}
+              </li>
+            ))}
+            {newInReread.map((c) => (
+              <li key={'new-' + c.key}>
+                <span className="n low" role="img" aria-label="Found in the re-read" />
+                <div>
+                  <div className="read">{c.text}</div>
+                  <div className="why">{typeName(c.type)}, found when Tell read it again</div>
+                </div>
+                <span className="risk">Still readable</span>
               </li>
             ))}
           </ul>
@@ -741,7 +758,7 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
               {safe
                 ? 'Judged from the words in the photo. Faces, a well-known view or your caption can still give a place away.'
                 : remaining
-                  ? `${plural(remaining, 'clue')} can still be read. Hide a little more around ${remaining === 1 ? 'it' : 'them'}.`
+                  ? `${plural(shownRemaining || remaining, 'clue')} can still be read. Hide a little more around ${(shownRemaining || remaining) === 1 ? 'it' : 'them'}.`
                   : after.withheld
                     ? 'Numbers that read like map coordinates are still visible. They were kept on this device, but anyone who sees the photo can read them. Hide them too.'
                     : after.incomplete
@@ -757,9 +774,19 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
                 <I.Download />
                 Save cleaned photo
               </button>
+            ) : nothingToHide ? (
+              <button className="btn primary" onClick={onRecheck}>
+                {localStranger(after.attack) ? <I.Cloud /> : <I.Hide />}
+                {localStranger(after.attack) ? 'Check again online' : 'Check again'}
+              </button>
             ) : (
               <button className="btn risk" onClick={onMore}>
                 <I.Hide />
+                Hide more
+              </button>
+            )}
+            {nothingToHide && (
+              <button className="btn ghost" onClick={onMore}>
                 Hide more
               </button>
             )}
@@ -786,11 +813,9 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
   const imageLeaked = runs.some((r) => r.imageDataInAnyRequest);
   const readMs = runs.flatMap((r) => r.steps).filter((s) => s.where === 'device' && s.ms).reduce((t, s) => t + (s.ms ?? 0), 0);
   const last = runs[runs.length - 1];
-  const sent = last.attack.cluesSent;
   // number the sent lines like the result screen's tags (same clue, same number)
   const shownFirst = useMemo(() => shownClues(runs[0].clues, runs[0].attack.reasoning), [runs]);
   const cloudReqs = runs.flatMap((r) => r.cloudRequests);
-  const aiReq = [...cloudReqs].reverse().find((r) => /generateContent/.test(r.url));
   const anyFixture = runs.some((r) => r.attack.origin !== 'live');
   const deviceSource = runs[0].steps.find((s) => s.id === 'full')?.source;
   const kept = (
@@ -870,40 +895,9 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
             <I.Cloud />
             Sent to the cloud
           </h2>
-          <p className="muted" style={{ marginTop: 10 }}>
-            {localStranger(last.attack)
-              ? last.attack.sentNothing
-                ? `Nothing, in the last check. The cloud couldn’t be reached, so the stranger test ran on this device, on your browser’s built-in AI. These ${plural(sent.length, 'line')} of text stayed here:`
-                : `The cloud didn’t answer (for example a daily limit or a refused security check), so the stranger test ran on this device, on your browser’s built-in AI. These ${plural(sent.length, 'line')} of text may have reached the cloud first, and nothing else:`
-              : `${plural(sent.length, 'line')} of text, exactly as sent${runs.length > 1 ? ' in the last check (after hiding)' : ''}. The numbers match the clues on the result screen:`}
-          </p>
-          <ol className="sent-lines">
-            {sent.map((c, i) => {
-              const n = shownNumber(c, shownFirst);
-              // a weak read folded into a numbered group shows that group's type, so Proof and Result agree
-              const group = n != null ? shownFirst.find((g) => g.n === n) : undefined;
-              return (
-              <li key={i}>
-                {n != null ? <span className="tag n">{n}</span> : <span aria-label="Not a numbered clue">·</span>}
-                <span>
-                  <em>
-                    {typeName(group?.type ?? c.type)} <code>{c.type}</code>
-                  </em>
-                  {c.text}
-                </span>
-              </li>
-              );
-            })}
-            {!sent.length && <li><span /><span>(no clues)</span></li>}
-          </ol>
-          <details className="raw" style={{ marginTop: 16 }}>
-            <summary>Show the full request text</summary>
-            <pre className="code">{last.attack.sentPrompt}</pre>
-          </details>
-          <details className="raw">
-            <summary>Show the raw request body, as captured leaving the page</summary>
-            <pre className="code">{aiReq?.body ? pretty(aiReq.body) : 'No request was made in this run (recorded result).'}</pre>
-          </details>
+          {runs.map((r) => (
+            <SentBlock key={r.phase} run={r} shownFirst={shownFirst} title={runs.length > 1 ? (r.phase === 'after' ? 'After hiding' : 'Before hiding') : null} />
+          ))}
         </section>
       </div>
       {telemetryOn && (
@@ -935,12 +929,16 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
           </table>
         </div>
         <details className="raw" style={{ marginTop: 16 }}>
-          <summary>Every request this page made during the checks ({cloudReqs.length + reading.length})</summary>
+          <summary>Every request this page started during the checks ({cloudReqs.length + reading.length})</summary>
           <div className="table-wrap">
             <table className="ledger" style={{ marginTop: 8 }}>
               <thead><tr><th>Address</th><th>Size</th><th>Part of</th></tr></thead>
               <tbody>
-                {[...cloudReqs.map((r) => ({ r, part: 'Stranger test' })), ...reading.map((r) => ({ r, part: 'Reading (should never happen)' }))].map(({ r, part }, i) => (
+                {[
+                  // a check whose cloud step never got through: its attempts are listed, but they are not "sent"
+                  ...runs.flatMap((run) => run.cloudRequests.map((r) => ({ r, part: run.attack.sentNothing ? 'Stranger test: attempted, failed (offline)' : 'Stranger test' }))),
+                  ...reading.map((r) => ({ r, part: 'Reading (should never happen)' })),
+                ].map(({ r, part }, i) => (
                   <tr key={i}><td style={{ overflowWrap: 'anywhere' }}>{r.url}</td><td className="num">{(r.bytes / 1024).toFixed(1)} KB</td><td>{part}</td></tr>
                 ))}
                 {!cloudReqs.length && !reading.length && <tr><td colSpan={3} className="muted">None.</td></tr>}
@@ -950,6 +948,59 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
         </details>
       </section>
     </main>
+  );
+}
+
+/** One check's sent lines, with that same check's full request text and raw body (never mixed across checks). */
+function SentBlock({ run, shownFirst, title }: { run: Analysis; shownFirst: ShownClue[]; title: string | null }) {
+  const a = run.attack;
+  const sent = a.cluesSent;
+  const aiReq = [...run.cloudRequests].reverse().find((r) => /generateContent/.test(r.url));
+  const lines = plural(sent.length, 'line');
+  const intro = localStranger(a)
+    ? a.sentNothing
+      ? `Nothing${title ? '' : ', in this check'}. The cloud couldn’t be reached, so the stranger test ran on this device, on your browser’s built-in AI. These ${lines} of text stayed here:`
+      : `The cloud didn’t answer (for example a daily limit or a refused security check), so the stranger test ran on this device, on your browser’s built-in AI. These ${lines} of text may have reached the cloud first, and nothing else:`
+    : sent.length
+      ? `${lines} of text, exactly as sent. The numbers match the clues on the result screen:`
+      : 'Nothing was sent in this check: no clues were left to send.';
+  return (
+    <div className="sent-block">
+      {title && <h3 className="h4 sent-title">{title}: {localStranger(a) && a.sentNothing ? 'nothing sent' : lines}</h3>}
+      <p className="muted">{intro}</p>
+      {sent.length > 0 && (
+        <ol className="sent-lines">
+          {sent.map((c, i) => {
+            const n = shownNumber(c, shownFirst);
+            // a weak read folded into a numbered group shows that group's type, so Proof and Result agree
+            const group = n != null ? shownFirst.find((g) => g.n === n) : undefined;
+            return (
+              <li key={i}>
+                {n != null ? <span className="tag n">{n}</span> : <span aria-label="Not a numbered clue">·</span>}
+                <span>
+                  <em>
+                    {typeName(group?.type ?? c.type)} <code>{c.type}</code>
+                  </em>
+                  {c.text}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {sent.length > 0 && (
+        <>
+          <details className="raw" style={{ marginTop: 12 }}>
+            <summary>Show the full request text{title ? ` (${title.toLowerCase()})` : ''}</summary>
+            <pre className="code">{a.sentPrompt}</pre>
+          </details>
+          <details className="raw">
+            <summary>Show the raw request body, as captured leaving the page{title ? ` (${title.toLowerCase()})` : ''}</summary>
+            <pre className="code">{aiReq?.body ? pretty(aiReq.body) : a.origin !== 'live' ? 'No request was made in this run (recorded result).' : 'No request body reached the network in this check.'}</pre>
+          </details>
+        </>
+      )}
+    </div>
   );
 }
 
