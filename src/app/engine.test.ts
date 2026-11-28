@@ -4,12 +4,16 @@ import type { Clue } from '../extract';
 
 vi.mock('../firebase', () => ({ ai: {}, appCheckReady: false, firebaseApp: {} }));
 const reads: { full: Clue[]; tiles: Clue[] } = { full: [], tiles: [] };
+/** parseError per part label, e.g. { 'tile r0c1': 'context overflow' } */
+let broken: Record<string, string> = {};
 vi.mock('../extract', async (orig) => {
   const real = await orig<typeof import('../extract')>();
   return {
     ...real,
     extract: vi.fn(async (_f: File, mode: 'full' | 'tiles') => ({
-      mode, calls: [{ inferenceSource: 'on_device' }], clues: reads[mode], totalMs: 1, outgoingRequests: [], localFetches: [],
+      mode,
+      calls: (mode === 'full' ? ['full'] : ['tile r0c0', 'tile r0c1', 'tile r1c0', 'tile r1c1']).map((label) => ({ label, inferenceSource: 'on_device', parseError: broken[label] })),
+      clues: reads[mode], totalMs: 1, outgoingRequests: [], localFetches: [],
     })),
   };
 });
@@ -42,6 +46,7 @@ async function engine() {
 
 beforeEach(() => {
   calls.length = 0;
+  broken = {};
   vi.stubGlobal('navigator', { onLine: true });
 });
 afterEach(() => {
@@ -101,5 +106,29 @@ describe('analyze (QA Nov 28)', () => {
     const a = await analyze(photo(), 'after', () => {});
     expect(calls).toEqual([]);
     expect(a.withheld).toBe(1);
+  });
+  describe('a part that came back unusable makes the read incomplete (never "Safe to post"), before and after hiding', () => {
+    for (const phase of ['before', 'after'] as const)
+      for (const [label, err] of [['full', 'context overflow (on-device output too long)'], ['tile r0c1', 'Unexpected token'], ['tile r1c1', 'no clues array']]) {
+        it(`${phase}: ${label} (${err})`, async () => {
+          reads.full = [];
+          reads.tiles = [];
+          broken = { [label]: err };
+          answers = () => new Error('must not be called');
+          const { analyze } = await engine();
+          const a = await analyze(photo(), phase, () => {});
+          expect(a.incomplete).toBe(true);
+          expect(a.failedParts).toEqual([label]);
+        });
+      }
+    it('all parts fine: complete', async () => {
+      reads.full = [];
+      reads.tiles = [];
+      answers = () => new Error('must not be called');
+      const { analyze } = await engine();
+      const a = await analyze(photo(), 'after', () => {});
+      expect(a.incomplete).toBe(false);
+      expect(a.failedParts).toEqual([]);
+    });
   });
 });

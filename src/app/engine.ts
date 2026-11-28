@@ -76,8 +76,13 @@ export interface Attack {
 
 export interface Analysis {
   phase: 'before' | 'after';
-  /** Part of the reading failed (the closer look). A partial read must never be called safe. */
+  /**
+   * Part of the reading failed: the closer look threw, or any part (whole photo or a tile) came back unusable
+   * (context overflow, unreadable JSON), which extract.ts reports as zero clues. A partial read is never safe.
+   */
   incomplete?: boolean;
+  /** Which parts failed ("full", "tile r0c1", … or "tiles" when the closer look threw). */
+  failedParts?: string[];
   /** Clues kept off the cloud because they spell out a location (coordinates). Never safe while any remain. */
   withheld?: number;
   clues: Clue[]; // merged, strongest first
@@ -164,7 +169,7 @@ async function readOnDevice(
   input: PhotoInput,
   mode: 'full' | 'tiles',
   onPart: (call: CallResult, done: number, total: number) => void,
-): Promise<{ clues: Clue[]; source: string; ms: number }> {
+): Promise<{ clues: Clue[]; source: string; ms: number; failed: string[] }> {
   if (MOCK_DEVICE) {
     const fx = (await loadFixtures())[input.sampleId ?? ''];
     const clues = fx?.clues[mode] ?? [];
@@ -175,13 +180,17 @@ async function readOnDevice(
       const part = mode === 'full' ? clues : clues.filter((c) => c.region.startsWith(`r${(i - 1) >> 1}c${(i - 1) & 1}/`));
       onPart({ label: mode, inferenceSource: 'mock', latencyMs: per, raw: '', clues: part, imageSize: '' }, i, total);
     }
-    return { clues, source: 'mock', ms: fx?.extractMs[mode] ?? 2000 };
+    return { clues, source: 'mock', ms: fx?.extractMs[mode] ?? 2000, failed: [] };
   }
   const run = await extract(input.file, mode, onPart);
   const bad = run.calls.find((c) => c.inferenceSource !== 'on_device');
   if (bad) throw new Error(`Unexpected inferenceSource "${bad.inferenceSource}". Result discarded.`);
-  return { clues: run.clues, source: 'on_device', ms: run.totalMs };
+  // a part whose answer couldn't be used (output too long, unreadable JSON) read NOTHING, not "no clues"
+  return { clues: run.clues, source: 'on_device', ms: run.totalMs, failed: failedParts(run.calls) };
 }
+
+/** Labels of the parts whose on-device answer failed (parseError: context overflow, unreadable or wrong JSON). */
+export const failedParts = (calls: Pick<CallResult, 'label' | 'parseError'>[]): string[] => calls.filter((c) => c.parseError).map((c) => c.label);
 
 // ---------- the stranger test ----------
 const FALLBACK_MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
@@ -369,6 +378,8 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
   emit();
   let tilesErr: unknown = null;
   let tileClues: Clue[] = [];
+  const failed = [...full.failed]; // parts read but not usable: the read is incomplete, never "safe"
+  if (full.failed.length) sFull.note = `${sFull.note}; this pass couldn’t be read completely`;
   try {
     const tiles = await readOnDevice(input, 'tiles', (call, done, total) => {
       found = mergeClues([found, call.clues]);
@@ -376,7 +387,8 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
       emit();
     });
     tileClues = tiles.clues;
-    finish(sTiles, { source: tiles.source, model: tiles.source === 'mock' ? 'Dev stand-in (recorded clues)' : 'Gemini Nano (in Chrome)', ms: tiles.ms, note: `${tiles.clues.length} clue${tiles.clues.length === 1 ? '' : 's'}` });
+    failed.push(...tiles.failed);
+    finish(sTiles, { source: tiles.source, model: tiles.source === 'mock' ? 'Dev stand-in (recorded clues)' : 'Gemini Nano (in Chrome)', ms: tiles.ms, note: `${tiles.clues.length} clue${tiles.clues.length === 1 ? '' : 's'}${tiles.failed.length ? `; ${tiles.failed.length} of 4 parts couldn’t be read` : ''}` });
   } catch (e) {
     tilesErr = e;
     Object.assign(sTiles, { status: 'error', t1: performance.now(), note: (e as Error).message });
@@ -416,7 +428,8 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
 
   return {
     phase,
-    incomplete: tilesErr != null,
+    incomplete: tilesErr != null || failed.length > 0,
+    failedParts: tilesErr != null ? [...failed, 'tiles'] : failed,
     withheld: merged.length - sendableClues(merged).length,
     clues: merged,
     attack: result,
