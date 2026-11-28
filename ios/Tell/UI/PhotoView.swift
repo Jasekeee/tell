@@ -86,11 +86,10 @@ struct PhotoView: View {
                             .opacity(brush != nil ? 0.9 : 1)
                             .allowsHitTesting(false)
                             if !g.nums.isEmpty {
-                                let tagW = CGFloat(g.nums.count) * 34, above = rect.minY >= 36
-                                let x = min(max(g.atRight ? rect.maxX - tagW : rect.minX, 4), W - tagW - 4)
+                                let spot = tagSpot(g, in: CGSize(width: W, height: H))
                                 HStack(spacing: 4) { ForEach(g.nums, id: \.self) { Tag(n: $0) } }
                                     .fixedSize()
-                                    .offset(x: x, y: above ? rect.minY - 34 : min(rect.maxY + 4, H - 34))
+                                    .offset(x: spot.x, y: spot.y)
                                     .allowsHitTesting(false)
                                     .accessibilityHidden(true)
                             }
@@ -133,6 +132,28 @@ struct PhotoView: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: T.rPhoto))
             .background(T.sunken, in: RoundedRectangle(cornerRadius: T.rPhoto))
+    }
+}
+
+extension PhotoView {
+    /// Where a group's number tags go: just outside its box (above-left, below-left, above-right, below-right), at the
+    /// first spot that stays on the photo and covers no other outline or tag. Fallback: above-left, clamped.
+    func tagSpot(_ g: TagGroup, in size: CGSize) -> CGPoint {
+        func px(_ r: CGRect) -> CGRect { CGRect(x: r.minX * size.width, y: r.minY * size.height, width: r.width * size.width, height: r.height * size.height) }
+        let rect = px(g.box).insetBy(dx: -2, dy: -2)
+        let w = CGFloat(g.nums.count) * 34, h: CGFloat = 30
+        let others = tags.filter { $0 != g }.map { px($0.box) }
+        let earlier = tags.prefix { $0 != g }.filter { !$0.nums.isEmpty }.map { o in CGRect(origin: tagSpot(o, in: size), size: CGSize(width: CGFloat(o.nums.count) * 34, height: h)) }
+        let left = g.atRight ? rect.maxX - w : rect.minX, right = g.atRight ? rect.minX : rect.maxX - w
+        let candidates = [CGPoint(x: left, y: rect.minY - h - 4), CGPoint(x: left, y: rect.maxY + 4),
+                          CGPoint(x: right, y: rect.minY - h - 4), CGPoint(x: right, y: rect.maxY + 4)]
+        let fits = { (p: CGPoint) -> Bool in
+            let t = CGRect(origin: p, size: CGSize(width: w, height: h))
+            return t.minX >= 2 && t.minY >= 2 && t.maxX <= size.width - 2 && t.maxY <= size.height - 2
+                && !others.contains { $0.intersects(t) } && !earlier.contains { $0.intersects(t) }
+        }
+        let p = candidates.first(where: fits) ?? candidates.first { c in c.y >= 2 && c.y + h <= size.height - 2 } ?? CGPoint(x: rect.minX, y: rect.minY + 4)
+        return CGPoint(x: min(max(p.x, 4), size.width - w - 4), y: min(max(p.y, 4), size.height - h - 4))
     }
 }
 
