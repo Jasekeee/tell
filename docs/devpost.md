@@ -18,8 +18,15 @@
 | Try it out | https://tell-hybrid.web.app (and the GitHub repo) |
 | Video | [update: public YouTube link, ≤ 3:00] |
 
-**One-liner:** On-device AI reads your photo for location clues. Only the words go to a cloud "stranger".
-Your device then measures how close it got, and helps you hide what gives it away.
+**One-liner:** Before you post a photo, see how close a stranger could get. On-device AI reads it for clues, only
+the words go to a stranger in the cloud, and your device measures how close the guess landed. The photo never leaves.
+
+**Elevator pitch (the "About" box, or the first lines of the story):**
+
+> A house number by the door, a street sign behind the car, a school name on a backpack. Strangers don't need your
+> GPS; they read the background. Tell reads your photo on your own device, sends only the words it found to a stranger
+> in the cloud, and lets your device measure how close that stranger's guess landed. Then it helps you hide what gives
+> the place away and checks again. The photo never leaves your device, and the cloud never learns how close it got.
 
 **Testing instructions (paste into the form):**
 
@@ -66,6 +73,9 @@ That split is exactly what hybrid inference is for.
 
 ## What it does
 
+Tell answers one question before you post: **how close could a stranger get to where this photo was taken?** It
+answers without your photo ever leaving your device.
+
 1. **You pick a photo.** Tell reads it **on your device** with Gemini Nano (Firebase AI Logic,
    `ONLY_ON_DEVICE`): the whole image, then four close-ups cut from the full-resolution original. Out come structured
    clues (house number, street sign, school crest, shop sign, landmark, plate, architecture, vegetation, window view),
@@ -80,7 +90,8 @@ That split is exactly what hybrid inference is for.
    again, and shows the real difference. "Safe to post" needs all of these: no strong clue left on the device's re-check,
    (with GPS) a guess at least 5 km away, a cloud stranger rather than the weaker on-device fallback, a complete read
    (a failed close-up pass is never "safe"), and no printed coordinates still readable. Save a clean copy with all
-   location data stripped.
+   location data stripped. On the Zlín photo (Nov 28), after four clues were hidden, the stranger couldn't make any guess
+   at all, and the re-check said "Safe to post".
 5. **Check it yourself.** The "See what was sent" page shows:
    - how many requests left the page while your photo was being read, and what was counted (fetch, XHR, beacon and
      WebSocket calls from the page; the stranger test's own text request is listed separately);
@@ -179,8 +190,9 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
   hidden in punctuation. Each one is fixed fail-closed: when in doubt, the text stays on the device. We also made sure a
   partial read (a failed close-up pass) is never called safe.
 - **Maps attribution vs anti-doxxing.** Maps-grounded answers must show their sources, and those sources are places
-  near the guess. For someone else's photo that would turn Tell into a locator. So Maps grounding is used only for photos
-  with GPS, which are likely your own, and this is hard-coded.
+  near the guess. For someone else's photo that would turn Tell into a locator. So Maps grounding is built to work only
+  for photos with GPS, which are likely your own, and this is hard-coded. (It is switched off today: the free tier
+  doesn't include it.)
 
 ## Accomplishments that we're proud of
 

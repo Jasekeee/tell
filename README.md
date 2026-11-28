@@ -2,11 +2,18 @@
 
 **See how close a stranger could get before you post.**
 
-You pick a photo. Tell reads it **on your device**, sends **only the words it found** to a cloud
-"stranger", and then measures, again on your device, how close that stranger's guess landed to where
-the photo was really taken. Then it helps you hide what gives it away, and checks again.
+**Live: https://tell-hybrid.web.app** · desktop Chrome with on-device AI ([setup](#try-it)) · Apache-2.0
 
-**The photo never leaves the device.** Not for reading, not for checking, not for fixing.
+A house number by the door, a street sign behind the car, a school name on a backpack. Strangers don't need
+your GPS; they read the background. Tell reads your photo **on your device**, sends **only the words it found**
+to a stranger in the cloud, and lets **your device** measure how close that stranger's guess landed to where the
+photo was really taken. Then it helps you hide what gives the place away, and checks again.
+
+**Your photo never leaves the device. The cloud never learns how close it got.**
+
+On a public street photo from Zlín, Czechia, the cloud stranger's guess landed **293 m** away from the words
+alone (Nov 28; 157–352 m across five online runs). After four clues were hidden, it couldn't guess at all:
+**Safe to post**. While photos were being read, Tell made **0** network requests in all 44 evaluation runs.
 
 Built for **#BuildHybridAI** with **Firebase AI Logic hybrid inference**: an on-device model for
 everything that touches pixels, a cloud model for everything that needs world knowledge, and the SDK's own
@@ -72,7 +79,7 @@ flowchart LR
     H["Hide clues (flat grey)<br/>save without location data"]
   end
   subgraph Cloud["Cloud (Firebase AI Logic)"]
-    S["The stranger<br/>Gemini · ONLY_IN_CLOUD, then PREFER_IN_CLOUD<br/>(optional Google Maps grounding)"]
+    S["The stranger<br/>Gemini · ONLY_IN_CLOUD, then PREFER_IN_CLOUD<br/>(Maps grounding built, off on the free tier)"]
   end
   C -- "clue TEXT only<br/>no image · no region · no EXIF · no location" --> S
   S -. "cloud unreachable:<br/>SDK falls back (text only)" .-> L["Stranger on device<br/>Gemini Nano · weaker, labelled"]
@@ -192,8 +199,9 @@ Tell could be misused to try to locate *other people's* photos. It is designed s
   [src/app/engine.ts#L105-L107](src/app/engine.ts#L105-L107), [src/app/engine.ts#L301](src/app/engine.ts#L301)).
 - **A partial read is never called safe.** If the close-up pass fails, Tell shows what it found but says "Couldn't
   read all of it" instead of "Safe to post" ([src/app/engine.ts#L374-L375](src/app/engine.ts#L374-L375)).
-- **Google Maps grounding is used only for photos with GPS** and only for the cloud stranger, because its required source list points
-  at places near the guess. This is hard-coded: the Remote Config switch can't turn it off
+- **Google Maps grounding is off today** (the free tier doesn't include it). It is built so that, when switched on, it
+  can be used only for photos with GPS and only for the cloud stranger, because its required source list points at
+  places near the guess. This is hard-coded: the Remote Config switch can't change it
   ([src/app/maps.ts#L32-L35](src/app/maps.ts#L32-L35)). Search grounding is never used.
 - **The ring is a drawn distance scale, not a map.** Real map tiles would tell a map server where you live.
 - **No dev backdoors in production.** The spike's "manual ground truth" field (type coordinates, see the
