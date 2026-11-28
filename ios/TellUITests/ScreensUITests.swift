@@ -188,7 +188,7 @@ extension ScreensUITests {
         sleep(1)
         XCTAssertNotEqual(check.label, before, "the brush didn't paint")
         shot("18-brush")
-        app.buttons["Undo"].tap()
+        app.buttons["Undo the last change"].tap()
         sleep(1)
         XCTAssertEqual(check.label, before, "Undo didn't remove the stroke")
     }

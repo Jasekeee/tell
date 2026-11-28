@@ -1,7 +1,7 @@
 # iOS app: what's done, and your steps to run it on your iPhone
 
-> Updated Nov 26 (evening). Claude built the app; you only do the steps that need your Apple ID and your iPhone.
-> Budget: **about 25 minutes** the first time, most of it waiting for Xcode.
+> Updated Nov 28 (install steps rewritten for the owner's own iPhone; not run yet). Claude built the app; you only do the steps that need your Apple ID and your iPhone.
+> Budget: **about 30–40 minutes** the first time, most of it waiting for Xcode and one iPhone restart.
 
 ## What's already done (no action needed)
 
@@ -19,8 +19,9 @@
 - **App Check:** a debug token for the app is already registered in Firebase and saved in `ios/Secrets.xcconfig`
   (gitignored). Every Debug build carries it, on the Simulator **and on your iPhone**, so you do **not** need to copy a token
   from the Xcode console.
-- **Tests:** 47 automatic checks, including "the photo path only ever uses Apple's on-device model" and "the cloud request
-  has no image and no coordinates", plus 9 screen walkthroughs (they tap through every screen and take screenshots).
+- **Tests:** 69 automatic checks, including "the photo path only ever uses Apple's on-device model", "the cloud request
+  has no image and no coordinates" and every hide case shared with the web app, plus 10 screen walkthroughs (they tap
+  through every screen and take screenshots; one more makes a real cloud call and only runs on purpose).
   All pass on the Simulator.
 - **Tested on the Mac's iPhone Simulator (Nov 26):** Apple's on-device model really runs there. The whole loop worked:
   pick a photo (system picker, GPS read from the file), read clues on the device, a real stranger test through Firebase
@@ -28,52 +29,76 @@
 - **Two things Apple does that the web didn't:**
   - Apple's model sometimes refuses part of a photo for "safety" (it refused the Zlín street sign). Tell then reads the
     text in that part with Apple's text recognizer, which also runs on the phone. The proof page says when this happened.
-  - Tell also uses that text recognizer to draw the clue boxes exactly around the text, so "Hide" covers the right spot.
+  - Tell also uses that text recognizer (and its sign-shape finder) to add a box around the real text and sign, so "Hide"
+    covers the right spot. Hiding follows the same rules as the web app (`docs/hide-spec.md`): only the clues' own areas
+    are greyed out (about 15–25% of the photo), and clues Tell only knows roughly are left for you to brush over.
 - **Share sheet extension:** not built. The in-app photo picker does the same job and works on a free Apple ID.
 - **Slow-internet workaround:** Firebase's code is kept as local copies in `ios/.spm-mirrors/` (gitignored), so Xcode
   doesn't have to download ~1 GB again. Don't delete that folder before Nov 30.
 
-## Your steps (once)
+## Your steps (once): put Tell on your iPhone
 
-### Step 1: open the project (3 min)
+Total: **about 30–40 minutes** the first time, most of it waiting. Do the steps in order. Nothing here costs money,
+and nothing here publishes anything. Claude does not run these steps for you, because they need your Apple ID and your phone.
+
+**Before you start (1 min):** the iPhone 16 Pro Max is charged, on iOS 27, and you know its passcode. Have the USB-C cable.
+
+### Step 1: open the project in Xcode (3 min)
 1. In Finder, open your `tell` folder → `ios` → double-click **`Tell.xcodeproj`**. Xcode opens.
-2. Wait until the bar at the top stops saying "Resolving packages" / "Fetching". With the local copies this takes about a minute.
+2. Wait until the top bar stops saying "Resolving packages" / "Fetching" (about 1 minute; the Firebase code is already on this Mac).
 
-### Step 2: sign in with your Apple ID (5 min)
+### Step 2: add your Apple ID to Xcode (3 min)
+1. Xcode menu → **Settings…** → **Accounts** tab → the **+** button at the bottom left → **Apple ID** → sign in.
+   A free Apple ID is enough. You do **not** need to join the paid Developer Program.
+2. Close the Settings window.
+
+### Step 3: let Xcode sign the app with your free account (3 min)
 1. In the left sidebar, click the blue **Tell** icon at the very top.
-2. In the middle, under **TARGETS**, click **Tell**. Then click the **Signing & Capabilities** tab.
-3. Leave **Automatically manage signing** ticked.
-4. **Team:** open the menu → **Add an Account…** → sign in with your Apple ID → close the Settings window →
-   open the Team menu again and pick **"Your Name (Personal Team)"**.
-5. **Bundle Identifier** must read exactly `com.jasekeee.tell`. Don't change it.
-   Picking your team changes one project file (`project.pbxproj`). That's fine. Just tell Claude, so it doesn't regenerate the
-   project afterwards (that would undo your team choice).
-6. If a red message says the bundle ID "cannot be registered", tell Claude (it would mean someone else already took that ID).
+2. In the middle, under **TARGETS**, click **Tell**, then the **Signing & Capabilities** tab.
+3. Leave **Automatically manage signing** ticked. **Team:** pick **"Your Name (Personal Team)"**.
+4. **Bundle Identifier** must read `com.jasekeee.tell`. If a red message says it "cannot be registered", change it to
+   `com.jasekeee.tell.<your initials>` (only this one field) and tell Claude.
+5. Picking your team changes one project file (`project.pbxproj`). That's fine; tell Claude so it doesn't regenerate the project.
 
-### Step 3: prepare the iPhone (5 min)
-1. Connect the iPhone to the Mac with the cable. On the iPhone, tap **Trust This Computer** and enter your passcode.
-2. iPhone: **Settings → Privacy & Security → Developer Mode → On**. The iPhone restarts; after the restart tap **Turn On**.
-   If you don't see "Developer Mode", do Step 4 once first (Xcode makes it appear), then come back.
-3. iPhone: **Settings → Apple Intelligence & Siri**: make sure it says the model is ready (not "Downloading").
-4. iPhone: **Settings → General → Language & Region**: iPhone Language should be **English** (Apple's on-device model works best
-   in English, and Tell's screens are English).
+### Step 4: get the iPhone ready (5 min, including a restart)
+1. Connect the iPhone with the cable. On the iPhone tap **Trust This Computer** and enter your passcode.
+2. iPhone: **Settings → Privacy & Security → Developer Mode → On**. The phone restarts; after the restart tap **Turn On** and
+   enter the passcode. (If "Developer Mode" is missing, do Step 5 once, then come back: Xcode makes it appear.)
+3. iPhone: **Settings → Apple Intelligence & Siri**: it must say ready, not "Downloading".
+4. iPhone: **Settings → General → Language & Region**: iPhone Language **English** works best.
 
-### Step 4: run Tell on the iPhone (5–10 min the first time)
+### Step 5: run Tell on the iPhone (5–10 min the first time)
 1. At the top of Xcode, next to the ▶ button, click the device name and pick **your iPhone** (under "iOS Device").
-2. Press **▶ Run** (or ⌘R). The first build takes a few minutes.
-3. If the iPhone says **"Untrusted Developer"**: iPhone **Settings → General → VPN & Device Management →** your Apple ID →
-   **Trust** → **Trust**. Then press ▶ Run again in Xcode.
-4. Tell opens. Tap **Try a sample photo** first, then **Choose a photo** with one of your own photos.
+2. Press **▶ Run** (⌘R). The first build takes a few minutes. Later builds take under a minute.
+3. The first time, the iPhone refuses to open the app ("Untrusted Developer"). That's expected. Go to Step 6.
 
-### Step 5: quick check on the iPhone (5 min)
-- In the photo picker, the button at the bottom must say **"Location Included"**. If you switch it off, iOS removes the
-  location from the photo before Tell gets it, and Tell can only say "can't measure".
-- The step list should say **On this device** for reading, and the proof page ("See what was sent") should show
-  **on_device** for the reading rows and **in_cloud** for the stranger test. If you ever see a striped yellow "DEV" banner,
-  tell Claude: that is a test mode and must not be in the video.
-- A photo taken with the iPhone camera (location on) should show a distance in metres or km.
-- A screenshot or a downloaded image (no GPS) should show the clues and "Tell can't measure this photo".
-- If the stranger test fails with an "App Check" or "403" message, see "If something goes wrong" below.
+### Step 6: trust yourself as the developer, on the iPhone (1 min)
+1. iPhone: **Settings → General → VPN & Device Management** → under "Developer App" tap your Apple ID → **Trust "…"** → **Trust**.
+2. Back in Xcode press **▶ Run** again. Tell opens on the phone.
+
+### Step 7: the App Check debug token (0 min normally, 5 min if needed)
+A free Apple ID can't use Apple's App Attest, so Tell proves itself to Firebase with a **debug token** instead.
+- **Normally nothing to do:** the token is already registered in Firebase and stored in `ios/Secrets.xcconfig` on this Mac
+  (never on GitHub). Every build from Xcode carries it, on your iPhone too.
+- **Only if the stranger test fails with "App Check", "403" or "unauthenticated":** in Xcode's bottom console, search for
+  `App Check debug token` and copy the code between the quotes. Then Firebase console → **tell-hybrid** → **Security →
+  App Check → Apps → Tell iOS → ⋮ → Manage debug tokens → Add debug token** → name `my iPhone` → paste → **Save**.
+  Or just ask Claude to register a new one (it can do it without the console). Never paste the token into a chat, a
+  screenshot or GitHub: it works like a password for the stranger test.
+
+### Step 8: check that it works (5 min)
+1. Tap **Try a sample photo** → the Zlín street sign. The step list should say **On this device** for reading.
+2. The result shows a distance in metres. Tap **See what was sent**: the reading rows say **on_device**, the stranger test
+   says **in_cloud**, and the sent text has no photo and no location. That proves the debug token works.
+3. Tap **Hide**: only the sign and the house number turn grey (each box labelled "Hidden"), not most of the photo.
+   Then **check again**: the clues should show as **Gone**.
+4. **Choose a photo** → one of your own camera photos. In the picker, the bottom must say **"Location Included"**.
+   You should see a distance. A screenshot (no GPS) should say "Tell can't measure this photo" instead.
+5. If you see a striped yellow **DEV** banner anywhere, tell Claude: that is a test mode and must not be filmed.
+6. Your iPhone 16 Pro Max has Apple's "Core" on-device model. If the proof page says the photo was read with
+   **On-device text recognition**, that's expected: Tell then reads the text with Apple's text recognizer, still on the phone.
+
+**Every 7 days** (free Apple ID): the app stops opening. Connect the phone and press ▶ Run in Xcode again (2 min).
 
 ## Good to know
 - **Free Apple ID:** the app stops opening after **7 days**. Just press ▶ Run in Xcode again with the iPhone connected.
@@ -85,7 +110,7 @@
   Debug builds from Xcode are what you film.
 
 ## If something goes wrong
-- **The proof page says "Vision text recognition (on device)"**: Apple Intelligence is off or still downloading
+- **The proof page says "On-device text recognition"**: Apple Intelligence is off or still downloading
   (Settings → Apple Intelligence & Siri). Tell still reads the text on the phone, but finds fewer kinds of clues.
 - **A grey box "The cloud didn't answer, so this stranger ran on your device"**: no internet, or today's free limit is used up.
   The weaker on-device stranger answered instead. Check again later; this result is never called "safe".
