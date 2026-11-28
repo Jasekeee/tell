@@ -31,3 +31,15 @@
 /* a short box (a house-number plate): its number sits just above it, not over the sign */
 .region.small .tags { top: auto; bottom: calc(100% + 4px); left: -3px; }
 .region.small .tags[style*='right'] { left: auto; right: -3px !important; }
+
+/* phones: the tool row stays on one line (the "Brush size" label is kept for screen readers only) */
+@media (max-width: 520px) {
+  .hide-tools { gap: 6px; flex-wrap: nowrap; }
+  .hide-tools .tool { padding: 0 11px; gap: 6px; }
+  .hide-tools .tool-group { gap: 6px; }
+  .hide-tools .tool-lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hide-tools .tool-hint { display: none; }
+  /* while numbered clue boxes are on the photo (the Fix screen) the grey plus the number says it; no "Hidden" label under a tag */
+  .photo:has(.region .tags) .hidden-lab { display: none; }
+  .photo .hidden-lab { padding: 3px 6px; }
+}

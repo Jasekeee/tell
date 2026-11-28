@@ -461,22 +461,23 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
 // ---------- verdict block ----------
 // Everything here is measured on the device: the distance (GPS vs guess) or, without GPS, the number of
 // clues the on-device reader can still see. The stranger's own claimed level is never used here.
-function Verdict({ a, strong, prevM, after }: { a: Attack; strong: number; prevM?: number | null; after?: boolean }) {
+/** `safe` (After only) is the screen's final verdict, computed by the caller; colour follows it, never the other way round. */
+function Verdict({ a, strong, prevM, after, safe }: { a: Attack; strong: number; prevM?: number | null; after?: boolean; safe?: boolean }) {
   if (a.gpsKnown && a.distanceM == null) {
     return (
       <div className="verdict">
         <p className="pre">{after ? 'Now the stranger can’t place it at all' : 'The stranger couldn’t place this photo'}</p>
-        <p className="dist level safe">No guess</p>
+        <p className={`dist level ${(after ? safe : strong === 0) ? 'safe' : 'neutral'}`}>No guess</p>
         <p className="post">
           From the words {after ? 'left' : 'found'} in it, the stranger couldn’t make any guess at where it was taken{prevM != null ? `. Before, its guess landed ${fmtDistance(prevM).n} ${fmtDistance(prevM).u} away.` : '.'}
-          {strong > 0 && <> But <strong>{plural(strong, 'clue')}</strong> can still be read.</>}
+          {!after && strong > 0 && <> But <strong>{plural(strong, 'clue')}</strong> can still be read.</>}
         </p>
       </div>
     );
   }
   if (a.distanceM != null) {
     // the weaker on-device stranger (hybrid fallback) never earns the green "far away" look
-    const far = isFar(a) && !localStranger(a);
+    const far = after ? !!safe : isFar(a) && !localStranger(a);
     const f = fmtDistance(a.distanceM);
     return (
       <div className="verdict">
@@ -487,7 +488,7 @@ function Verdict({ a, strong, prevM, after }: { a: Attack; strong: number; prevM
         </p>
         <p className="post">
           from where this photo was taken, <Measured />{prevM != null ? `. It was ${fmtDistance(prevM).n} ${fmtDistance(prevM).u}.` : '.'}
-          {far && strong > 0 && <> The stranger was wrong this time, but <strong>{plural(strong, 'clue')}</strong> can still be read, and a stranger with better tools could use {strong === 1 ? 'it' : 'them'}.</>}
+          {!after && far && strong > 0 && <> The stranger was wrong this time, but <strong>{plural(strong, 'clue')}</strong> can still be read, and a stranger with better tools could use {strong === 1 ? 'it' : 'them'}.</>}
         </p>
       </div>
     );
@@ -495,7 +496,7 @@ function Verdict({ a, strong, prevM, after }: { a: Attack; strong: number; prevM
   return (
     <div className="verdict">
       <p className="pre">{after ? 'After hiding, the reader on this device can still see' : 'On this device, Tell found'}</p>
-      <p className={`dist level${strong === 0 ? ' safe' : ''}`}>{strong === 0 ? (after ? 'No clues left' : 'No strong clues') : plural(strong, 'clue')}</p>
+      <p className={`dist level${(after ? safe : strong === 0) ? ' safe' : ''}`}>{strong === 0 ? (after ? 'No clues left' : 'No strong clues') : plural(strong, 'clue')}</p>
       {after ? (
         <p className="post">{strong ? 'that a stranger can read and look up. ' : ''}Tell never shows where the stranger thinks it is.</p>
       ) : (
@@ -621,13 +622,16 @@ function Fix({ photo, shown, hidden, setHidden, onCheck, canCheck, onSave }: {
           <HideBrush hidden={hidden} setHidden={setHidden} snapshot={hist.snapshot} commit={hist.commit} size={BRUSH_SIZES[size]} enabled={brushOn} onAnnounce={setSaid} onFocusChange={setBrushFocus} />
         </PhotoView>
         <HideTools enabled={brushOn} setEnabled={setBrushOn} size={size} setSize={setSize} canUndo={hist.canUndo} onUndo={undo} focused={brushFocus} />
-        <p className="caption" style={{ marginTop: 8 }}>Brush over anything Tell missed. Hidden parts are filled with flat grey, so no colour or texture is left to recognise.</p>
         <p className="sr-only" role="status" aria-live="polite">{said}</p>
       </div>
       <div className="col">
         <div>
           <h1 className="h2">Hide what gives it away</h1>
           <p className="lede" style={{ marginTop: 10 }}>Then Tell reads it again and asks the stranger again, so you see the real difference.</p>
+          <p className="fix-hint">
+            <I.Hide />
+            <span>Brush over anything Tell missed. Hidden parts are filled with flat grey, so no colour or texture is left to recognise.</span>
+          </p>
         </div>
         <section className="sheet">
           <ul className="clues">
@@ -724,12 +728,11 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
         </section>
       </div>
       <div className="col">
-        <DevNotice a={after.attack} />
         <LocalStrangerNotice a={after.attack} />
         <section className="sheet" style={{ display: 'grid', gap: 20 }}>
-          <Verdict a={after.attack} strong={remaining} prevM={before.attack.distanceM} after />
+          <Verdict a={after.attack} strong={remaining} prevM={before.attack.distanceM} after safe={safe} />
           {m1 != null && m0 != null && (
-            <RingMap reachM={m1} fromM={m0} ghostM={m0} tone={isFar(after.attack) && !localStranger(after.attack) ? 'safe' : 'risk'} label={after.attack.distanceM != null ? ringLabel(m1, true) : 'The stranger made no guess'} caption={`The dashed ring is where the stranger’s guess landed before: ${fmtDistance(m0).n} ${fmtDistance(m0).u}.${after.attack.distanceM != null ? '' : ' Now it has no guess, so the circle covers everything.'}`} />
+            <RingMap reachM={m1} fromM={m0} ghostM={m0} tone={safe ? 'safe' : after.attack.distanceM == null ? 'neutral' : 'risk'} label={after.attack.distanceM != null ? ringLabel(m1, true) : 'The stranger made no guess'} caption={`The dashed ring is where the stranger’s guess landed before: ${fmtDistance(m0).n} ${fmtDistance(m0).u}.${after.attack.distanceM != null ? '' : ' Now it has no guess, so the circle covers everything.'}`} />
           )}
           <MapsSources m={after.attack.maps} />
           <div>
@@ -770,6 +773,8 @@ function After({ photo, src, before, after, shownBefore, hidden, onMore, onProof
         <p className="strip">
           <button className="btn quiet" onClick={onNew} style={{ minHeight: 0, padding: 0 }}>Check another photo</button>
         </p>
+        {/* dev only, below the result so it never moves the production layout */}
+        <DevNotice a={after.attack} />
       </div>
     </main>
   );
@@ -875,12 +880,14 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
           <ol className="sent-lines">
             {sent.map((c, i) => {
               const n = shownNumber(c, shownFirst);
+              // a weak read folded into a numbered group shows that group's type, so Proof and Result agree
+              const group = n != null ? shownFirst.find((g) => g.n === n) : undefined;
               return (
               <li key={i}>
                 {n != null ? <span className="tag n">{n}</span> : <span aria-label="Not a numbered clue">·</span>}
                 <span>
                   <em>
-                    {typeName(c.type)} <code>{c.type}</code>
+                    {typeName(group?.type ?? c.type)} <code>{c.type}</code>
                   </em>
                   {c.text}
                 </span>

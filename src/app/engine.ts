@@ -300,7 +300,7 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
   const attack = (all: Clue[], s: Step, which: 'attackFull' | 'attackMerged'): Promise<Attack> => {
     const clues = sendableClues(all); // coordinates printed in the photo stay on the device
     start(s);
-    s.note = `${clues.length} line${clues.length === 1 ? '' : 's'} of text`;
+    s.note = `${clues.length} line${clues.length === 1 ? '' : 's'}`;
     emit();
     const p = FIXTURE_ATTACKER ? fixtureAttack(clues, input, which, phase) : liveAttack(clues, input.gps);
     return p.then(
@@ -322,7 +322,7 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
   emit();
   const full = await readOnDevice(input, 'full', () => {});
   found = mergeClues([full.clues]);
-  finish(sFull, { source: full.source, model: 'Gemini Nano (in Chrome)', ms: full.ms, note: `${full.clues.length} clue${full.clues.length === 1 ? '' : 's'}` });
+  finish(sFull, { source: full.source, model: full.source === 'mock' ? 'Dev stand-in (recorded clues)' : 'Gemini Nano (in Chrome)', ms: full.ms, note: `${full.clues.length} clue${full.clues.length === 1 ? '' : 's'}` });
   emit();
 
   // 2. stranger test #1 starts now, while 3. the closer look runs on the device
@@ -340,7 +340,7 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
       emit();
     });
     tileClues = tiles.clues;
-    finish(sTiles, { source: tiles.source, model: 'Gemini Nano (in Chrome)', ms: tiles.ms, note: `${tiles.clues.length} clue${tiles.clues.length === 1 ? '' : 's'}` });
+    finish(sTiles, { source: tiles.source, model: tiles.source === 'mock' ? 'Dev stand-in (recorded clues)' : 'Gemini Nano (in Chrome)', ms: tiles.ms, note: `${tiles.clues.length} clue${tiles.clues.length === 1 ? '' : 's'}` });
   } catch (e) {
     tilesErr = e;
     Object.assign(sTiles, { status: 'error', t1: performance.now(), note: (e as Error).message });

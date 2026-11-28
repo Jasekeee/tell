@@ -43,7 +43,8 @@ export interface RingMapProps {
   fromM?: number;
   /** A dashed circle for the previous result (after hiding). */
   ghostM?: number;
-  tone?: 'risk' | 'safe';
+  /** neutral: no guess, but the photo isn't safe yet (clues still readable) */
+  tone?: 'risk' | 'safe' | 'neutral';
   /** Whether ▲ is a real, known place (photo has GPS). */
   known?: boolean;
   label: string; // accessible description
@@ -58,8 +59,8 @@ export function RingMap({ reachM, fromM, ghostM, tone = 'risk', known = true, la
   const target = ringR(reachM);
   const start = ringR(fromM ?? 2_000_000);
   const here = levelOfMeters(reachM);
-  const stroke = tone === 'safe' ? 'var(--safe)' : 'var(--overprint)';
-  const wash = tone === 'safe' ? 'var(--safe-wash)' : 'var(--overprint-wash)';
+  const stroke = tone === 'safe' ? 'var(--safe)' : tone === 'neutral' ? 'var(--ink-2)' : 'var(--overprint)';
+  const wash = tone === 'safe' ? 'var(--safe-wash)' : tone === 'neutral' ? 'transparent' : 'var(--overprint-wash)';
 
   useEffect(() => {
     const el = reach.current;

@@ -207,6 +207,10 @@ p { margin: 0; }
 .dist small { font-size: 0.45em; letter-spacing: 0; margin-left: 6px; }
 .dist.safe { color: var(--safe); }
 .dist.level { font-size: var(--t-5xl); }
+.dist.neutral { color: var(--ink); }
+.verdict .pre { text-wrap: balance; }
+.fix-hint { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: var(--t-s); color: var(--ink-2); max-width: 36em; }
+.fix-hint svg { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--ink); }
 .measured { color: var(--safe); font-weight: 700; white-space: nowrap; }
 .measured svg { width: 1.05em; height: 1.05em; vertical-align: -0.16em; margin-right: 5px; }
 .verdict .cant { margin: 10px 0 0; font-size: var(--t-m); color: var(--ink-2); max-width: 34em; }

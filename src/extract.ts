@@ -166,7 +166,7 @@ async function runOne(part: ImagePart): Promise<CallResult> {
         imageSize: `${part.width}x${part.height}`,
       };
     }
-    throw new Error(`On-device extraction failed: ${msg}. Nothing was uploaded.`);
+    throw new Error(`Reading on this device failed: ${msg}. Nothing was uploaded.`);
   }
   const latencyMs = Math.round(performance.now() - t0);
   const source = result.response.inferenceSource;
