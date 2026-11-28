@@ -16,7 +16,8 @@ import { RingMap, ringLabel } from './RingMap';
 import { MapsSources } from './MapsSources';
 import { download, hiddenFile, renderHidden } from './redact';
 import { type Sample } from './samples';
-import { Landing } from './Landing';
+import { ContourField, Landing } from './Landing';
+import { DEMO_VIDEO_URL, REPO_URL } from './links';
 import * as I from './icons';
 import { recordRun, startBackend, telemetryOn } from './backend';
 
@@ -291,18 +292,18 @@ function Bar({ onHome, pills }: { onHome: () => void; pills: boolean }) {
         Tell
       </button>
       <span className="spacer" />
-      {dev && <span className="pill dev" title="Dev mode only. Add ?live=1 for real cloud calls.">Dev: {dev}</span>}
+      {dev && <span className="pill dev" title={`Dev mode only (${dev}). Add ?live=1 for real cloud calls.`}><span className="pill-long">Dev: {dev}</span><span className="pill-short">Dev</span></span>}
       {pills && (
         <>
           <span className="pill device">
             <I.Device />
-            <span className="pill-long">Photo read on this device</span>
+            <span className="pill-long">Photo stays on this device</span>
             <span className="pill-short">On device</span>
           </span>
           <span className="pill cloud">
             <I.Cloud />
-            <span className="pill-long">Stranger test: text only</span>
-            <span className="pill-short">Text only</span>
+            <span className="pill-long">Cloud sees words only</span>
+            <span className="pill-short">Words only</span>
           </span>
         </>
       )}
@@ -318,7 +319,7 @@ function LocalStrangerNotice({ a }: { a: Attack }) {
     <p className="localbar" role="note">
       <I.Device />
       <span>
-        <b>{a.sentNothing ? 'The cloud couldn’t be reached, so this stranger ran on your device.' : 'The cloud didn’t answer, so this stranger ran on your device.'}</b> Firebase AI Logic’s hybrid mode switched the text-only test to Gemini Nano. It knows far less about the world than the cloud stranger, so treat this as a weaker test and check again when you’re online.
+        <b>{a.sentNothing ? 'The cloud couldn’t be reached, so this stranger ran on your device.' : 'The cloud didn’t answer, so this stranger ran on your device.'}</b> A smaller model built into your browser ran the same words-only test. It knows far less about the world than the cloud stranger, so treat this as a weaker test and check again when you’re online.
       </span>
     </p>
   );
@@ -335,22 +336,19 @@ function DevNotice({ a }: { a: Attack }) {
   );
 }
 
-/** The public demo video. Empty until it is uploaded; the link is hidden while empty. */
-const DEMO_VIDEO_URL = '';
-const REPO_URL = 'https://github.com/Jasekeee/tell';
 
-/** Real screenshots from a real run (Nov 26, 2026, Zlín sample, Chrome with Gemini Nano), for browsers that can't run Tell. */
+/** Real screenshots from real runs (Nov 28, 2026, Zlín sample, Chrome with Gemini Nano), for browsers that can't run Tell. */
 function RealRun() {
   const shots = [
-    { cap: '1. Gemini Nano read the photo on this device. A cloud stranger got only the words, and its guess landed 293 m away, measured on the device.', src: '/run/nov28/1-cloud-293m.jpg', alt: 'Result screen: clue boxes on the street sign and house number, and the stranger’s best guess landed 293 metres from where the photo was taken' },
+    { cap: '1. The photo was read on this device. A stranger in the cloud got only the words, and its guess landed 293 m away, measured on the device.', src: '/run/nov28/1-cloud-293m.jpg', alt: 'Result screen: clue boxes on the street sign and house number, and the stranger’s best guess landed 293 metres from where the photo was taken' },
     { cap: '2. Proof: the exact lines of text sent to the cloud, numbered like the clues on the photo. 0 network requests while reading.', src: '/run/nov28/2-sent-lines.jpg', alt: 'Proof page: what stayed on the device, and the 7 lines of text sent to the cloud' },
     { cap: '3. After hiding the clues with flat grey, the stranger couldn’t guess at all: Safe to post, and the cleaned copy is saved without location data.', src: '/run/nov28/3-safe-to-post.jpg', alt: 'After hiding: every clue gone, no guess, Safe to post, Save cleaned photo' },
-    { cap: '4. Offline, Firebase AI Logic’s hybrid mode ran the text-only stranger on Gemini Nano: weaker (166 km off), clearly labelled, nothing sent.', src: '/run/nov28/4-offline-166km.jpg', alt: 'Result screen offline: a notice says the stranger ran on the device; its guess landed 166 kilometres away' },
+    { cap: '4. Offline, a smaller stranger ran on the device instead, from the same words: weaker (166 km off), clearly labelled, nothing sent.', src: '/run/nov28/4-offline-166km.jpg', alt: 'Result screen offline: a notice says the stranger ran on the device; its guess landed 166 kilometres away' },
   ];
   return (
     <section className="realrun" aria-labelledby="rr-h">
-      <h2 className="h3" id="rr-h">What a check looks like</h2>
-      <p className="caption">Screenshots of real runs on Nov 28, 2026 (the Zlín sample) in Chrome with Gemini Nano. Nothing is being computed here. Click a screenshot to open it full size.</p>
+      <h2 className="h2" id="rr-h">What a check looks like</h2>
+      <p className="lede">Screenshots of real runs on Nov 28, 2026, on the Zlín sample. Nothing is running on this page. Click a screenshot to see it full size.</p>
       <div className="realrun-shots">
         {shots.map((s) => (
           <figure key={s.src}>
@@ -361,18 +359,22 @@ function RealRun() {
           </figure>
         ))}
       </div>
-      <p className="caption">
+      <p className="realrun-built">
+        Built with Firebase AI Logic: the reading runs on the device, the stranger in the cloud.{' '}
+        <a href={REPO_URL} target="_blank" rel="noopener noreferrer">How it works</a>
         {DEMO_VIDEO_URL && (
           <>
-            <a href={DEMO_VIDEO_URL} target="_blank" rel="noopener noreferrer">Watch the demo video</a> ·{' '}
+            {'. '}
+            <a href={DEMO_VIDEO_URL} target="_blank" rel="noopener noreferrer">Watch the demo video</a>
           </>
         )}
-        <a href={REPO_URL} target="_blank" rel="noopener noreferrer">How it works (GitHub)</a>
       </p>
     </section>
   );
 }
 
+/** Model text in sentence case (a descriptive "light-colored facade…" line, not text read off a sign). */
+const sentence = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const secs = (ms?: number) => (ms == null ? '' : `${(ms / 1000).toFixed(1)} s`);
 
@@ -397,9 +399,9 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
       </div>
       <div className="col">
         <div>
-          <h1 className="h2">{phase === 'before' ? 'Reading your photo on this device' : 'Checking again with the hidden parts'}</h1>
+          <h1 className="h2">{phase === 'before' ? 'Reading your photo on this device' : 'Checking the photo as you’ll post it'}</h1>
           <p className="lede" style={{ marginTop: 10 }}>
-            {phase === 'before' ? 'Nothing is uploaded. Only the words found here go to the stranger test.' : 'The same reader looks at the photo as it will be posted.'}
+            {phase === 'before' ? 'Your photo stays here. Only the words Tell finds will go to the stranger.' : 'Tell reads it again on this device and asks the stranger again.'}
           </p>
         </div>
         <section className="sheet" aria-live="polite">
@@ -417,10 +419,10 @@ function Reading({ photo, src, phase, steps, clues }: { photo: Photo; src: strin
                     {s.where === 'device'
                       ? 'On this device'
                       : s.source === 'on_device'
-                        ? 'On this device: the cloud didn’t answer, so the SDK switched to Gemini Nano (text only)'
+                        ? 'On this device: the cloud didn’t answer, so a smaller stranger ran here (words only)'
                         : s.status === 'running' && !navigator.onLine
-                          ? 'No connection: the SDK will run it on this device instead (text only)'
-                        : `Cloud, text only${s.note && s.status !== 'error' ? `: ${s.note}` : ''}`}
+                          ? 'No connection: it will run on this device instead (words only)'
+                        : `Cloud, words only${s.note && s.status !== 'error' ? `: ${s.note}` : ''}`}
                     {s.status === 'skipped' && s.note ? `. ${s.note}` : ''}
                   </div>
                 </div>
@@ -473,7 +475,7 @@ function Verdict({ a, strong, prevM, after }: { a: Attack; strong: number; prevM
           <small>{f.u}</small>
         </p>
         <p className="post">
-          from where this photo was taken, measured on this device{prevM != null ? `. It was ${fmtDistance(prevM).n} ${fmtDistance(prevM).u}.` : '.'}
+          from where this photo was taken, <Measured />{prevM != null ? `. It was ${fmtDistance(prevM).n} ${fmtDistance(prevM).u}.` : '.'}
           {far && strong > 0 && <> The stranger was wrong this time, but <strong>{plural(strong, 'clue')}</strong> can still be read, and a stranger with better tools could use {strong === 1 ? 'it' : 'them'}.</>}
         </p>
       </div>
@@ -481,12 +483,30 @@ function Verdict({ a, strong, prevM, after }: { a: Attack; strong: number; prevM
   }
   return (
     <div className="verdict">
-      <p className="pre">{after ? 'After hiding, the reader on this device can still see' : 'Tell can’t measure this photo: it has no location data to check the stranger’s guess against. On this device it found'}</p>
+      <p className="pre">{after ? 'After hiding, the reader on this device can still see' : 'On this device, Tell found'}</p>
       <p className={`dist level${strong === 0 ? ' safe' : ''}`}>{strong === 0 ? (after ? 'No clues left' : 'No strong clues') : plural(strong, 'clue')}</p>
-      <p className="post">{strong ? 'that a stranger can read and look up. ' : ''}Tell never shows where the stranger thinks it is.</p>
+      {after ? (
+        <p className="post">{strong ? 'that a stranger can read and look up. ' : ''}Tell never shows where the stranger thinks it is.</p>
+      ) : (
+        <>
+          {strong > 0 && <p className="post">that a stranger can read and look up.</p>}
+          <p className="cant">
+            <span className="badge">Can’t measure</span>
+            This photo has no location data, so Tell can’t check how close a stranger could get. It never shows where the stranger thinks it is.
+          </p>
+        </>
+      )}
     </div>
   );
 }
+
+/** "measured on this device": the device-verifies-the-cloud stamp under every distance. */
+const Measured = () => (
+  <span className="measured">
+    <I.Device />
+    measured on this device
+  </span>
+);
 
 // ---------- result ----------
 function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis; shown: ShownClue[]; onFix: () => void; onProof: () => void }) {
@@ -508,7 +528,7 @@ function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis
                 {c.n == null && shown[i - 1]?.n != null && <span className="lowhead" style={{ gridColumn: '1 / -1' }}>Also noticed, low risk on its own</span>}
                 {c.n != null ? <span className="tag n">{c.n}</span> : <span className="n low" role="img" aria-label="Low risk" />}
                 <div>
-                  <div className="read">{c.text}</div>
+                  <div className="read">{c.n == null ? sentence(c.text) : c.text}</div>
                   <div className="why">
                     {typeName(c.type)}. {c.why}.
                   </div>
@@ -520,7 +540,6 @@ function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis
         </section>
       </div>
       <div className="col">
-        <DevNotice a={a.attack} />
         <LocalStrangerNotice a={a.attack} />
         <section className="sheet" style={{ display: 'grid', gap: 20 }}>
           <Verdict a={a.attack} strong={strong.length} />
@@ -556,6 +575,8 @@ function Result({ photo, a, shown, onFix, onProof }: { photo: Photo; a: Analysis
             )}
           </span>
         </p>
+        {/* dev only, below the result so it never moves the production layout */}
+        <DevNotice a={a.attack} />
       </div>
     </main>
   );
@@ -756,6 +777,20 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
   const aiReq = [...cloudReqs].reverse().find((r) => /generateContent/.test(r.url));
   const anyFixture = runs.some((r) => r.attack.origin !== 'live');
   const deviceSource = runs[0].steps.find((s) => s.id === 'full')?.source;
+  const kept = (
+    <section className="sheet" aria-labelledby="kept-h">
+      <h2 className="h3 proof-h" id="kept-h" style={{ color: 'var(--safe)' }}>
+        <I.Device />
+        Stayed on this device
+      </h2>
+      <ul className="kept">
+        <li><I.Check /><span>The photo itself, {photo.width} × {photo.height} pixels</span></li>
+        <li><I.Check /><span>{photo.gps ? 'Its location data (GPS), used only to measure the distance' : 'Its location data: this photo has none'}</span></li>
+        {last.attack.distanceM != null && <li><I.Check /><span>The distance, {fmtDistance(last.attack.distanceM).n} {fmtDistance(last.attack.distanceM).u}, measured here</span></li>}
+        <li><I.Check /><span>{photo.gps ? 'Where the stranger guessed: used once to measure the distance, then dropped. Never shown, never stored.' : 'Where the stranger guessed: never shown, never stored. With no location data there was nothing to measure.'}</span></li>
+      </ul>
+    </section>
+  );
   return (
     <main className="proof-page">
       <div className="actions">
@@ -764,13 +799,19 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
           Back
         </button>
       </div>
+      <p className="proof-eyebrow">What was sent</p>
       <section className="zero-hero" aria-labelledby="zero-h">
         <span className={`zero${reading.length ? ' bad' : ''}`}>{reading.length}</span>
         <div style={{ display: 'grid', gap: 8 }}>
-          <h1 className="h2" id="zero-h">network requests while reading your photo</h1>
+          <h1 className="h2" id="zero-h">{reading.length === 1 ? 'network request' : 'network requests'} while reading your photo</h1>
           <p className="lede">
             Counted by Tell’s request monitor over {secs(readMs)} of reading on this device{deviceSource === 'mock' ? ' (dev stand-in reader)' : ''}. Requests that carried any image data: <b>{imageLeaked ? 'YES' : '0'}</b>.
           </p>
+          {deviceSource === 'mock' && reading.length > 0 && (
+            <p className="devbar">
+              Dev stand-in reader: {reading.length === 1 ? 'this request is' : 'these requests are'} the dev build loading its recorded clues ({reading.map((r) => r.url.replace(location.origin, '')).join(', ')}). A real reading on the device makes none.
+            </p>
+          )}
           <p className="caption">
             Counted: fetch, XHR, beacon and WebSocket calls from this page. The stranger test’s own text-only request can run at the same time; it is not part of reading and is listed in full below.
           </p>
@@ -778,28 +819,46 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
       </section>
       {anyFixture && <p className="devbar">Dev mode: the stranger-test rows below come from recorded results, so no cloud request was made just now.</p>}
       <div className="proof-cols">
-        <section className="sheet" aria-labelledby="kept-h">
-          <h2 className="h3" id="kept-h" style={{ color: 'var(--safe)' }}>
-            <I.Device />
-            Stayed on this device
-          </h2>
-          <ul className="kept">
-            <li><I.Check /><span>The photo itself, {photo.width} × {photo.height} pixels</span></li>
-            <li><I.Check /><span>{photo.gps ? 'Its location data (GPS), used only to measure the distance' : 'Its location data: this photo has none'}</span></li>
-            {last.attack.distanceM != null && <li><I.Check /><span>The distance, {fmtDistance(last.attack.distanceM).n} {fmtDistance(last.attack.distanceM).u}, measured here</span></li>}
-            <li><I.Check /><span>{photo.gps ? 'Where the stranger guessed: used once to measure the distance, then dropped. Never shown, never stored.' : 'Where the stranger guessed: never shown, never stored. With no location data there was nothing to measure.'}</span></li>
-          </ul>
-        </section>
+        <div className="proof-stack">
+          {kept}
+          <section className="sheet" aria-labelledby="said-h">
+            <h2 className="h3" id="said-h">What the stranger said, and what your device measured</h2>
+            <dl className="claims">
+              {runs.map((r) => (
+                <div key={r.phase}>
+                  <dt>{runs.length > 1 ? (r.phase === 'after' ? 'After hiding' : 'Before hiding') : 'Stranger test'}</dt>
+                  <dd>
+                    {localStranger(r.attack) ? 'The on-device stranger thought: ' : 'The stranger thought: '}
+                    <b>{r.attack.claimedPrecision === 'none' ? 'it couldn’t tell where this is' : `${LEVEL_NAME[r.attack.claimedPrecision]} level`}</b>
+                    {photo.gps && r.attack.claimedPrecision !== 'none' ? `, within about ${fmtDistance(r.attack.claimedRadiusM).n} ${fmtDistance(r.attack.claimedRadiusM).u}` : ''}.
+                    {photo.gps && r.attack.claimedPrecision !== 'none' && r.attack.claimedRadiusM > RING_M[r.attack.claimedPrecision] * 1.5
+                      ? ' Its level and its radius don’t even agree, which is why Tell doesn’t trust either.'
+                      : ' Its own claim, not trusted.'}
+                    <br />
+                    {r.attack.gpsKnown && r.attack.distanceM == null ? (
+                      <>Measured on this device: <b>no guess</b> to measure. The stranger couldn’t place it.</>
+                    ) : r.attack.distanceM != null ? (
+                      <>Measured on this device: <b>{fmtDistance(r.attack.distanceM).n} {fmtDistance(r.attack.distanceM).u}</b> from the real place ({LEVEL_NAME[measuredLevel(r.attack)!]} level). This is what Tell shows you.</>
+                    ) : (
+                      <>Not checked: this photo has no location data, so Tell doesn’t show a level or distance for it.</>
+                    )}
+                    <MapsSources m={r.attack.maps} compact />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
         <section className="sheet" aria-labelledby="sent-h">
-          <h2 className="h3" id="sent-h" style={{ color: 'var(--water)' }}>
+          <h2 className="h3 proof-h" id="sent-h" style={{ color: 'var(--water)' }}>
             <I.Cloud />
             Sent to the cloud
           </h2>
           <p className="muted" style={{ marginTop: 10 }}>
             {localStranger(last.attack)
               ? last.attack.sentNothing
-                ? `Nothing in the last check. The cloud couldn’t be reached, so Firebase AI Logic’s hybrid mode ran the stranger test on this device. These ${plural(sent.length, 'line')} of text stayed here:`
-                : `The cloud didn’t answer (for example a daily limit or a refused security check), so Firebase AI Logic’s hybrid mode ran the stranger test on this device. These ${plural(sent.length, 'line')} of text may have reached the cloud first, and nothing else:`
+                ? `Nothing, in the last check. The cloud couldn’t be reached, so the stranger test ran on this device, on your browser’s built-in AI. These ${plural(sent.length, 'line')} of text stayed here:`
+                : `The cloud didn’t answer (for example a daily limit or a refused security check), so the stranger test ran on this device, on your browser’s built-in AI. These ${plural(sent.length, 'line')} of text may have reached the cloud first, and nothing else:`
               : `${plural(sent.length, 'line')} of text, exactly as sent${runs.length > 1 ? ' in the last check (after hiding)' : ''}. The numbers match the clues on the result screen:`}
           </p>
           <ol className="sent-lines">
@@ -809,7 +868,9 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
               <li key={i}>
                 {n != null ? <span className="tag n">{n}</span> : <span aria-label="Not a numbered clue">·</span>}
                 <span>
-                  <em>{c.type}</em>
+                  <em>
+                    {typeName(c.type)} <code>{c.type}</code>
+                  </em>
                   {c.text}
                 </span>
               </li>
@@ -817,31 +878,6 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
             })}
             {!sent.length && <li><span /><span>(no clues)</span></li>}
           </ol>
-          <h3 className="h3" style={{ marginTop: 24 }}>What came back</h3>
-          <dl className="claims">
-            {runs.map((r) => (
-              <div key={r.phase}>
-                <dt>{runs.length > 1 ? (r.phase === 'after' ? 'After hiding' : 'Before hiding') : 'Stranger test'}</dt>
-                <dd>
-                  {localStranger(r.attack) ? 'The on-device stranger thought: ' : 'The stranger thought: '}
-                  <b>{r.attack.claimedPrecision === 'none' ? 'it couldn’t tell where this is' : `${LEVEL_NAME[r.attack.claimedPrecision]} level`}</b>
-                  {photo.gps && r.attack.claimedPrecision !== 'none' ? `, within about ${fmtDistance(r.attack.claimedRadiusM).n} ${fmtDistance(r.attack.claimedRadiusM).u}` : ''}.
-                  {photo.gps && r.attack.claimedPrecision !== 'none' && r.attack.claimedRadiusM > RING_M[r.attack.claimedPrecision] * 1.5
-                    ? ' Its level and its radius don’t even agree, which is why Tell doesn’t trust either.'
-                    : ' Its own claim, not trusted.'}
-                  <br />
-                  {r.attack.gpsKnown && r.attack.distanceM == null ? (
-                    <>Measured on this device: <b>no guess</b> to measure. The stranger couldn’t place it.</>
-                  ) : r.attack.distanceM != null ? (
-                    <>Measured on this device: <b>{fmtDistance(r.attack.distanceM).n} {fmtDistance(r.attack.distanceM).u}</b> from the real place ({LEVEL_NAME[measuredLevel(r.attack)!]} level). This is what Tell shows you.</>
-                  ) : (
-                    <>Not checked: this photo has no location data, so Tell doesn’t show a level or distance for it.</>
-                  )}
-                  <MapsSources m={r.attack.maps} compact />
-                </dd>
-              </div>
-            ))}
-          </dl>
           <details className="raw" style={{ marginTop: 16 }}>
             <summary>Show the full request text</summary>
             <pre className="code">{last.attack.sentPrompt}</pre>
@@ -933,10 +969,13 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
 }) {
   if (kind === 'nomodel')
     return (
-      <main className="state" aria-labelledby="st-h">
+      <main className="state-wrap" aria-labelledby="st-h">
+        <ContourField />
+        <div className="state">
         <span className="icon stop"><I.Stop /></span>
         <h1 className="h2" id="st-h">This browser can’t read photos on the device</h1>
         <p className="lede">Tell only reads photos on your device, so we stopped. We won’t upload your photo.</p>
+        <p className="steps-intro">To turn it on:</p>
         <ol>
           <li>Use Chrome 139 or newer on a desktop or laptop computer.</li>
           <li>Open chrome://flags, turn on “Prompt API for Gemini Nano with Multimodal Input”, and restart Chrome.</li>
@@ -944,29 +983,35 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
         </ol>
         <div className="actions"><button className="btn primary" onClick={onRetry}>Try again</button><button className="btn ghost" onClick={onHome}>Back to start</button></div>
         {msg && <p className="caption">Details: {msg}</p>}
+        </div>
         <RealRun />
       </main>
     );
   if (kind === 'download')
     return (
-      <main className="state" aria-labelledby="st-h">
+      <main className="state-wrap" aria-labelledby="st-h">
+        <ContourField />
+        <div className="state">
         <span className="icon dl"><I.Download /></span>
         <h1 className="h2" id="st-h">{progress == null ? 'Get the photo reader first' : 'Getting the photo reader ready'}</h1>
-        <p className="lede">A one-time download of Gemini Nano into Chrome, so photos can be read on this device. Your photo waits here and isn’t uploaded.</p>
+        <p className="lede">Your browser needs to download its built-in AI once, so photos can be read on this device. Your photo waits here and isn’t uploaded.</p>
         {progress != null ? (
           <>
             <div className="meter" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${Math.max(2, progress * 100)}%` }} /></div>
-            <p className="caption">{Math.round(progress * 100)}% · this can take a few minutes on the first run.</p>
+            <p className="caption">{Math.round(progress * 100)}%. The first download can take a while. Keep this tab open.</p>
           </>
         ) : (
           <div className="actions"><button className="btn primary" onClick={onDownload}><I.Download />Download the reader</button><button className="btn ghost" onClick={onHome}>Not now</button></div>
         )}
-        {reader === 'downloading' && progress == null && <p className="caption">Chrome is already downloading it. Press the button to follow along.</p>}
+        {reader === 'downloading' && progress == null && <p className="caption">Your browser is already downloading it. Press the button to follow along.</p>}
+        </div>
       </main>
     );
   if (kind === 'limit')
     return (
-      <main className="state" aria-labelledby="st-h">
+      <main className="state-wrap" aria-labelledby="st-h">
+        <ContourField />
+        <div className="state">
         <span className="icon limit"><I.Hourglass /></span>
         <h1 className="h2" id="st-h">Daily limit reached</h1>
         <p className="lede">Today’s free stranger tests are used up. Try again tomorrow.{hasClues ? ' The clues were already found on your device, so you can hide them now.' : ''}</p>
@@ -975,11 +1020,14 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
           {hasClues && <button className="btn primary" onClick={onHideFound}><I.Hide />Hide the clues we found</button>}
           <button className="btn ghost" onClick={onHome}>Back to start</button>
         </div>
+        </div>
       </main>
     );
   if (kind === 'offline')
     return (
-      <main className="state" aria-labelledby="st-h">
+      <main className="state-wrap" aria-labelledby="st-h">
+        <ContourField />
+        <div className="state">
         <span className="icon off"><I.Offline /></span>
         <h1 className="h2" id="st-h">You’re offline</h1>
         <p className="lede">Reading works on this device, but the stranger test needs a connection.</p>
@@ -988,29 +1036,36 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
           <button className="btn primary" onClick={onRetry}>Try again</button>
           {hasClues && <button className="btn ghost" onClick={onHideFound}>Hide the clues we found</button>}
         </div>
+        </div>
       </main>
     );
   if (kind === 'verify')
     return (
-      <main className="state" aria-labelledby="st-h">
+      <main className="state-wrap" aria-labelledby="st-h">
+        <ContourField />
+        <div className="state">
         <span className="icon off"><I.Cloud /></span>
         <h1 className="h2" id="st-h">The stranger test couldn’t start</h1>
         <p className="lede">
-          Google’s security check didn’t accept this browser for the cloud step, so no text was sent. Reading still works on this device. Reload the page and try once more.
+          The cloud’s security check didn’t accept this browser, so no text was sent. Reading still works on this device. Reload the page and try once more.
         </p>
         <div className="actions">
           <button className="btn primary" onClick={() => window.location.reload()}>Reload and try again</button>
           {hasClues && <button className="btn ghost" onClick={onHideFound}>Hide the clues we found</button>}
         </div>
         {msg && <p className="caption">Details: {msg}</p>}
+        </div>
       </main>
     );
   return (
-    <main className="state" aria-labelledby="st-h">
+    <main className="state-wrap" aria-labelledby="st-h">
+        <ContourField />
+        <div className="state">
       <span className="icon stop"><I.Stop /></span>
       <h1 className="h2" id="st-h">That didn’t work</h1>
       <p className="lede">{msg ?? 'Something went wrong.'} Nothing was uploaded.</p>
       <div className="actions"><button className="btn primary" onClick={onRetry}>Try again</button><button className="btn ghost" onClick={onHome}>Back to start</button></div>
+      </div>
     </main>
   );
 }

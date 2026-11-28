@@ -11,8 +11,8 @@ import { checkReader, type ReaderState } from './reader';
 import { MOCK_DEVICE } from './engine';
 import { SAMPLES, type Sample } from './samples';
 import * as I from './icons';
+import { REPO_URL } from './links';
 
-const REPO_URL = 'https://github.com/Jasekeee/tell';
 
 export interface LandingProps {
   onFile: (f: File) => void;
@@ -151,7 +151,7 @@ function Hero({ reader, ready, onPick, onSample, onNoModel }: { reader: ReaderSt
 }
 
 /** Map paper: real contour lines (marching squares over a smooth terrain), index contours thicker, faint north lines. */
-function ContourField() {
+export function ContourField() {
   const paths = useMemo(() => contours(1600, 1000), []);
   return (
     <svg className="l-field" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">

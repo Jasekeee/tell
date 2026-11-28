@@ -2,15 +2,15 @@
  * Landing page (welcome screen). An orienteering map sheet: contour paper, the magenta circle,
  * a three-control course, a map scale bar. Tokens come from styles.css; nothing here under 14 px.
  */
-.landing, .l-foot {
+.landing, .l-foot, .state-wrap {
   --l-gutter: 52px; /* lines up with the brand mark in the top bar */
   --l-sec: clamp(72px, 6.5vw, 128px);
   --l-contour-op: 0.42;
   --l-north-op: 0.1;
 }
 .landing { display: block; font-size: clamp(1.0625rem, 0.95vw, 1.1875rem); }
-[data-theme='dark'] .landing { --l-contour-op: 0.7; --l-north-op: 0.16; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .landing { --l-contour-op: 0.7; --l-north-op: 0.16; } }
+[data-theme='dark'] :is(.landing, .state-wrap) { --l-contour-op: 0.7; --l-north-op: 0.16; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) :is(.landing, .state-wrap) { --l-contour-op: 0.7; --l-north-op: 0.16; } }
 @media (max-width: 980px) { .landing, .l-foot { --l-gutter: 20px; } }
 
 /* one dark band (the device checks the cloud): the dark-theme palette, scoped */
@@ -28,24 +28,24 @@
 
 /* ---------- type ---------- */
 .l-h1 {
-  font: 600 clamp(2.85rem, 5.15vw, 6.6rem) / 0.95 var(--font-sign);
+  font: 600 var(--type-display) / 0.95 var(--font-sign);
   letter-spacing: -0.02em;
   margin: 0;
   text-wrap: balance;
   max-width: 9.6em;
 }
 .l-h2 {
-  font: 600 clamp(2.25rem, 3.3vw, 4rem) / 1 var(--font-sign);
+  font: 600 var(--type-title) / 1 var(--font-sign);
   letter-spacing: -0.012em;
   margin: 0;
   text-wrap: balance;
   max-width: 16em;
 }
-.l-h3 { font: 600 clamp(1.5rem, 1.6vw, 1.875rem) / 1.12 var(--font-sign); margin: 0; letter-spacing: -0.003em; }
-.l-h4 { font: 600 clamp(1.3125rem, 1.25vw, 1.5rem) / 1.15 var(--font-sign); margin: 0; }
+.l-h3 { font: 600 var(--type-heading) / 1.12 var(--font-sign); margin: 0; letter-spacing: -0.003em; }
+.l-h4 { font: 600 var(--type-subheading) / 1.15 var(--font-sign); margin: 0; }
 .l-nb { white-space: nowrap; }
 .landing code { font: 500 0.88em/1 var(--font-code); background: var(--sunken); padding: 2px 5px; border-radius: 4px; color: var(--ink); white-space: nowrap; }
-.l-lede { font-size: clamp(1.1875rem, 1.2vw, 1.4375rem); line-height: 1.5; color: var(--ink-2); max-width: 33em; text-wrap: pretty; }
+.l-lede { font-size: var(--type-lede); line-height: 1.5; color: var(--ink-2); max-width: 33em; text-wrap: pretty; }
 .l-sub { font-size: clamp(1.0625rem, 1vw, 1.25rem); line-height: 1.55; color: var(--ink-2); max-width: 36em; text-wrap: pretty; }
 .l-sec-head { display: grid; gap: var(--s-4); justify-items: start; }
 .l-sec-head .l-sub { max-width: 44em; }
