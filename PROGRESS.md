@@ -4,7 +4,7 @@ Deadline: **Nov 30, 2026, 2:00 PM PT** (Dec 1, 03:00 UTC+5). Internal: code-comp
 Nov 29 video and polish, Nov 30 buffer.
 Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`.
 
-## STATUS (updated Nov 29, 13:50 UTC+5): FINAL PRODUCT PUSH
+## STATUS (updated Nov 29, 14:45 UTC+5): FINAL PRODUCT PUSH
 
 Feature freeze: **Nov 29, 18:00 Almaty**. After that only bug fixes, then the video is re-recorded. Quota/Maps skipped (owner, Nov 28).
 
@@ -17,6 +17,7 @@ Feature freeze: **Nov 29, 18:00 Almaty**. After that only bug fixes, then the vi
 | QA #1 + #2 (hosted, Nano Chrome) | ✅ fixed | #1: on-device fallback overwrote a cloud answer; "no guess" at 0,0 shown as 5,728 km; sign-in request racing into reading; empty re-check spent a call. #2: rough sign read not hidden (1 of 3 runs), telemetry after an App Check 403, failed attempts unlabelled, duplicate sent lines, no feedback on slow sample load. All fixed, tested, live |
 | Judge #6 (whole entry) | ✅ fixed | Tech 4 · Design 4 · Impact 3 · Idea 4. Fixed: real-run walkthrough for browsers without on-device AI, a partial read is never "Safe to post", clue type labels, no-GPS photos send nothing (never "Safe to post"), iOS framed as a bonus port |
 | Judge #5 (live landing) | ✅ fixed | Tech 4 · Design 3 · Impact 3 · Idea 4 → top 5 fixed and live. Next judge after the QA fixes |
+| Judge #8 (14:30) | ✅ fixed, live (58a52f1) | Tech 4 · Design 4 · Impact 3 · Idea 4. Fixed: one consistent capture on the current build (192 m, 3 lines, one tag each → Safe to post); hero/diagram use that run's real lines; Back stays in the site; a picked photo without the model gets the refusal first. Hide (door): white signs snap, each box carries only its own number (web + iOS). Today's cloud use: 8 requests; hydrogen hung 3 times (30 s timeout → next model) |
 | Judge #7 (13:30) | ✅ fixed, live (fdf6417) | Tech 4 · Design 4 · Impact 3 · Idea 4. Fixed: walkthrough unreadable/cropped → clean 3:2 captures at full width (new Nov 29 run: 111 m → Safe to post; offline 128 km); new step "No location data: nothing sent" (the door sample opens it); hero ring ends at the measured 111 m; Safe to post explained; eval counts explained; "a floor" line; README gallery + test counts current; a hung cloud try skips to the next model. Later (after freeze, if time): dark-mode screenshots, privacy-diagram spacing |
 | Final real run (Nov 29, 13:20) | ✅ live | Zlín on the final design: cloud 117 m (gemini-4-hydrogen) → hide 2 clues → nothing readable left, nothing sent → Safe to post; offline 143 km on the device, labelled. Walkthrough + landing use these shots; ranges now 117–352 m (9 online runs). Fixed: a hung cloud try waits 30 s, not 60 s; clue tags above boxes; preview grey = saved grey. The hosted site refused the automated browser again (bot check, 139 km on-device fallback), so NEEDS JAKE 6 matters for judges. Final judge running |
 | Nov 29 10:30 check | ✅ | Web 117 tests + tsc + lint green; iOS 80 unit tests green; git history scan: no keys, tokens or private files; rules checklist re-ticked (the Devpost rules page blocks automated reading, so NEEDS JAKE 5.7). No new photos or footage yet. Next: 13:17 fresh real run → new walkthrough screenshots + numbers, then the final judge |
