@@ -39,7 +39,7 @@ type Screen =
   | { k: 'fix' }
   | { k: 'after' }
   | { k: 'proof'; back: Screen }
-  | { k: 'state'; kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'verify' | 'error'; msg?: string; reader?: ReaderState };
+  | { k: 'state'; kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'verify' | 'error'; msg?: string; reader?: ReaderState; nogps?: boolean };
 
 const theme = new URLSearchParams(location.search).get('theme');
 /** DEV only: ?state=nomodel|download|limit|offline|error opens a state screen directly (for reviewing them). */
@@ -120,7 +120,8 @@ export default function TellApp() {
       setHiddenUrl(null);
       setPartialClues(null);
       const r = await checkReader();
-      if (r === 'unavailable') return go({ k: 'state', kind: 'nomodel' });
+      // no reader: the walkthrough opens on the run that matches the sample picked (a photo without location data → that step)
+      if (r === 'unavailable') return go({ k: 'state', kind: 'nomodel', nogps: !!p.sample && !p.gps });
       if (r !== 'available') {
         pending.current = p;
         return go({ k: 'state', kind: 'download', reader: r });
@@ -250,7 +251,7 @@ export default function TellApp() {
       break;
     case 'state':
       body = (
-        <StateView kind={screen.kind} msg={screen.msg} progress={dl} reader={screen.reader} hasClues={!!partialClues?.length} found={partialClues ?? []}
+        <StateView kind={screen.kind} msg={screen.msg} progress={dl} reader={screen.reader} hasClues={!!partialClues?.length} found={partialClues ?? []} nogps={screen.nogps}
           onHome={home}
           onRetry={() => photo && start(photo)}
           onHideFound={async () => {
@@ -964,15 +965,18 @@ function Proof({ photo, runs, onBack }: { photo: Photo; runs: Analysis[]; onBack
                     <td>
                       {r.phase === 'after' ? 'After hiding: ' : ''}{s.what}{s.note && s.status !== 'done' ? <div className="caption">{s.note}</div> : null}
                       {/* the stranger's fallback chain, in order: which tries failed and why, and which one answered */}
-                      {s.id === answeringStep(r) && r.attack.attempts && r.attack.attempts.length > 0 && (
+                      {(() => {
+                        const tries = s.attempts ?? (s.id === answeringStep(r) ? r.attack.attempts : undefined);
+                        return tries && tries.length > 0 && (
                         <ol className="attempts">
-                          {r.attack.attempts.map((t, k) => (
+                          {tries.map((t, k) => (
                             <li key={k} className={t.status === 'ok' ? 'ok' : 'fail'}>
                               <span>{t.model}</span> {attemptLabel(t)} <span className="num">{secs(t.ms)}</span>
                             </li>
                           ))}
                         </ol>
-                      )}
+                        );
+                      })()}
                     </td>
                     <td>{s.source ? <span className={`src ${s.source}`}>{s.source}</span> : <span className="muted">{s.status === 'skipped' ? 'not run' : '…'}</span>}</td>
                     <td>{s.model ?? ''}</td>
@@ -1110,7 +1114,7 @@ function SentBlock({ run, shownFirst, title }: { run: Analysis; shownFirst: Show
 /** Plain words for one try of the stranger test (engine.ts StrangerAttempt). */
 function attemptLabel(t: { status: string; source?: string }) {
   if (t.status === 'ok') return t.source === 'on_device' ? 'answered (on this device)' : 'answered (in the cloud)';
-  return t.status === 'quota' ? 'failed: daily limit' : t.status === 'blocked' ? 'blocked by the bot check' : t.status === 'offline' ? 'failed: offline' : 'failed: server error';
+  return t.status === 'quota' ? 'failed: daily limit' : t.status === 'blocked' ? 'blocked by the bot check' : t.status === 'offline' ? 'failed: offline' : t.status === 'timeout' ? 'gave up: no answer' : 'failed: server error';
 }
 /** The step whose answer the check used: the re-test, unless it was skipped or fell back (then the first test). */
 const answeringStep = (r: Analysis) => {
@@ -1146,8 +1150,8 @@ function FoundOnDevice({ clues, title = 'Found on this device' }: { clues: Clue[
   );
 }
 
-function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRetry, onHideFound, onDownload }: {
-  kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'verify' | 'error'; msg?: string; progress: number | null; reader?: ReaderState; hasClues: boolean; found: Clue[];
+function StateView({ kind, msg, progress, reader, hasClues, found, nogps, onHome, onRetry, onHideFound, onDownload }: {
+  kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'verify' | 'error'; msg?: string; progress: number | null; reader?: ReaderState; hasClues: boolean; found: Clue[]; nogps?: boolean;
   onHome: () => void; onRetry: () => void; onHideFound: () => void; onDownload: () => void;
 }) {
   if (kind === 'nomodel')
@@ -1162,7 +1166,7 @@ function StateView({ kind, msg, progress, reader, hasClues, found, onHome, onRet
             <a href="#st-h">How to turn it on</a>
           </span>
         </p>
-        <RealRun />
+        <RealRun startAt={nogps ? 'nogps' : undefined} />
         <div className="state nm-setup">
           <span className="icon stop"><I.Stop /></span>
           <h2 className="h2" id="st-h" tabIndex={-1}>This browser can’t read photos on the device</h2>

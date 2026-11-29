@@ -43,6 +43,8 @@ export interface Step {
   t1?: number;
   note?: string;
   progress?: { done: number; total: number };
+  /** a stranger step: every try of its fallback chain, in order (kept per step, so a re-test never hides the first test's tries) */
+  attempts?: StrangerAttempt[];
 }
 
 export interface Attack {
@@ -260,15 +262,19 @@ export interface StrangerAttempt {
   /** cloud = ONLY_IN_CLOUD; hybrid = the last try, PREFER_IN_CLOUD (the SDK may fall back to the device). */
   mode: 'cloud' | 'hybrid';
   /** ok = answered; quota = 429/limit; blocked = App Check / permission refused; offline = no network; error = anything else. */
-  status: 'ok' | 'error' | 'quota' | 'blocked' | 'offline';
+  status: 'ok' | 'error' | 'quota' | 'blocked' | 'offline' | 'timeout';
   ms: number;
   /** For ok: where it actually ran ("in_cloud" / "on_device"). */
   source?: string;
 }
+/** The SDK's own fetch timeout ("Timeout has expired."): the model hung, so waiting for it again would only repeat that. */
+const TIMED_OUT = /timeout has expired|timed? ?out/i;
+
 export function attemptStatus(msg: string): StrangerAttempt['status'] {
   if (isNetworkError(msg)) return 'offline';
   if (isQuotaError(msg)) return 'quota';
   if (/app ?check|appcheck|403|permission|forbidden|recaptcha|attestation/i.test(msg)) return 'blocked';
+  if (TIMED_OUT.test(msg)) return 'timeout';
   return 'error';
 }
 
@@ -350,7 +356,9 @@ async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
           if (isQuotaError(msg)) {
             if (/per ?day|PerDay|daily/i.test(msg)) markExhausted(model);
             next = true; // next model
-          } else if (/50\d|deadline|timeout|unavailable|high demand/i.test(msg) && attempt === 0) {
+          } else if (TIMED_OUT.test(msg)) {
+            next = true; // hung (Nov 29: twice in a row on the same model): the next model, no second wait
+          } else if (/50\d|deadline|unavailable|high demand/i.test(msg) && attempt === 0) {
             await sleep(3000); // one retry on the same model
           } else next = true;
         }
@@ -423,6 +431,7 @@ export async function analyze(input: PhotoInput, phase: 'before' | 'after', onUp
     const p = FIXTURE_ATTACKER ? fixtureAttack(clues, input, which, phase) : liveAttack(clues, input.gps);
     return p.then(
       (a) => {
+        s.attempts = a.attempts;
         finish(s, { source: a.inferenceSource, model: a.model, ms: a.totalMs ?? (a.latencyMs || undefined) }) // the whole chain, not only the answering try;
         emit();
         return a;

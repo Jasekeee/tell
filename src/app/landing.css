@@ -83,7 +83,7 @@
 .l-assure.calm svg { color: var(--ink-2); }
 .btn.quiet.l-quiet { min-height: 60px; font-size: 1.0625rem; }
 .l-shot { margin: 0 auto clamp(48px, 4.5vw, 72px); max-width: 1120px; display: grid; gap: 12px; }
-.l-shot img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; object-position: top; border-radius: var(--r-photo); border: 1px solid var(--rule); background: var(--raised); box-shadow: 0 1px 0 rgb(23 33 29 / 0.05), 0 30px 60px -30px rgb(23 33 29 / 0.35); }
+.l-shot img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; object-position: top; border-radius: var(--r-photo); border: 1px solid var(--rule); background: var(--raised); box-shadow: 0 1px 0 rgb(23 33 29 / 0.05), 0 30px 60px -30px rgb(23 33 29 / 0.35); }
 .l-shot figcaption { font-size: var(--t-s); color: var(--ink-2); max-width: 60em; }
 .l-shot figcaption b { color: var(--ink); }
 .l-assure { font-weight: 700; color: var(--ink) !important; }

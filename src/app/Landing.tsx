@@ -126,23 +126,23 @@ function Hero({ reader, ready, onPick, onSample, onNoModel }: { reader: ReaderSt
           </div>
         </div>
         <div className="l-hero-ring">
-          <RingMap reachM={7} fromM={2_000_000} label="A circle shrinking from country size down to a single front door" caption={null} durationMs={2600} />
-          <p className="l-ring-cap">From a few words in a photo, a stranger can go from a whole country to one front door. Each ring is ten times closer.</p>
+          <RingMap reachM={111} fromM={2_000_000} label="A circle shrinking from country size down to 111 metres, the distance measured on the Zlín sample" caption={null} durationMs={2600} />
+          <p className="l-ring-cap">Two lines of text from a street photo took a cloud stranger from a whole country to 111 m of where it was taken. Each ring is ten times closer.</p>
         </div>
       </div>
       <div className="l-wrap">
         <figure className="l-shot">
           <img
-            src="/landing/real-check-117m-1440.jpg"
-            srcSet="/landing/real-check-117m-800.jpg 800w, /landing/real-check-117m-1440.jpg 1440w"
+            src="/landing/real-check-111m-1440.jpg"
+            srcSet="/landing/real-check-111m-800.jpg 800w, /landing/real-check-111m-1440.jpg 1440w"
             sizes="(max-width: 980px) 100vw, 1200px"
             width={1440}
-            height={720}
-            alt="Tell’s result screen: numbered clue boxes on the Zlín street sign and house number, and the stranger’s best guess landed 117 metres from where the photo was taken, measured on the device"
+            height={960}
+            alt="Tell’s result screen: numbered clue boxes on the Zlín street sign and house number, and the stranger’s best guess landed 111 metres from where the photo was taken, measured on the device"
             loading="lazy"
           />
           <figcaption>
-            <b>A real check, Nov 29, 2026.</b> The browser’s built-in AI read the Zlín sample on the device. The cloud stranger got only the words, and its guess landed 117 m away, measured on the device.
+            <b>A real check, Nov 29, 2026.</b> The browser’s built-in AI read the Zlín sample on the device. The cloud stranger got only the words, and its guess landed 111 m away, measured on the device.
           </figcaption>
         </figure>
       </div>
@@ -280,7 +280,7 @@ function Verifies() {
         <div className="l-ver-copy">
           <h2 className="l-h2" id="l-ver-h">We don’t take the cloud’s word for it.</h2>
           <p className="l-sub">
-            Ask a model how sure it is and it will often say “street level”. So Tell never shows what the stranger <em>claims</em>. Your device knows where the photo was really taken, so your device does the grading.
+            Ask a model how sure it is and it will often say “street level”. So Tell never shows what the stranger <em>claims</em>. Your device knows where the photo was really taken, so your device does the grading. And treat its number as a floor: a person with map search can usually do better.
           </p>
         </div>
         <figure className="l-ver-proof">
@@ -314,7 +314,7 @@ function Verifies() {
           <p className="l-claims-key" aria-hidden="true">
             <span className="said" /> what it claimed <span className="dot" /> where its guess really was <span className="axis">1 m to 10,000 km</span>
           </p>
-          <figcaption className="l-source">Evaluation, Nov 25, 2026: the cloud stranger without map search, on the 10 public photos where its guess could be measured.</figcaption>
+          <figcaption className="l-source">Evaluation, Nov 25, 2026: the cloud stranger without map search tried 12 public photos; these are the 10 where it also claimed how close it was.</figcaption>
         </figure>
       </div>
     </section>
@@ -422,12 +422,12 @@ function Results() {
         </div>
         <dl className="l-ledger">
           <div>
-            <dt className="l-num risk">117<small> m</small></dt>
-            <dd>How close the cloud stranger got to where the Zlín photo was taken, from the words alone. Measured on the device, Nov 29. <b>117–352 m</b> across nine online runs, Nov 26–29.</dd>
+            <dt className="l-num risk">111<small> m</small></dt>
+            <dd>How close the cloud stranger got to where the Zlín photo was taken, from the words alone. Measured on the device, Nov 29. <b>111–352 m</b> across ten online runs, Nov 26–29.</dd>
           </div>
           <div>
             <dt className="l-num safe">No guess</dt>
-            <dd>After hiding four clues with grey, the stranger couldn’t place the same photo at all. Result: Safe to post. Nov 28, 1 run.</dd>
+            <dd>After hiding four clues with grey, the cloud stranger couldn’t place the same photo at all. Safe to post needs both: no strong clue left when the device reads the photo again, and a cloud stranger that can’t place it, or nothing left to send. Nov 28, 1 run.</dd>
           </div>
           <div>
             <dt className="l-num">4<small> of 12</small></dt>

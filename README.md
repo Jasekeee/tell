@@ -11,8 +11,8 @@ photo was really taken. Then it helps you hide what gives the place away, and ch
 
 **Your photo never leaves the device. The cloud never learns how close it got.**
 
-On a public street photo from Zlín, Czechia, the cloud stranger's guess landed **117 m** away from the words
-alone (Nov 29; 117–352 m across nine online runs, Nov 26–29). After the clues were hidden, nothing readable was left
+On a public street photo from Zlín, Czechia, the cloud stranger's guess landed **111 m** away from the words
+alone (Nov 29; 111–352 m across ten online runs, Nov 26–29). After the clues were hidden, nothing readable was left
 to send: **Safe to post**. While photos were being read, Tell made **0** network requests in all 44 evaluation runs.
 
 Built for **#BuildHybridAI** with **Firebase AI Logic hybrid inference**: an on-device model for
@@ -22,14 +22,15 @@ hybrid fallback (`PREFER_IN_CLOUD`) for the one call that carries only text.
 > For parents, sellers, and anyone who posts from home: a house number, a school crest or a street sign
 > in the background can be enough for a stranger to find a front door.
 
-| | | | |
-|---|---|---|---|
-| ![Welcome screen](docs/img/1-welcome.jpg) | ![Result, cloud stranger: 246 m](docs/img/2-result-cloud.jpg) | ![Result, on-device stranger after the hybrid fallback](docs/img/3-result-on-device.jpg) | ![Proof page](docs/img/4-proof.jpg) |
-| **Welcome.** Pick a photo or try the sample. | **Online.** On the Zlín sample, the cloud stranger's guess landed 246 m away, measured on the device. | **Offline.** The cloud couldn't be reached, so the SDK's hybrid mode ran the text-only stranger on Gemini Nano. Tell labels it and treats it as the weaker test. | **Proof.** Requests counted while reading, the exact lines sent, and what came back. |
+| | | |
+|---|---|---|
+| ![Result: the cloud stranger's guess landed 111 m away](public/run/nov29b/1-result-111m.jpg) | ![Hide: flat grey over the house number and street sign](public/run/nov29b/2-hide.jpg) | ![After hiding: nothing sent, Safe to post](public/run/nov29b/3-after.jpg) |
+| **Result.** The photo was read on the device; the cloud stranger got only the words. Its guess landed 111 m away, measured on the device. | **Hide.** Flat grey over only the clues Tell found, plus a brush for anything it missed. | **After.** The hidden copy was read again: no words left, nothing sent. **Safe to post**, saved without location data. |
+| ![Proof: 0 network requests while reading, and the exact lines sent](public/run/nov29b/4-proof.jpg) | ![Offline: the stranger ran on the device, 128 km off](public/run/nov29b/5-offline-128km.jpg) | ![No location data: clues found, nothing sent](public/run/nov29b/6-door-result.jpg) |
+| **Proof.** 0 network requests while reading, the exact lines sent, and what the stranger claimed versus what the device measured. | **Offline.** The SDK's hybrid mode ran the text-only stranger on Gemini Nano: 128 km off, labelled, never "Safe to post". | **No location data.** Clues are found on the device, but no stranger is asked, so nothing leaves the device. |
 
-*Real runs on the live site (https://tell-hybrid.web.app), desktop Chrome with Gemini Nano, Nov 26, 2026, on the public
-Zlín sample photo. The online result and the Proof page were captured before two small copy fixes (a "Czechia.." double period, and
-the Proof page's new line stating what the request counter covers).*
+*Real runs in desktop Chrome with Gemini Nano, Nov 29, 2026, on the public Zlín sample photo and the illustrated front-door
+sample. 1920×1080 captures, cropped to the app.*
 
 ---
 
@@ -144,8 +145,8 @@ Measured live on the Zlín sample (Nov 26 on https://tell-hybrid.web.app; Nov 27
 
 | Stranger | Measured on the device |
 |---|---|
-| Cloud (online) | 246 m (Nov 26); 157 m, 352 m, 337 m, 293 m, 222 m, 117 m and 287 m (Nov 27–28); 117 m (Nov 29). Range 117–352 m, median 246 m, nine runs |
-| SDK fallback to Gemini Nano (offline) | 103 km, 11 km and 132 km (Nov 26); 69 km (Nov 27); 166 km (Nov 28); 143 km (Nov 29) |
+| Cloud (online) | 246 m (Nov 26); 157 m, 352 m, 337 m, 293 m, 222 m, 117 m and 287 m (Nov 27–28); 117 m and 111 m (Nov 29). Range 111–352 m, median 234 m, ten runs |
+| SDK fallback to Gemini Nano (offline) | 103 km, 11 km and 132 km (Nov 26); 69 km (Nov 27); 166 km (Nov 28); 143 km and 128 km (Nov 29) |
 | SDK fallback to Gemini Nano (App Check refused the automated browser) | 74 km and 80 km (Nov 26); 139 km (Nov 29) |
 
 Every fallback run was correctly labelled `on_device`. The on-device stranger knows far less about the world than the
@@ -281,7 +282,7 @@ A native SwiftUI app for iOS 27 in [ios/](ios/). The steps and the privacy rules
 | Guard tests | Source scan: no `PREFER_ON_DEVICE` | Source scan: no `GeminiLanguageModel` or `PrivateCloudComputeLanguageModel` (cloud adapters behind Apple's API) ([ios/TellTests/PrivacyGuardTests.swift](ios/TellTests/PrivacyGuardTests.swift)) |
 | Measure + verdict | Device haversine; partial reads and printed coordinates never "safe" | The same: the phone measures the distance; incomplete reads and printed coordinates are never "safe" |
 
-**Verified:** 52 unit tests and 9 UI walkthroughs pass. In the iPhone 17 Simulator on iOS 27.2, with the real Apple model
+**Verified:** 80 unit tests and 10 UI walkthroughs pass (Nov 29). In the iPhone 17 Simulator on iOS 27.2, with the real Apple model
 and one real cloud call, the whole loop ran on the Zlín sample: the stranger claimed street level within 50 m, and the
 phone measured 478 m. A second online run on Nov 27 measured 347 m.
 **Not verified yet:** a physical iPhone. Setup steps: [docs/ios-setup.md](docs/ios-setup.md); API notes:
@@ -299,7 +300,7 @@ Requirements:
 cp .env.example .env.local   # Firebase web config + reCAPTCHA Enterprise key; never commit .env.local
 npm install
 npm run dev                  # http://localhost:5173
-npm test                     # 44 tests: privacy rules, coordinate filter, hybrid boundaries (source scan), device-verifies-the-cloud verdicts, Maps display rules
+npm test                     # 117 tests: privacy rules, coordinate filter, hybrid boundaries (source scan), device-verifies-the-cloud verdicts, Maps display rules
 npm run build
 ```
 

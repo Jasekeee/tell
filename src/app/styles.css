@@ -410,10 +410,15 @@ pre.code { margin: 8px 0 0; padding: var(--s-4); background: var(--sunken); bord
 .rr-steps button[aria-current='step'] .rr-n { background: var(--paper); }
 .rr-stage { border-radius: var(--r-sheet); touch-action: pan-y; }
 .rr-stage:focus-visible { box-shadow: var(--focus); }
-.rr-fig { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: var(--s-5); align-items: start; }
+.rr-fig { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+/* the screenshot takes the full width so its text stays readable; the caption runs underneath, the buttons on the right */
+.rr-cap { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'count nav' 'title nav' 'text nav'; column-gap: var(--s-5); }
+.rr-cap .rr-count { grid-area: count; } .rr-cap b { grid-area: title; text-wrap: balance; } .rr-cap .rr-text { grid-area: text; max-width: 62ch; }
+.rr-cap .rr-nav { grid-area: nav; align-self: center; margin-top: 0; }
+@media (max-width: 700px) { .rr-cap { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'count' 'title' 'text' 'nav'; } }
 .rr-img { display: block; border-radius: var(--r-photo); }
-.rr-img img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--r-photo); border: 1px solid var(--rule); background: var(--raised); box-shadow: 0 1px 0 rgb(23 33 29 / 0.05), 0 24px 48px -28px rgb(23 33 29 / 0.35); }
-.rr-cap { display: grid; gap: 10px; align-content: start; font-size: var(--t-m); color: var(--ink-2); }
+.rr-img img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: var(--r-photo); border: 1px solid var(--rule); background: var(--raised); box-shadow: 0 1px 0 rgb(23 33 29 / 0.05), 0 24px 48px -28px rgb(23 33 29 / 0.35); }
+.rr-cap { display: grid; row-gap: 10px; align-content: start; font-size: var(--t-m); color: var(--ink-2); }
 .rr-cap b { font: 600 var(--type-heading)/1.12 var(--font-sign); color: var(--ink); }
 .rr-count { font: 700 var(--t-s)/1 var(--font-text); color: var(--ink-2); }
 .rr-nav { display: flex; gap: 10px; margin-top: 10px; }

@@ -196,6 +196,7 @@ describe('analyze (QA Nov 28)', () => {
     expect(attemptStatus('[403] Firebase App Check token is invalid')).toBe('blocked');
     expect(attemptStatus('AI/api-not-enabled: 429 Too Many Requests, quota exceeded')).toBe('quota');
     expect(attemptStatus('[500] Internal')).toBe('error');
+    expect(attemptStatus('Timeout has expired.')).toBe('timeout');
   });
 });
 

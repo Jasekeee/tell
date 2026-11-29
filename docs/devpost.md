@@ -1,9 +1,9 @@
 # Devpost write-up
 
-> Nov 28. Ready to paste into the Devpost form. The only open field is the **video URL** (marked [update]). Written for
+> Nov 29. Ready to paste into the Devpost form. The only open field is the **video URL** (marked [update]). Written for
 > today's state: iOS verified in the Simulator, Maps grounding off. If the physical-iPhone test or the Maps test happens
 > before submitting, change the two lines that say so (search "Simulator" and "Maps grounding"). Every number here comes
-> from our own measurements (`results/REPORT.md`, and the Nov 26–28 live runs on the Zlín sample) or from the code. Don't
+> from our own measurements (`results/REPORT.md`, and the Nov 26–29 live runs on the Zlín sample) or from the code. Don't
 > add any others. Make the GitHub repo **public** before submitting.
 
 ## Form fields
@@ -85,7 +85,7 @@ answers without your photo ever leaving your device.
    answer, Firebase AI Logic's hybrid mode runs the same text-only test on Gemini Nano, and Tell says so on screen.
 3. **Your device checks the stranger.** Tell compares the guess with the photo's own GPS, on the device, and shows one
    measured number: *"The stranger's best guess landed … from where this photo was taken."* On the public Zlín street
-   photo, the live site measured 117–352 m across nine online runs, Nov 26–29 (117 m in the final run, Nov 29). The cloud never learns how right it was.
+   photo, the live site measured 111–352 m across ten online runs, Nov 26–29 (111 m in the final run, Nov 29). The cloud never learns how right it was.
 4. **Fix it.** Tap the clues to hide them (a flat grey fill, not a blur). Tell reads the photo again, runs the stranger
    again, and shows the real difference. "Safe to post" needs all of these: no strong clue left on the device's re-check,
    a guess the device measured at least 5 km away (or no guess at all), so a photo without GPS is never "safe", a cloud stranger rather than the weaker on-device fallback, a complete read
@@ -132,7 +132,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 - **Anonymous Auth + Firestore Lite** for one anonymous count per finished check: the measured level, clue counts,
   timings and the model name. Create-only rules accept exactly those fields, and nobody can read them back.
 - **Firebase Hosting** with security headers (no referrer; geolocation, camera and microphone switched off).
-- **44 unit tests** for the privacy rules: the prompt carries clue text only, printed coordinates never leave the
+- **117 unit tests**, including the privacy rules: the prompt carries clue text only, printed coordinates never leave the
   device, the device verifies the cloud, no coordinates are displayed, and the Maps display rules hold. A source scan fails the build if `PREFER_ON_DEVICE`
   appears anywhere, if `PREFER_IN_CLOUD` appears outside the text-only stranger, or if pixel reading uses any mode but
   `ONLY_ON_DEVICE`.
@@ -152,7 +152,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
     text-only request runs on Apple's on-device model, labelled `on_device` and never "safe".
   - **Guards:** source-scan tests ban `GeminiLanguageModel` and `PrivateCloudComputeLanguageModel`. The phone measures
     the distance, and incomplete reads are never "safe".
-  - **Tested so far:** 52 unit tests and 9 UI walkthroughs. In the iPhone 17 Simulator (iOS 27.2), with the real Apple
+  - **Tested so far:** 80 unit tests and 10 UI walkthroughs (Nov 29). In the iPhone 17 Simulator (iOS 27.2), with the real Apple
     model and one real cloud call, the stranger claimed street level within 50 m on the Zlín sample, and the phone
     measured 478 m (347 m in a second run on Nov 27). Not yet run on a physical iPhone.
 - **An evaluation harness, built before any UI.** The dataset is 29 public Wikimedia Commons photos from 23 countries
@@ -167,8 +167,8 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 - **Using hybrid routing where it's safe.** Our first build had no hybrid fallback at all, so a dropped connection or an
   App Check refusal simply ended the stranger test. The fix was to turn the fallback around: the text-only stranger test
   now ends with `PREFER_IN_CLOUD`, so the SDK runs it on Gemini Nano when the cloud can't answer. Then we had to be honest
-  about what that means. Measured live on the Zlín sample on Nov 26, the cloud stranger landed 246 m away (117–352 m across nine online runs, Nov 26–29). The on-device
-  fallback landed 11–166 km away in six offline runs, and 74–139 km in three runs where App Check refused the
+  about what that means. Measured live on the Zlín sample on Nov 26, the cloud stranger landed 246 m away (111–352 m across ten online runs, Nov 26–29). The on-device
+  fallback landed 11–166 km away in seven offline runs, and 74–139 km in three runs where App Check refused the
   automated browser. Every one was correctly labelled `on_device`. So the fallback result gets a clear notice, no green
   "far away" look, and never a "Safe to post".
 - **Our own request counter caught the SDK.** The first build reported one "network request" per photo. It was the
@@ -218,7 +218,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
   back to the cloud (`ONLY_ON_DEVICE`), and text may fall back to the device (`PREFER_IN_CLOUD`). The mode flag is a
   security boundary: choose it per call, verify `inferenceSource`, and enforce it with a test.
 - A fallback model isn't the same test. On the same photo, the on-device stranger landed 11 km to 166 km away, where the
-  cloud one landed 117–352 m away, so the UI has to say which one answered.
+  cloud one landed 111–352 m away, so the UI has to say which one answered.
 - A cloud model's self-reported confidence isn't a measurement. When the device holds the ground truth, let the device judge.
 - Splitting "seeing" from "knowing" works. A small on-device model is good at reading text in pixels, and a large cloud
   model is good at knowing where "Presidente Carranza, Coyoacán" is.
