@@ -12,7 +12,7 @@
 |---|---|
 | Project name | Tell |
 | Tagline (≤ 60 chars) | See how close a stranger could get before you post. |
-| Platform | **Web/Chrome**: this is the entry. Bonus: an **iOS** port (SwiftUI) of the same idea, shown in the video, verified in the Simulator. It reads photos with the phone's built-in model (Apple Foundation Models); only its cloud stranger uses Firebase AI Logic |
+| Platform | **Web/Chrome** and **iOS**. Web: Gemini Nano on the device and Gemini in the cloud, both through Firebase AI Logic (the SDK's hybrid modes). iOS: a SwiftUI app with the same flow; it reads photos on the device with Apple's Foundation Models framework, and its cloud stranger goes through the Firebase AI Logic iOS SDK. **The iOS demo in the video was recorded in the iOS Simulator** (iPhone 18 Pro Max, iOS 27); the app has not yet been run on a physical iPhone |
 | New or existing project | New. Built during the submission period (first commit Nov 23, 2026), with an AI coding assistant. No pre-existing code |
 | Code | https://github.com/Jasekeee/tell (Apache-2.0) |
 | Try it out | https://tell-hybrid.web.app (and the GitHub repo) |
@@ -136,8 +136,8 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
   device, the device verifies the cloud, no coordinates are displayed, and the Maps display rules hold. A source scan fails the build if `PREFER_ON_DEVICE`
   appears anywhere, if `PREFER_IN_CLOUD` appears outside the text-only stranger, or if pixel reading uses any mode but
   `ONLY_ON_DEVICE`.
-- **Bonus: an iOS port (verified in the Simulator; not yet on a physical iPhone).** The web app is the entry. The iOS
-  app is the same idea on a phone, in SwiftUI for iOS 27: on-device reading with the phone's own built-in model (Apple
+- **The iOS app (second platform; verified in the iOS Simulator, where the video's iOS part was recorded; not yet run on a
+  physical iPhone).** The iOS app is the same idea on a phone, in SwiftUI for iOS 27: on-device reading with the phone's own built-in model (Apple
   Foundation Models, not Firebase AI Logic), and the cloud stranger through Firebase AI Logic. It is not the same hybrid
   app: Firebase AI Logic on iOS has no `InferenceMode`, so the phone's fallback is written by hand. The steps and privacy
   rules follow the web app.
@@ -243,7 +243,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 `firebase-app-check` · `recaptcha-enterprise` · `firebase-remote-config` · `firebase-authentication` · `cloud-firestore` ·
 `firebase-hosting` · `react` · `typescript` · `vite` · `vitest` · `playwright` · `exifr` · `wikimedia-commons`
 
-`apple-foundation-models` · `swiftui` · `swift` (the bonus iOS port; Apple's model does its on-device reading, `firebase-ai-logic` its cloud stranger)
+`apple-foundation-models` · `swiftui` · `swift` (the iOS app; Apple's model does its on-device reading, `firebase-ai-logic` its cloud stranger)
 
 Add `grounding-with-google-maps` only if Maps is switched on before submitting.
 
