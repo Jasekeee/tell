@@ -65,6 +65,7 @@ body.transparent { background: transparent; }
 .modes h1 { font: 600 80px/1 var(--sign); margin: 0 0 30px; }
 .modes h1 code { font: 600 0.82em/1 var(--code); color: var(--overprint); }
 .modes table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 32px; }
+.modes.big table { font-size: 40px; } .modes.big td code { font-size: 36px; } .modes.big td { padding: 30px 32px; } .modes.big td:first-child { width: 560px; }
 .modes td { padding: 18px 28px; border-bottom: 2px solid var(--rule); vertical-align: top; line-height: 1.35; }
 .modes td:first-child { width: 520px; white-space: nowrap; }
 .modes td code { font: 600 30px/1.3 var(--code); }
@@ -164,7 +165,7 @@ body.transparent { background: transparent; }
 .stat .pre { font: 600 60px/1.05 var(--sign); margin: 0; max-width: 1400px; }
 .stat .val { font: 600 230px/0.92 var(--sign); color: var(--overprint); letter-spacing: -0.02em; margin: 22px 0 22px -6px; font-variant-numeric: tabular-nums lining-nums; }
 .stat .post { font: 400 38px/1.4 var(--text); color: var(--ink-2); margin: 0; max-width: 1250px; }
-.stat .src { font: 400 25px/1.4 var(--text); color: var(--ink-2); margin: 30px 0 0; max-width: 1300px; }
+.stat .src { font: 700 34px/1.35 var(--text); color: var(--ink); margin: 34px 0 0; max-width: 1400px; }
 .results h1 { font: 600 76px/1 var(--sign); margin: 0 0 40px; }
 .results .rows { display: grid; gap: 22px; }
 .results .row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 30px; background: var(--raised); border-radius: 22px; padding: 26px 44px; border-left: 10px solid; box-shadow: 0 1px 0 rgb(23 33 29 / 0.06), 0 22px 50px -26px rgb(23 33 29 / 0.35); }
@@ -236,19 +237,20 @@ const T = {
         <p>Gemini gets the clue text, nothing else, and tries to find the place.</p>
         <div class="lines"><code>[street_sign] …</code><code>[house_number] …</code></div></div>
     </div></div></div>`,
-  modes: (c, v) => `<div class="frame modes">${bg({ op: 0.28, x: 1780, y: 150 })}${brand()}
+  modes: (c, v) => `<div class="frame modes ${c.big ? 'big' : ''}">${bg({ op: 0.28, x: 1780, y: 150 })}${brand()}
     <div class="content"><h1>The <code>PREFER_ON_DEVICE</code> trap</h1>
-    <table>
-      <tr class="trap"><td><code>PREFER_ON_DEVICE</code></td><td>Falls back to the cloud, photo included, when the local model is missing. <span class="verdict">Not used anywhere in Tell.</span></td></tr>
-      <tr><td><code>ONLY_ON_DEVICE</code></td><td>Every call that touches pixels. No local model: Tell refuses.<br><span class="ok">“We won't upload your photo.”</span></td></tr>
-      <tr><td><code>ONLY_IN_CLOUD</code></td><td>The stranger test. It gets clue text only: no image, no region, no GPS.</td></tr>
-      <tr><td><code>PREFER_IN_CLOUD</code></td><td>The stranger's last try, text only. Cloud unreachable? The SDK runs it on Gemini Nano instead.</td></tr>
+    <table>${(c.rows ?? ['prefer_on', 'only_on', 'only_cloud', 'prefer_cloud']).map((r) => ({
+      prefer_on: '<tr class="trap"><td><code>PREFER_ON_DEVICE</code></td><td>Falls back to the cloud, photo included, when the local model is missing. <span class="verdict">Not used anywhere in Tell.</span></td></tr>',
+      only_on: '<tr><td><code>ONLY_ON_DEVICE</code></td><td>Every call that touches pixels. No local model: Tell refuses.<br><span class="ok">“We won\'t upload your photo.”</span></td></tr>',
+      only_cloud: '<tr><td><code>ONLY_IN_CLOUD</code></td><td>The stranger test. It gets clue text only: no image, no region, no GPS.</td></tr>',
+      prefer_cloud: `<tr><td><code>PREFER_IN_CLOUD</code></td><td>${c.preferCloud ?? 'The stranger\'s last try, text only. Cloud unreachable? The SDK runs it on Gemini Nano instead.'}</td></tr>`,
+    })[r]).join('')}
     </table>
-    <p class="foot">And any reading whose <code>inferenceSource</code> isn't <code>on_device</code> is thrown away.</p></div></div>`,
+    ${c.foot === false ? '' : '<p class="foot">And any reading whose <code>inferenceSource</code> isn\'t <code>on_device</code> is thrown away.</p>'}</div></div>`,
   end: (c, v) => `<div class="frame end">${bg({ x: 1720, y: 200, step: 80, n: 5, op: 0.3 })}
     <div class="content"><svg class="mark" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" fill="var(--paper)" stroke="var(--overprint)" stroke-width="2.4"/><path d="M14 8.5 19 17.5H9Z" fill="var(--ink)"/></svg>
     <p class="word">Tell</p><p class="tag">See how close a stranger could get, before you post.</p><p class="url">tell-hybrid.web.app</p></div>
-    <div class="stack">Built with Firebase AI Logic: Gemini Nano on the device + Gemini in the cloud<div class="repo">github.com/Jasekeee/tell<span>·</span>Apache-2.0 open source</div></div></div>`,
+    <div class="stack">Built with Firebase AI Logic: hybrid inference, on-device + cloud<div class="repo">github.com/Jasekeee/tell<span>·</span>Apache-2.0 open source</div></div></div>`,
   compare: (c, v) => `<div class="frame compare">${bg({ op: 0.28, x: 1780, y: 160 })}${brand()}
     <div class="content"><h1>${fill(c.title, v)}</h1><div class="rows">
       <div class="row dev">${ICON.device}<div><p class="who">${fill(c.devWho, v)}</p><p class="how">${fill(c.devHow, v)}</p></div><div class="d">${fill(c.devValue, v)}</div></div>

@@ -1,6 +1,6 @@
 # Demo video: the final film (Nov 29)
 
-> **Final, Nov 29, Almaty.** `videos/final/tell-demo-final.mp4`: **2:31.3**, 1920x1080, 30 fps, H.264 (CRF 10), silent
+> **Final, Nov 29, Almaty.** `videos/final/tell-demo-final.mp4`: **2:30.4**, 1920x1080, 30 fps, H.264 (CRF 10), silent
 > audio track, captions burned in (brand type) and also in `videos/final/tell-demo-final.srt`. Thumbnail:
 > `videos/final/thumbnail-1280x720.png`. One frame per second for reviewers: `videos/final/frames/tNNN.png` (NNN = second).
 > **No voice, no music.** All footage is new from Nov 29 (no older takes are reused).
@@ -22,16 +22,20 @@ Cloud checks in total: **3** (≥ 30 s apart). Stat-card numbers: README "Measur
 111–352 m; offline Nano fallback 11–166 km over seven runs) plus this video's takes (491 m: twelve runs, **111–491 m**; 123 km:
 eight offline runs, still **11–166 km**).
 
-## Arc
+## Arc (after review round 1)
 
 | Time | Part | What it shows |
 |---|---|---|
-| 0:00–0:20 | Hook (no logo first) | The photo being read on the device, chips appearing → ring shrinks → zoom on **491 m** "measured on this device" → title card |
-| 0:20–0:42 | Who and why | Parents / sellers and renters / anyone posting from home; our own stat (twelve runs, 111–491 m); the split: seeing on the device, words to the cloud |
-| 0:42–1:31 | How it works | 1 reads on device (Gemini Nano, `ONLY_ON_DEVICE`), 0 network requests · 2 the exact sent lines, Gemini via Firebase AI Logic · 3 the device checks the cloud ("claimed street level", measured 491 m: district) and the SDK-labelled step table · the `PREFER_ON_DEVICE` trap card · refusal screen · 4 offline: on-device stranger 123 km, labelled weaker, never "Safe to post" |
-| 1:31–1:54 | Fix it | Tight numbered grey covers → check again → "Nothing sent … Safe to post" → Save cleaned photo → "Saved" (location data removed) |
-| 1:54–2:16 | Proof + phone | Proof after hiding (every step, both checks, timings); the iPhone app (Simulator, labelled): reading, 346 m, numbered covers |
-| 2:16–2:31 | Close | "Measured on the device" results card; Built with Firebase AI Logic; end card: tell-hybrid.web.app · github.com/Jasekeee/tell · Apache-2.0 |
+| 0:00–0:15 | Hook (no logo first) | Steps + clue chips on the device (zoomed) → ring shrinks → zoom on **491 m** "measured on this device", with "Measured on the device against this public photo's known camera position." → 1.8 s title card |
+| 0:15–0:45 | Who and why | The landing page (and its note: a public street photo with a known camera location); parents / sellers and renters / anyone posting from home; our own stat (twelve runs, 111–491 m, footnote readable); the split card |
+| 0:45–1:31 | How it works | 1 reads on device (Gemini Nano, `ONLY_ON_DEVICE`) · "Zero network requests" (fine print cropped out) · 2 the exact sent lines (Firebase AI Logic) · 3 zoom on "Street level, within about 500 m" vs "Measured on this device: 491 m (District level)": the cloud never sees where the photo was taken · the `PREFER_ON_DEVICE` / `PREFER_IN_CLOUD` card · refusal screen · 4 offline: 123 km on Gemini Nano, its verdict area (no "Safe to post"), the all-`on_device` step table (the "(10)" requests line cropped out) |
+| 1:31–1:56 | Fix it | Numbered covers (3.5 s) → checklist + the "Hide and check again" click → the re-check: "Stranger test: Skipped. Not sent: nothing readable was left" → "Safe to post." → Save cleaned photo → "Saved" |
+| 1:52–2:03 | Proof | "After hiding: nothing sent"; every step, both checks, panned, without the "(2)" requests line |
+| 2:03–2:14 | iOS app (Simulator) | Read on the phone's on-device model (not named), the cloud stranger through Firebase AI Logic (346 m measured on the phone), numbered covers |
+| 2:14–2:30 | Close | "Measured on the device (web app, Zlín sample)": 111–491 m, 11–166 km, after hiding "Nothing sent"; Built with Firebase AI Logic: hybrid inference, on-device + cloud; end card |
+
+Assembler additions for round 1: a crop of another shape than 1920x880 is letterboxed on map paper (never stretched), and
+`"use": N` takes only N seconds of footage and holds the last frame (a still screen outlasting the take's next action).
 
 ## How the video gets built
 
@@ -54,39 +58,42 @@ segments end ≥ 1 s before the take's next scroll. simctl writes variable-frame
 still, so a Simulator take can look shorter than its markers; the last screen is still in the file. The old draft TTS voice was
 moved to `videos/inbox/old/` so the film stays silent. The previous edit (draft-v8) is kept as `video/edl-v8.json`.
 
-## Script (2:31.3)
+## Script (2:30.4)
 
 Generated from `video/edl.json` by `node video/doc-table.mjs`. "Voice" = the burned-in captions (and the draft TTS).
 Numbers come from the takes' `.take.json` (see the takes table above).
 
 | Seg | Starts | Length | Footage | What's on screen | Voice |
 |---|---|---|---|---|---|
-| h1 | 0:00 | 5.5 s | final at "first chip" -2.5 s | Hook: the Zlín photo being read on the device, clue chips appearing. | You turned off location. |
-| h2 | 0:05.5 | 5 s | final at "result" | Result: the ring shrinks onto the measured distance. | Your photo still tells. |
-| h3 | 0:10.5 | 5 s | final at "result" +4.5 s · zoom 2.13x | Zoom on the number: 'The stranger's best guess landed N m from where this photo was taken, measured on this device'. | A stranger got within **491 m**, from three lines of text in it. |
-| h4 | 0:15.5 | 4.5 s | card (title) |  |  |
-| w1 | 0:20 | 8 s | card (who) |  | A house number or a street sign can be enough. Tell finds them before a stranger does. |
-| w2 | 0:28 | 7.5 s | card (stat) |  | Every run, it landed within a few hundred metres. |
-| x0 | 0:35.5 | 7 s | card (split) |  | So the seeing happens on your device. Only the words go to the cloud. |
-| a1 | 0:42.5 | 6.5 s | final at "reading screen" +3 s · zoom 1.55x | Reading screen: 'Reading the whole photo · On this device', 'Looking closer at 4 parts'. | 1 · Read on your device: Gemini Nano, ONLY_ON_DEVICE. |
-| a2 | 0:49 | 4.2 s | final at "proof" +0.8 s · zoom 1.75x | Proof: '0 network requests while reading your photo'. | 0 network requests while it reads. Tell counts them. |
-| b1 | 0:53.2 | 5.5 s | final at "sent lines" · zoom 2.13x | Proof: 'Sent to the cloud', the numbered lines exactly as sent. | 2 · Only these words go to Gemini in the cloud, through Firebase AI Logic. No photo. No GPS. |
-| c1 | 0:58.7 | 6.2 s | final at "stranger said" +0.2 s · zoom 2.34x | Proof: 'What the stranger said, and what your device measured'. | 3 · Your device checks the cloud. The stranger claimed **street level**. The device measured **491 m**: district level. |
-| c2 | 1:04.9 | 4.3 s | final at "steps table" +0.2 s · zoom 1.28x | Proof: 'Every step, and where it ran (reported by the SDK)'. | Every step says where it ran, as the SDK reports it. |
-| m1 | 1:09.2 | 9.5 s | card (modes) |  | “Prefer on-device” would quietly upload the photo when the model is missing. So pixels are on-device only. Only the text-only stranger may fall back. |
-| r1 | 1:18.7 | 3.5 s | refusal-final from 6 s · zoom 1.92x | A browser with no on-device model: the refusal screen, 'We won't upload your photo.' | No local model? Tell refuses instead of uploading. |
-| d1 | 1:22.2 | 6 s | final-offline at "result" · zoom 1.88x · badge "Offline" | OFFLINE (hosted site, this tab offline): the on-device stranger's result. | 4 · Offline, the photo is still read on the device. The stranger falls back to Gemini Nano, on the device. |
-| d2 | 1:28.2 | 3.6 s | final-offline at "offline proof" +8.6 s · zoom 1.28x · badge "Offline" | OFFLINE Proof: 'Every step': Stranger test on_device, Gemini Nano. | Labelled on-device and weaker: it never says “Safe to post”. |
-| f1 | 1:31.8 | 8 s | final at "fix screen" +0.3 s · zoom 2.00x | Hide screen: tight grey covers on the sign and the number, each tagged with its clue number, 'Hidden'. | Fix it: hide only the clues. Flat grey covers, each tagged with its clue number. |
-| f2 | 1:39.8 | 5.5 s | final at "check again" -0.8 s | 'Hide and check again' → 'Checking the photo as you'll post it'. | Tell reads it again and asks the stranger again. |
-| f3 | 1:45.3 | 4.5 s | final at "after" · zoom 1.60x | After: 'No guess', 'Safe to post'. | Nothing readable left, so nothing is sent. Safe to post. |
-| f4 | 1:49.8 | 4.5 s | final at "saved" -1.6 s · zoom 1.60x | 'Save cleaned photo' → 'Saved'. | Save it: the grey stays, the location data is removed. |
-| p1 | 1:54.3 | 6.5 s | final at "steps after" +0.2 s · zoom 1.23x | Proof after hiding: every step, both checks, timings and tries. | The proof page keeps every step, where it ran, and how long it took. |
-| i1 | 2:00.8 | 5 s | sim-final at "reading" +8 s · badge "iPhone app (Simulator)" | iPhone app (Simulator): 'Reading your photo on this device'. | The same flow in the iPhone app (Simulator): read on the phone, |
-| i2 | 2:05.8 | 5.5 s | sim-final at "result" +1.5 s · badge "iPhone app (Simulator)" | iPhone app (Simulator): the result, measured on the phone. | the stranger through Firebase AI Logic, measured on the phone, |
-| i3 | 2:11.3 | 4.5 s | sim-final from 70.1 s · badge "iPhone app (Simulator)" | iPhone app (Simulator): the numbered hide boxes. | and the same numbered covers. |
-| e1 | 2:15.8 | 9.5 s | card (results) |  | Built with Firebase AI Logic: Gemini Nano on the device, Gemini in the cloud. |
-| e2 | 2:25.3 | 6 s | card (end) |  |  |
+| h1 | 0:00 | 2.5 s | final at "first chip" -0.5 s · zoom 2.18x | Hook: the reading screen zoomed on the steps and the clue chips appearing (on the device). | You turned off location. |
+| h2 | 0:02.5 | 4.5 s | final at "result" | Result: the ring shrinks onto the measured distance. | Your photo still tells. |
+| h3 | 0:07 | 6.5 s | final at "result" +4.5 s · zoom 2.13x | Zoom on 'The stranger's best guess landed 491 m from where this photo was taken, measured on this device'. | A stranger got within **491 m**, from three lines of text in it. Measured on the device against this public photo's known camera position. |
+| h4 | 0:13.5 | 1.8 s | card (title) |  |  |
+| L | 0:15.3 | 4.5 s | final at "welcome" +0.3 s · zoom 2.13x | The landing page: 'See how close a stranger could get before you post.' and the sample note (a real public street photo from Zlín, with a known camera location). | Tell checks a photo before you post it. |
+| w1 | 0:19.8 | 8.5 s | card (who) |  | A house number or a street sign can be enough. Tell finds them before a stranger does. |
+| w2 | 0:28.3 | 8.5 s | card (stat) |  | Every run, it landed within a few hundred metres. |
+| x0 | 0:36.8 | 8 s | card (split) |  | So the seeing happens on your device. Only the words go to the cloud. |
+| a1 | 0:44.8 | 4.5 s | final at "first chip" -2.5 s · zoom 2.18x | Reading steps zoomed: 'Reading the whole photo · On this device' finishing (21.5 s), 'Looking closer at 4 parts'. | 1 · Read on your device: Gemini Nano, ONLY_ON_DEVICE. |
+| a2 | 0:49.3 | 4.5 s | final at "proof" +0.8 s · zoom 1.75x | Proof: 'Zero network requests while reading your photo', counted over 28.5 s; requests with image data: 0. | Zero network requests while reading the photo. |
+| b1 | 0:53.8 | 5.5 s | final at "sent lines" · zoom 2.13x | Proof: 'Sent to the cloud', the 3 numbered lines exactly as sent. | 2 · Only these words go to the cloud (Firebase AI Logic). No photo. No GPS. |
+| c1 | 0:59.3 | 7.5 s | final at "stranger said" +0.2 s · zoom 2.74x | Proof, zoomed: 'The stranger thought: Street level, within about 500 m … Measured on this device: 491 m from the real place (District level).' | 3 · The cloud never sees where the photo was taken. Only your device can check the guess. |
+| m1 | 1:06.8 | 8.5 s | card (modes) |  | “Prefer on-device” would quietly upload the photo when the model is missing. Only the words-only stranger may fall back to Nano. |
+| r1 | 1:15.3 | 4 s | refusal-final from 6 s · zoom 1.92x | A browser with no on-device model: the refusal screen, 'We won't upload your photo.' | No local model? Tell refuses instead of uploading. |
+| d1 | 1:19.3 | 5 s | final-offline at "result" · zoom 1.88x · badge "Offline" | OFFLINE (hosted site, this tab offline): the on-device stranger's note and 123 km. | 4 · Offline, the photo is still read on the device. The stranger falls back to Gemini Nano, on the device. |
+| d1b | 1:24.3 | 3 s | final-offline from 53.3 s · zoom 2.40x · badge "Offline" | OFFLINE: the verdict area: 'Hide 4 clues', 'See what was sent', 'The stranger ran on this device: nothing was sent.' No 'Safe to post'. | A weaker test, so it never says “Safe to post”. |
+| d2 | 1:27.3 | 3.6 s | final-offline at "offline proof" +8.6 s · zoom 1.33x · badge "Offline" | OFFLINE Proof: 'Every step': all on_device, Gemini Nano (in Chrome), including both stranger tests. | Every step ran on the device, as the SDK reports it. |
+| f1 | 1:30.9 | 3.5 s | final at "fix screen" +0.5 s · zoom 2.00x | Hide screen zoomed: tight grey covers on the sign and the number, each tagged with its clue number, 'Hidden'. | Fix it: hide only the clues, each cover tagged with its number. |
+| f1b | 1:34.4 | 2.5 s | final at "check again" -2 s · zoom 2.18x | The checklist (1 32 REVOLUCI, 2 Třída Tomáše Bati, 3 Zlín-město) and the click on 'Hide and check again'. | Flat grey, not a blur. |
+| f2 | 1:36.9 | 5.5 s | final at "check again" +0.5 s · zoom 2.18x | Re-check zoomed: 'Checking the photo as you'll post it'; reading on this device; 'Stranger test: Skipped. Not sent: nothing readable was left'. | Tell reads it again on the device. Nothing readable is left, so nothing is sent. |
+| f3 | 1:42.4 | 4.5 s | final at "after" · zoom 1.60x | After: 'No guess', 'Safe to post'. | Safe to post. |
+| f4 | 1:46.9 | 5 s | final at "saved" -1.6 s · zoom 1.60x | 'Save cleaned photo' → 'Saved'. | Save it: the grey stays, the location data is removed. |
+| p0 | 1:51.9 | 4 s | final at "sent after" +0.2 s · zoom 2.46x | Proof after hiding, zoomed: 'After hiding: nothing sent. Nothing readable was left, so nothing was sent.' | The proof page records the second check too: nothing sent. |
+| p1 | 1:55.9 | 7.5 s | final at "steps after" +0.2 s · zoom 1.48x | Proof after hiding: every step, both checks: on_device / in_cloud / none, Gemini Nano (in Chrome), gemini-4-hydrogen. | Every step says where it ran, as the SDK reports it: on_device or in_cloud. |
+| i1 | 2:03.4 | 3.7 s | sim-final at "reading" +8 s · badge "iOS app (Simulator)" | iOS app (Simulator): 'Reading your photo on this device'. | The iOS app does the same: it reads the photo on the device, |
+| i2 | 2:07.1 | 3.7 s | sim-final at "result" +1.5 s · badge "iOS app (Simulator)" | iOS app (Simulator): the result, measured on the phone. | sends only words to the cloud stranger through Firebase AI Logic, and measures on the phone. |
+| i3 | 2:10.8 | 3.6 s | sim-final from 70.1 s · badge "iOS app (Simulator)" | iOS app (Simulator): the numbered hide boxes. | Shown in the Simulator. |
+| e1 | 2:14.4 | 9.5 s | card (results) |  | Built with Firebase AI Logic: hybrid inference, on-device + cloud. |
+| e2 | 2:23.9 | 6.5 s | card (end) |  |  |
 
 ## Don'ts
 

@@ -133,7 +133,9 @@ function cropFilter(c, Z = 1) {
     }
     return e;
   };
-  return `,crop=${w}:${h}:'${axis('x')}':'${axis('y')}',scale=${CW}:${CH}:flags=lanczos,setsar=1,pad=1920:1080:0:0:color=${PAPER},drawbox=x=0:y=${CH}:w=1920:h=2:color=0xc3cec8:t=fill`;
+  // a crop with another shape than 1920x880 is fitted inside that area on map paper (never stretched)
+  const k = Math.min(CW / w0, CH / h0), ow = Math.min(CW, Math.round((w0 * k) / 2) * 2), oh = Math.min(CH, Math.round((h0 * k) / 2) * 2);
+  return `,crop=${w}:${h}:'${axis('x')}':'${axis('y')}',scale=${ow}:${oh}:flags=lanczos,setsar=1,pad=1920:1080:(${CW}-iw)/2:(${CH}-ih)/2:color=${PAPER},drawbox=x=0:y=${CH}:w=1920:h=2:color=0xc3cec8:t=fill`;
 }
 
 // ---------- segments ----------
@@ -143,7 +145,8 @@ function buildSegment(s, withCaps) {
   if (s.kind !== 'card' && s.footage) {
     if (s.in) inputs.push('-ss', String(s.in));
     // "speed": 2 = plays twice as fast (the segment says so on screen with a badge)
-    inputs.push('-t', String(s.dur * (s.speed ?? 1)), '-i', s.footage);
+    // "use": only the first N seconds of footage, then the last frame is held (a still screen outlasting the take's next action)
+    inputs.push('-t', String(Math.min(s.use ?? Infinity, s.dur) * (s.speed ?? 1)), '-i', s.footage);
     // srcCrop: cut the ORIGINAL footage first (e.g. one card of a native-resolution phone recording), so it stays sharp
     const sc = s.srcCrop ? `crop=${s.srcCrop.w}:${s.srcCrop.h}:${s.srcCrop.x}:${s.srcCrop.y},` : '';
     const fw = Number(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width', '-of', 'csv=p=0', s.footage]).toString().trim());
