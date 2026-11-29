@@ -1,131 +1,131 @@
 1
-00:00:00,200 --> 00:00:02,400
+00:00:00,200 --> 00:00:02,900
 You turned off location.
 
 2
-00:00:02,700 --> 00:00:06,900
+00:00:03,200 --> 00:00:07,400
 Your photo still tells.
 
 3
-00:00:07,200 --> 00:00:10,200
-A stranger got within 491 m, from three lines of text in it.
+00:00:07,700 --> 00:00:12,500
+A stranger got within 491 m, from two street signs and a house number.
 
 4
-00:00:10,400 --> 00:00:13,400
+00:00:12,600 --> 00:00:16,350
 Measured on the device against this public photo's known camera position.
 
 5
-00:00:15,500 --> 00:00:19,600
-Tell checks a photo before you post it.
-
-6
-00:00:20,100 --> 00:00:23,900
+00:00:18,500 --> 00:00:21,900
 A house number or a street sign can be enough.
 
-7
-00:00:24,100 --> 00:00:28,100
+6
+00:00:22,100 --> 00:00:24,600
 Tell finds them before a stranger does.
 
-8
-00:00:28,600 --> 00:00:36,600
+7
+00:00:25,000 --> 00:00:29,100
 Every run, it landed within a few hundred metres.
 
-9
-00:00:37,000 --> 00:00:44,600
+8
+00:00:29,500 --> 00:00:35,600
 So the seeing happens on your device. Only the words go to the cloud.
 
+9
+00:00:36,000 --> 00:00:40,400
+Try a sample photo: a public street photo with a known camera position.
+
 10
-00:00:45,000 --> 00:00:49,100
+00:00:40,800 --> 00:00:44,900
 1 · Read on your device: Gemini Nano, ONLY_ON_DEVICE.
 
 11
-00:00:49,500 --> 00:00:53,600
-Zero network requests while reading the photo.
+00:00:45,300 --> 00:00:48,900
+Reading the photo sent nothing: zero requests.
 
 12
-00:00:54,000 --> 00:00:57,400
-2 · Only these words go to the cloud (Firebase AI Logic).
+00:00:49,300 --> 00:00:53,700
+2 · The only request: these 3 lines of text, through Firebase AI Logic.
 
 13
-00:00:57,500 --> 00:00:59,200
+00:00:53,900 --> 00:00:55,900
 No photo. No GPS.
 
 14
-00:00:59,500 --> 00:01:03,100
-3 · The cloud never sees where the photo was taken.
+00:00:56,300 --> 00:00:59,900
+3 · It claimed: street level, about 500 m.
 
 15
-00:01:03,300 --> 00:01:06,600
-Only your device can check the guess.
+00:01:00,300 --> 00:01:05,100
+Your device measured: 491 m, district level. The cloud never sees the real place.
 
 16
-00:01:07,000 --> 00:01:11,000
+00:01:05,500 --> 00:01:09,900
 “Prefer on-device” would quietly upload the photo when the model is missing.
 
 17
-00:01:11,200 --> 00:01:15,100
+00:01:10,100 --> 00:01:14,100
 Only the words-only stranger may fall back to Nano.
 
 18
-00:01:15,500 --> 00:01:19,100
+00:01:14,500 --> 00:01:18,100
 No local model? Tell refuses instead of uploading.
 
 19
-00:01:19,500 --> 00:01:21,800
+00:01:18,500 --> 00:01:21,900
 4 · Offline, the photo is still read on the device.
 
 20
-00:01:21,900 --> 00:01:24,200
+00:01:22,000 --> 00:01:25,400
 The stranger falls back to Gemini Nano, on the device.
 
 21
-00:01:24,500 --> 00:01:27,200
+00:01:25,700 --> 00:01:29,200
 A weaker test, so it never says “Safe to post”.
 
 22
-00:01:27,500 --> 00:01:30,800
+00:01:29,500 --> 00:01:33,200
 Every step ran on the device, as the SDK reports it.
 
 23
-00:01:31,100 --> 00:01:34,300
-Fix it: hide only the clues, each cover tagged with its number.
+00:01:33,500 --> 00:01:36,900
+Back to the online result: 491 m. Now fix it.
 
 24
-00:01:34,600 --> 00:01:36,800
-Flat grey, not a blur.
+00:01:37,300 --> 00:01:41,300
+Hide only the clues: each grey cover is tagged with its number.
 
 25
-00:01:37,100 --> 00:01:42,200
-Tell reads it again on the device. Nothing readable is left, so nothing is sent.
+00:01:41,600 --> 00:01:45,000
+Flat grey, not a blur. Then: Hide and check again.
 
 26
-00:01:42,700 --> 00:01:46,700
-Safe to post.
+00:01:45,300 --> 00:01:50,400
+Tell reads it again on the device. Nothing readable is left, so nothing is sent.
 
 27
-00:01:47,100 --> 00:01:51,700
-Save it: the grey stays, the location data is removed.
+00:01:50,800 --> 00:01:56,500
+Safe to post: no strong clue left. Tell checks words and signs only, not faces or views.
 
 28
-00:01:52,100 --> 00:01:55,700
-The proof page records the second check too: nothing sent.
+00:01:56,800 --> 00:02:00,900
+Save it: the grey stays, the location data is removed.
 
 29
-00:01:56,100 --> 00:02:03,200
-Every step says where it ran, as the SDK reports it: on_device or in_cloud.
+00:02:01,300 --> 00:02:04,900
+The proof page records the second check too: nothing sent.
 
 30
-00:02:03,550 --> 00:02:06,950
-The iOS app does the same: it reads the photo on the device,
+00:02:05,300 --> 00:02:12,400
+Every step says where it ran, as the SDK reports it: on_device or in_cloud.
 
 31
-00:02:07,250 --> 00:02:10,650
-sends only words to the cloud stranger through Firebase AI Logic, and measures on the phone.
+00:02:12,800 --> 00:02:18,500
+Bonus iOS app (shown in the Simulator): it reads on the device with the phone's built-in model,
 
 32
-00:02:10,950 --> 00:02:14,250
-Shown in the Simulator.
+00:02:18,800 --> 00:02:22,900
+and only words go to the cloud stranger through Firebase AI Logic.
 
 33
-00:02:14,700 --> 00:02:23,700
+00:02:26,100 --> 00:02:32,100
 Built with Firebase AI Logic: hybrid inference, on-device + cloud.

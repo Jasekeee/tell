@@ -40,18 +40,28 @@
    "id": "h1",
    "kind": "clip",
    "file": "final",
-   "dur": 2.5,
-   "what": "Hook: the reading screen zoomed on the steps and the clue chips appearing (on the device).",
+   "dur": 3.0,
+   "what": "Opening: the Zlín photo (sign + house number) being read on the device, panning to the clue chips.",
    "crop": {
-    "x": 1000,
-    "y": 290,
-    "w": 880,
-    "h": 600
+    "w": 1100,
+    "h": 504,
+    "keys": [
+     {
+      "t": 0.4,
+      "x": 60,
+      "y": 100
+     },
+     {
+      "t": 2.2,
+      "x": 780,
+      "y": 380
+     }
+    ]
    },
    "captions": [
     {
      "t": 0.2,
-     "d": 2.2,
+     "d": 2.7,
      "text": "You turned off location."
     }
    ],
@@ -81,7 +91,7 @@
    "id": "h3",
    "kind": "clip",
    "file": "final",
-   "dur": 6.5,
+   "dur": 9.0,
    "what": "Zoom on 'The stranger's best guess landed 491 m from where this photo was taken, measured on this device'.",
    "crop": {
     "x": 1040,
@@ -92,12 +102,12 @@
    "captions": [
     {
      "t": 0.2,
-     "d": 3.0,
-     "text": "A stranger got within {{hook_distance}}, from three lines of text in it."
+     "d": 4.8,
+     "text": "A stranger got within {{hook_distance}}, from two street signs and a house number."
     },
     {
-     "t": 3.4,
-     "d": 3.0,
+     "t": 5.1,
+     "d": 3.75,
      "text": "Measured on the device against this public photo's known camera position."
     }
    ],
@@ -115,41 +125,9 @@
    "captions": []
   },
   {
-   "id": "L",
-   "kind": "clip",
-   "file": "final",
-   "dur": 4.5,
-   "what": "The landing page: 'See how close a stranger could get before you post.' and the sample note (a real public street photo from Zlín, with a known camera location).",
-   "crop": {
-    "w": 900,
-    "h": 520,
-    "keys": [
-     {
-      "t": 0.6,
-      "x": 50,
-      "y": 170
-     },
-     {
-      "t": 3.6,
-      "x": 50,
-      "y": 520
-     }
-    ]
-   },
-   "captions": [
-    {
-     "t": 0.2,
-     "d": 4.1,
-     "text": "Tell checks a photo before you post it."
-    }
-   ],
-   "mark": "welcome",
-   "off": 0.3
-  },
-  {
    "id": "w1",
    "kind": "card",
-   "dur": 8.5,
+   "dur": 6.5,
    "card": {
     "template": "who",
     "title": "You don't need GPS to find someone.",
@@ -170,13 +148,13 @@
    },
    "captions": [
     {
-     "t": 0.3,
-     "d": 3.8,
+     "t": 0.2,
+     "d": 3.4,
      "text": "A house number or a street sign can be enough."
     },
     {
-     "t": 4.3,
-     "d": 4.0,
+     "t": 3.8,
+     "d": 2.5,
      "text": "Tell finds them before a stranger does."
     }
    ]
@@ -184,7 +162,7 @@
   {
    "id": "w2",
    "kind": "card",
-   "dur": 8.5,
+   "dur": 4.5,
    "card": {
     "template": "stat",
     "pre": "{{cloud_runs}} online runs on the same street photo:",
@@ -194,8 +172,8 @@
    },
    "captions": [
     {
-     "t": 0.3,
-     "d": 8.0,
+     "t": 0.2,
+     "d": 4.1,
      "text": "Every run, it landed within a few hundred metres."
     }
    ]
@@ -203,17 +181,49 @@
   {
    "id": "x0",
    "kind": "card",
-   "dur": 8,
+   "dur": 6.5,
    "card": {
     "template": "split"
    },
    "captions": [
     {
      "t": 0.2,
-     "d": 7.6,
+     "d": 6.1,
      "text": "So the seeing happens on your device. Only the words go to the cloud."
     }
    ]
+  },
+  {
+   "id": "L",
+   "kind": "clip",
+   "file": "final",
+   "dur": 4.8,
+   "what": "The landing page: the headline, then the real click on 'Try a sample photo' (a public street photo with a known camera position) → reading starts.",
+   "crop": {
+    "w": 1000,
+    "h": 458,
+    "keys": [
+     {
+      "t": 0.3,
+      "x": 40,
+      "y": 150
+     },
+     {
+      "t": 1.8,
+      "x": 40,
+      "y": 560
+     }
+    ]
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 4.4,
+     "text": "Try a sample photo: a public street photo with a known camera position."
+    }
+   ],
+   "mark": "photo chosen",
+   "off": -3.9
   },
   {
    "id": "a1",
@@ -241,7 +251,7 @@
    "id": "a2",
    "kind": "clip",
    "file": "final",
-   "dur": 4.5,
+   "dur": 4.0,
    "what": "Proof: 'Zero network requests while reading your photo', counted over 28.5 s; requests with image data: 0.",
    "crop": {
     "x": 160,
@@ -252,8 +262,8 @@
    "captions": [
     {
      "t": 0.2,
-     "d": 4.1,
-     "text": "Zero network requests while reading the photo."
+     "d": 3.6,
+     "text": "Reading the photo sent nothing: zero requests."
     }
    ],
    "mark": "proof",
@@ -263,7 +273,7 @@
    "id": "b1",
    "kind": "clip",
    "file": "final",
-   "dur": 5.5,
+   "dur": 7.0,
    "what": "Proof: 'Sent to the cloud', the 3 numbered lines exactly as sent.",
    "crop": {
     "w": 900,
@@ -284,12 +294,12 @@
    "captions": [
     {
      "t": 0.2,
-     "d": 3.4,
-     "text": "2 · Only these words go to the cloud (Firebase AI Logic)."
+     "d": 4.4,
+     "text": "2 · The only request: these 3 lines of text, through Firebase AI Logic."
     },
     {
-     "t": 3.7,
-     "d": 1.7,
+     "t": 4.8,
+     "d": 2.0,
      "text": "No photo. No GPS."
     }
    ],
@@ -297,37 +307,57 @@
    "off": 0.0
   },
   {
-   "id": "c1",
+   "id": "c1a",
    "kind": "clip",
    "file": "final",
-   "dur": 7.5,
-   "what": "Proof, zoomed: 'The stranger thought: Street level, within about 500 m … Measured on this device: 491 m from the real place (District level).'",
+   "dur": 4.0,
+   "what": "Proof, zoomed on one sentence: 'The stranger thought: Street level, within about 500 m.'",
    "crop": {
-    "x": 225,
-    "y": 264,
-    "w": 700,
-    "h": 98
+    "x": 226,
+    "y": 263,
+    "w": 528,
+    "h": 42,
+    "maxScale": 3.4
    },
    "captions": [
     {
      "t": 0.2,
      "d": 3.6,
-     "text": "3 · The cloud never sees where the photo was taken."
-    },
-    {
-     "t": 4.0,
-     "d": 3.3,
-     "text": "Only your device can check the guess."
+     "text": "3 · It claimed: street level, about 500 m."
     }
    ],
    "mark": "stranger said",
    "off": 0.2,
-   "use": 4.8
+   "use": 1.0
+  },
+  {
+   "id": "c1b",
+   "kind": "clip",
+   "file": "final",
+   "dur": 5.2,
+   "what": "Proof, zoomed on one sentence: 'Measured on this device: 491 m from the real place (District level).'",
+   "crop": {
+    "x": 226,
+    "y": 331,
+    "w": 632,
+    "h": 38,
+    "maxScale": 2.9
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 4.8,
+     "text": "Your device measured: {{hook_distance}}, district level. The cloud never sees the real place."
+    }
+   ],
+   "mark": "stranger said",
+   "off": 0.2,
+   "use": 1.0
   },
   {
    "id": "m1",
    "kind": "card",
-   "dur": 8.5,
+   "dur": 9.0,
    "card": {
     "template": "modes",
     "big": true,
@@ -341,12 +371,12 @@
    "captions": [
     {
      "t": 0.2,
-     "d": 4.0,
+     "d": 4.4,
      "text": "“Prefer on-device” would quietly upload the photo when the model is missing."
     },
     {
-     "t": 4.4,
-     "d": 3.9,
+     "t": 4.8,
+     "d": 4.0,
      "text": "Only the words-only stranger may fall back to Nano."
     }
    ]
@@ -376,7 +406,7 @@
    "id": "d1",
    "kind": "clip",
    "file": "final-offline",
-   "dur": 5,
+   "dur": 7.2,
    "what": "OFFLINE (hosted site, this tab offline): the on-device stranger's note and 123 km.",
    "crop": {
     "x": 900,
@@ -387,12 +417,12 @@
    "captions": [
     {
      "t": 0.2,
-     "d": 2.3,
+     "d": 3.4,
      "text": "4 · Offline, the photo is still read on the device."
     },
     {
-     "t": 2.6,
-     "d": 2.3,
+     "t": 3.7,
+     "d": 3.4,
      "text": "The stranger falls back to Gemini Nano, on the device."
     }
    ],
@@ -402,13 +432,14 @@
     "icon": "offline",
     "text": "Offline",
     "pos": "top-left"
-   }
+   },
+   "use": 5.2
   },
   {
    "id": "d1b",
    "kind": "clip",
    "file": "final-offline",
-   "dur": 3,
+   "dur": 3.8,
    "what": "OFFLINE: the verdict area: 'Hide 4 clues', 'See what was sent', 'The stranger ran on this device: nothing was sent.' No 'Safe to post'.",
    "crop": {
     "x": 1000,
@@ -419,7 +450,7 @@
    "captions": [
     {
      "t": 0.2,
-     "d": 2.7,
+     "d": 3.5,
      "text": "A weaker test, so it never says “Safe to post”."
     }
    ],
@@ -435,18 +466,18 @@
    "id": "d2",
    "kind": "clip",
    "file": "final-offline",
-   "dur": 3.6,
+   "dur": 4.0,
    "what": "OFFLINE Proof: 'Every step': all on_device, Gemini Nano (in Chrome), including both stranger tests.",
    "crop": {
     "x": 215,
     "y": 450,
-    "w": 1445,
+    "w": 1255,
     "h": 440
    },
    "captions": [
     {
      "t": 0.2,
-     "d": 3.3,
+     "d": 3.7,
      "text": "Every step ran on the device, as the SDK reports it."
     }
    ],
@@ -456,13 +487,33 @@
     "icon": "offline",
     "text": "Offline",
     "pos": "top-left"
-   }
+   },
+   "use": 3.4
+  },
+  {
+   "id": "fb",
+   "kind": "clip",
+   "file": "final",
+   "dur": 3.8,
+   "what": "Back ONLINE: the 491 m result again, then the click on 'Hide 3 clues'.",
+   "crop": {
+    "fit": true
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 3.4,
+     "text": "Back to the online result: {{hook_distance}}. Now fix it."
+    }
+   ],
+   "mark": "back",
+   "off": 0.3
   },
   {
    "id": "f1",
    "kind": "clip",
    "file": "final",
-   "dur": 3.5,
+   "dur": 4.3,
    "what": "Hide screen zoomed: tight grey covers on the sign and the number, each tagged with its clue number, 'Hidden'.",
    "crop": {
     "x": 30,
@@ -473,8 +524,8 @@
    "captions": [
     {
      "t": 0.2,
-     "d": 3.2,
-     "text": "Fix it: hide only the clues, each cover tagged with its number."
+     "d": 4.0,
+     "text": "Hide only the clues: each grey cover is tagged with its number."
     }
    ],
    "mark": "fix screen",
@@ -484,7 +535,7 @@
    "id": "f1b",
    "kind": "clip",
    "file": "final",
-   "dur": 2.5,
+   "dur": 3.7,
    "what": "The checklist (1 32 REVOLUCI, 2 Třída Tomáše Bati, 3 Zlín-město) and the click on 'Hide and check again'.",
    "crop": {
     "x": 1000,
@@ -495,12 +546,12 @@
    "captions": [
     {
      "t": 0.2,
-     "d": 2.2,
-     "text": "Flat grey, not a blur."
+     "d": 3.4,
+     "text": "Flat grey, not a blur. Then: Hide and check again."
     }
    ],
    "mark": "check again",
-   "off": -2.0
+   "off": -3.2
   },
   {
    "id": "f2",
@@ -530,7 +581,7 @@
    "file": "final",
    "mark": "after",
    "off": 0,
-   "dur": 4.5,
+   "dur": 6.0,
    "what": "After: 'No guess', 'Safe to post'.",
    "crop": {
     "x": 720,
@@ -540,9 +591,9 @@
    },
    "captions": [
     {
-     "t": 0.3,
-     "d": 4.0,
-     "text": "Safe to post."
+     "t": 0.2,
+     "d": 5.7,
+     "text": "Safe to post: no strong clue left. Tell checks words and signs only, not faces or views."
     }
    ]
   },
@@ -552,7 +603,7 @@
    "file": "final",
    "mark": "saved",
    "off": -1.6,
-   "dur": 5,
+   "dur": 4.5,
    "what": "'Save cleaned photo' → 'Saved'.",
    "crop": {
     "x": 720,
@@ -563,7 +614,7 @@
    "captions": [
     {
      "t": 0.2,
-     "d": 4.6,
+     "d": 4.1,
      "text": "Save it: the grey stays, the location data is removed."
     }
    ]
@@ -629,7 +680,7 @@
    "file": "sim-final",
    "mark": "reading",
    "off": 8.0,
-   "dur": 3.7,
+   "dur": 6.0,
    "what": "iOS app (Simulator): 'Reading your photo on this device'.",
    "crop": {
     "fit": true
@@ -640,9 +691,9 @@
    },
    "captions": [
     {
-     "t": 0.15,
-     "d": 3.4000000000000004,
-     "text": "The iOS app does the same: it reads the photo on the device,"
+     "t": 0.2,
+     "d": 5.7,
+     "text": "Bonus iOS app (shown in the Simulator): it reads on the device with the phone's built-in model,"
     }
    ],
    "srcCrop": {
@@ -659,7 +710,7 @@
    "file": "sim-final",
    "mark": "result",
    "off": 1.5,
-   "dur": 3.7,
+   "dur": 4.4,
    "what": "iOS app (Simulator): the result, measured on the phone.",
    "crop": {
     "fit": true
@@ -670,9 +721,9 @@
    },
    "captions": [
     {
-     "t": 0.15,
-     "d": 3.4000000000000004,
-     "text": "sends only words to the cloud stranger through Firebase AI Logic, and measures on the phone."
+     "t": 0.2,
+     "d": 4.1,
+     "text": "and only words go to the cloud stranger through Firebase AI Logic."
     }
    ],
    "srcCrop": {
@@ -687,7 +738,7 @@
    "kind": "clip",
    "source": "iphone-sim",
    "file": "sim-final",
-   "dur": 3.6,
+   "dur": 2.8,
    "what": "iOS app (Simulator): the numbered hide boxes.",
    "crop": {
     "fit": true
@@ -696,13 +747,7 @@
     "text": "iOS app (Simulator)",
     "pos": "top-left"
    },
-   "captions": [
-    {
-     "t": 0.15,
-     "d": 3.3000000000000003,
-     "text": "Shown in the Simulator."
-    }
-   ],
+   "captions": [],
    "in": 70.1,
    "srcCrop": {
     "x": 0,
@@ -714,7 +759,7 @@
   {
    "id": "e1",
    "kind": "card",
-   "dur": 9.5,
+   "dur": 6.5,
    "card": {
     "template": "results",
     "title": "Measured on the device (web app, Zlín sample)",
@@ -743,7 +788,7 @@
    "captions": [
     {
      "t": 0.3,
-     "d": 9.0,
+     "d": 6.0,
      "text": "Built with Firebase AI Logic: hybrid inference, on-device + cloud."
     }
    ]
@@ -758,5 +803,36 @@
    },
    "captions": []
   }
- ]
+ ],
+ "sound": {
+  "note": "Synthesized in video/assemble.mjs with ffmpeg (sine pad + bell tones). No samples, no third-party audio, no licence needed.",
+  "lufs": -26,
+  "padGain": 0.3,
+  "tones": [
+   {
+    "seg": "h2",
+    "off": 2.0,
+    "freq": 659.25,
+    "gain": 2.0
+   },
+   {
+    "seg": "h4",
+    "off": 0.1,
+    "freq": 440,
+    "gain": 1.2
+   },
+   {
+    "seg": "f3",
+    "off": 0.3,
+    "freq": 783.99,
+    "gain": 2.0
+   },
+   {
+    "seg": "e2",
+    "off": 0.2,
+    "freq": 523.25,
+    "gain": 2.0
+   }
+  ]
+ }
 }

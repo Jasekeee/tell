@@ -61,6 +61,8 @@ const total = t;
 const max = edl.maxSeconds ?? 179;
 if (total > max) { console.error(`Total ${total}s is over the ${max}s limit. Shorten segments in ${path.relative(ROOT, edlPath)}.`); process.exit(1); }
 for (const s of segs) for (const c of s.captions) if (c.t + c.d > s.dur + 1e-6) { console.error(`${s.id}: caption "${c.text}" runs past the segment end`); process.exit(1); }
+// reading speed: at most ~3 words a second, so the story reads with the sound off
+for (const s of segs) for (const c of s.captions) { const w = fillText(c.text).split(/\s+/).filter((x) => /\w/.test(x)).length; if (w / c.d > (edl.maxWordsPerSecond ?? 3.05)) console.warn(`  SLOW DOWN ${s.id}: ${w} words in ${c.d} s (${(w / c.d).toFixed(1)}/s): "${c.text}"`); }
 
 const missingShots = [];
 for (const s of segs) {
@@ -134,7 +136,7 @@ function cropFilter(c, Z = 1) {
     return e;
   };
   // a crop with another shape than 1920x880 is fitted inside that area on map paper (never stretched)
-  const k = Math.min(CW / w0, CH / h0), ow = Math.min(CW, Math.round((w0 * k) / 2) * 2), oh = Math.min(CH, Math.round((h0 * k) / 2) * 2);
+  const k = Math.min(CW / w0, CH / h0, c.maxScale ?? Infinity), ow = Math.min(CW, Math.round((w0 * k) / 2) * 2), oh = Math.min(CH, Math.round((h0 * k) / 2) * 2);
   return `,crop=${w}:${h}:'${axis('x')}':'${axis('y')}',scale=${ow}:${oh}:flags=lanczos,setsar=1,pad=1920:1080:(${CW}-iw)/2:(${CH}-ih)/2:color=${PAPER},drawbox=x=0:y=${CH}:w=1920:h=2:color=0xc3cec8:t=fill`;
 }
 
@@ -222,7 +224,26 @@ const global = findFile(INBOX, 'voiceover', AUDIO_EXT) ?? findFile(INBOX, 'voice
 if (global) voice.push({ file: global, at: 0 });
 for (const s of segs) { const f = findFile(path.join(INBOX, 'vo'), s.id, AUDIO_EXT); if (f) voice.push({ file: f, at: s.start }); }
 const audio = path.join(BUILD, 'audio.wav');
-{
+// "sound": self-made sound design, synthesized here with ffmpeg (no samples, no third-party audio, no licence needed):
+// a quiet warm pad for the whole film + soft bell tones at named beats ({seg, off, freq}), loudness-normalised to "lufs".
+const sound = edl.sound && !voice.length ? edl.sound : null;
+if (sound) {
+  const segStart = Object.fromEntries(segs.map((s) => [s.id, s.start]));
+  const T = total.toFixed(2);
+  // pad: A-major-ish drone with a slow swell, lowpassed; never louder than the tones
+  const pad = `aevalsrc='0.20*sin(2*PI*110*t)+0.13*sin(2*PI*164.81*t)+0.09*sin(2*PI*220*t)+0.05*sin(2*PI*277.18*t)+0.03*sin(2*PI*329.63*t)|0.20*sin(2*PI*110.4*t)+0.13*sin(2*PI*164.5*t)+0.09*sin(2*PI*220.6*t)+0.05*sin(2*PI*277.6*t)+0.03*sin(2*PI*329.2*t)':s=48000:d=${T},volume='0.55+0.45*sin(2*PI*t/14)':eval=frame,lowpass=f=900,afade=t=in:d=3,afade=t=out:st=${(total - 4).toFixed(2)}:d=4`;
+  const a = ['-f', 'lavfi', '-i', pad];
+  const fc = [];
+  (sound.tones ?? []).forEach((tn, i) => {
+    const at = (segStart[tn.seg] ?? 0) + (tn.off ?? 0), f = tn.freq ?? 660, g = tn.gain ?? 1;
+    a.push('-f', 'lavfi', '-i', `aevalsrc='${(0.5 * g).toFixed(3)}*(sin(2*PI*${f}*t)+0.35*sin(2*PI*${f * 2}*t)*exp(-2*t)+0.15*sin(2*PI*${f * 3}*t)*exp(-4*t))*exp(-1.6*t)*min(1,t*80)':s=48000:d=3.5`);
+    fc.push(`[${i + 1}:a]aformat=channel_layouts=stereo,aecho=0.6:0.4:120|240:0.25|0.15,adelay=${Math.round(at * 1000)}:all=1[t${i}]`);
+  });
+  const n = (sound.tones ?? []).length;
+  fc.push(`[0:a]volume=${sound.padGain ?? 0.5}[pad]`);
+  fc.push(`[pad]${Array.from({ length: n }, (_, i) => `[t${i}]`).join('')}amix=inputs=${n + 1}:normalize=0:duration=first,loudnorm=I=${sound.lufs ?? -26}:TP=-3:LRA=11[aout]`);
+  ff([...a, '-filter_complex', fc.join(';'), '-map', '[aout]', '-t', T, '-ar', '48000', audio]);
+} else {
   const a = ['-f', 'lavfi', '-t', String(total), '-i', 'anullsrc=r=48000:cl=stereo'];
   const fc = [];
   voice.forEach((v, i) => { a.push('-i', v.file); fc.push(`[${i + 1}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${Math.round(v.at * 1000)}:all=1[a${i}]`); });
@@ -244,7 +265,7 @@ ff(['-f', 'concat', '-safe', '0', '-i', cleanList, '-i', audio, '-i', srtPath, '
 const dur = probe(main);
 console.log(`\n${path.relative(ROOT, main)}  ${fmtClock(dur)} (${dur.toFixed(2)} s, limit ${fmtClock(max)})`);
 console.log(`${path.relative(ROOT, silent)}\n${path.relative(ROOT, clean)}\n${path.relative(ROOT, srtPath)}  (${cues.length} captions)`);
-console.log(`Voice files used: ${voice.length ? voice.map((v) => path.relative(ROOT, v.file)).join(', ') : 'none (silent track)'}`);
+console.log(`Voice files used: ${voice.length ? voice.map((v) => path.relative(ROOT, v.file)).join(', ') : sound ? 'none (synthesized sound design: pad + ' + (sound.tones ?? []).length + ' tones)' : 'none (silent track)'}`);
 if (draft) {
   console.log(`\nDRAFT. Missing footage (${missingShots.length}):`);
   for (const s of missingShots) console.log(`  ${s.id.padEnd(5)} ${fmtClock(s.start)}  videos/inbox/${s.file}.mov  (${s.source}, ${s.dur} s)`);
