@@ -4,7 +4,7 @@ Deadline: **Nov 30, 2026, 2:00 PM PT** (Dec 1, 03:00 UTC+5). Internal: code-comp
 Nov 29 video and polish, Nov 30 buffer.
 Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`.
 
-## STATUS (updated Nov 29, 14:45 UTC+5): FINAL PRODUCT PUSH
+## STATUS (updated Nov 29, 19:30 UTC+5): FINAL VIDEO, SUBMIT TONIGHT
 
 Feature freeze: **Nov 29, 18:00 Almaty**. After that only bug fixes, then the video is re-recorded. Quota/Maps skipped (owner, Nov 28).
 
@@ -21,7 +21,7 @@ Feature freeze: **Nov 29, 18:00 Almaty**. After that only bug fixes, then the vi
 | Judge #7 (13:30) | ✅ fixed, live (fdf6417) | Tech 4 · Design 4 · Impact 3 · Idea 4. Fixed: walkthrough unreadable/cropped → clean 3:2 captures at full width (new Nov 29 run: 111 m → Safe to post; offline 128 km); new step "No location data: nothing sent" (the door sample opens it); hero ring ends at the measured 111 m; Safe to post explained; eval counts explained; "a floor" line; README gallery + test counts current; a hung cloud try skips to the next model. Later (after freeze, if time): dark-mode screenshots, privacy-diagram spacing |
 | Final real run (Nov 29, 13:20) | ✅ live | Zlín on the final design: cloud 117 m (gemini-4-hydrogen) → hide 2 clues → nothing readable left, nothing sent → Safe to post; offline 143 km on the device, labelled. Walkthrough + landing use these shots; ranges now 117–352 m (9 online runs). Fixed: a hung cloud try waits 30 s, not 60 s; clue tags above boxes; preview grey = saved grey. The hosted site refused the automated browser again (bot check, 139 km on-device fallback), so NEEDS JAKE 6 matters for judges. Final judge running |
 | Nov 29 10:30 check | ✅ | Web 117 tests + tsc + lint green; iOS 80 unit tests green; git history scan: no keys, tokens or private files; rules checklist re-ticked (the Devpost rules page blocks automated reading, so NEEDS JAKE 5.7). No new photos or footage yet. Next: 13:17 fresh real run → new walkthrough screenshots + numbers, then the final judge |
-| Demo video | paused | Re-record after the freeze (Nov 29, 18:00) |
+| Demo video (final) | review round 2 fixes | `videos/final/tell-demo-final.mp4` (~2:30, 1080p30), srt, thumbnail. New takes 18:00–18:15: cloud 491 m (hydrogen, 3 lines) → hide → nothing sent → Safe to post; offline 123 km on device; iOS Simulator 346 m. 3 cloud checks. Review #1 (Tech 4 · Design 4 · Impact 3 · Idea 4) fixed; review #2 (4·3·3·4) fixes in progress: sound bed, caption speed, accuracy wording, real clicks |
 
 <details><summary>Earlier status notes</summary>
 
@@ -91,7 +91,7 @@ Nothing blocks the work right now. In order of when it matters:
    Not your own home: the video would show where you live.
 3. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
 4. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
-5. **Nov 30: the submission day, in this exact order (~1.5 h; the hard deadline is Dec 1, 03:00 Almaty = Nov 30, 2:00 PM PT. Aim to finish by Nov 30, 22:00 Almaty).**
+5. **Submission (owner chose tonight, Nov 29; steps + every Devpost field in `docs/submission-checklist.md` → "Tonight"). Older plan, same order (~1.5 h; the hard deadline is Dec 1, 03:00 Almaty = Nov 30, 2:00 PM PT. Aim to finish by Nov 30, 22:00 Almaty).**
    1. Watch the final video I leave in `~/tell/videos/` (the name will be in STATUS). Tell me anything to change (10 min).
    2. Optional: record your voice-over and/or the iPhone shot (item 3) and drop them in `~/tell/videos/inbox/`. I rebuild the video with them (30 min).
    3. Upload the video to YouTube as **Public** (not Unlisted), English title, length ≤ 3:00. Copy the link (10 min).
