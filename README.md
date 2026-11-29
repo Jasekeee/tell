@@ -2,7 +2,7 @@
 
 **See how close a stranger could get before you post.**
 
-**Live: https://tell-hybrid.web.app** · desktop Chrome with on-device AI ([setup](#try-it)) · Apache-2.0
+**Live: https://tell-hybrid.web.app** · desktop Chrome with on-device AI ([setup](#try-it)) · **Demo video (2:40): https://youtu.be/5CHZk57Z0_w** · Apache-2.0
 
 A house number by the door, a street sign behind the car, a school name on a backpack. Strangers don't need
 your GPS; they read the background. Tell reads your photo **on your device**, sends **only the words it found**

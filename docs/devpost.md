@@ -1,6 +1,6 @@
 # Devpost write-up
 
-> Nov 29. Ready to paste into the Devpost form. The only open field is the **video URL** (marked [update]). Written for
+> Nov 29. Ready to paste into the Devpost form. Every field is filled in, including the video. Written for
 > today's state: iOS verified in the Simulator, Maps grounding off. If the physical-iPhone test or the Maps test happens
 > before submitting, change the two lines that say so (search "Simulator" and "Maps grounding"). Every number here comes
 > from our own measurements (`results/REPORT.md`, and the Nov 26–29 live runs on the Zlín sample) or from the code. Don't
@@ -16,7 +16,7 @@
 | New or existing project | New. Built during the submission period (first commit Nov 23, 2026), with an AI coding assistant. No pre-existing code |
 | Code | https://github.com/Jasekeee/tell (Apache-2.0) |
 | Try it out | https://tell-hybrid.web.app (and the GitHub repo) |
-| Video | [update: public YouTube link, ≤ 3:00] |
+| Video | https://youtu.be/5CHZk57Z0_w (2:40) |
 
 **One-liner:** Before you post a photo, see how close a stranger could get. On-device AI reads it for clues, only
 the words go to a stranger in the cloud, and your device measures how close the guess landed. The photo never leaves.
@@ -251,4 +251,4 @@ Add `grounding-with-google-maps` only if Maps is switched on before submitting.
 
 - Code: https://github.com/Jasekeee/tell
 - Live demo: https://tell-hybrid.web.app
-- Video: [update: public YouTube link]
+- Video: https://youtu.be/5CHZk57Z0_w

@@ -11,7 +11,7 @@ import { checkReader, type ReaderState } from './reader';
 import { MOCK_DEVICE } from './engine';
 import { SAMPLES, type Sample } from './samples';
 import * as I from './icons';
-import { REPO_URL } from './links';
+import { DEMO_VIDEO_URL, REPO_URL } from './links';
 
 
 export interface LandingProps {
@@ -568,6 +568,13 @@ function Footer() {
               GitHub: github.com/Jasekeee/tell
             </a>
           </li>
+          {DEMO_VIDEO_URL && (
+            <li>
+              <a className="l-foot-link" href={DEMO_VIDEO_URL} target="_blank" rel="noopener noreferrer">
+                Demo video (2:40)
+              </a>
+            </li>
+          )}
           <li>Apache-2.0</li>
           <li>Built with Firebase AI Logic</li>
           <li>Made for #BuildHybridAI, 2026.</li>

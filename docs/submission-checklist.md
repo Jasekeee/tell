@@ -84,7 +84,7 @@ Status key: **done** = verified in the repo today · **pending (who)** = still t
 | # | Requirement | Status | Evidence / what's left |
 |---|---|---|---|
 | C1 | **Select at least one platform** for the submission | pending (owner) | **Web/Chrome**. Add **iOS** only if the iOS app works and is in the video |
-| C2 | **Text description:** how Firebase AI Logic is used, features, value proposition | done | `docs/devpost.md`. Fill its last `[update]` lines first |
+| C2 | **Text description:** how Firebase AI Logic is used, features, value proposition | done | `docs/devpost.md`. All fields filled, video link included (Nov 29) |
 | C3 | **Code repo URL (GitHub/GitLab)** with all source, assets and instructions; states the value proposition; **Firebase AI Logic imported and actually called at runtime** | done | https://github.com/Jasekeee/tell. README: hero, "Try it", "Run it", "Where Firebase is used" with line links to the calls |
 | C4 | **Repo must be public** | pending (owner, Nov 30) | Private today. Make it public on Nov 30 **before** submitting. `results/REPORT.md` is tracked, so the README eval links work once public |
 | C5 | **Open-source license file, detectable and visible in the About section** (Apache preferred) | done | `LICENSE` is the unmodified Apache-2.0 text. `gh repo view` reports `licenseInfo: apache-2.0`, so GitHub detects it. It shows in About once the repo is public |
