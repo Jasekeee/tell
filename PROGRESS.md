@@ -97,15 +97,15 @@ Nothing blocks the work right now. In order of when it matters:
    6. Open the repo page: the right-hand "About" box must show **Apache-2.0 license**. Tell me "public", and I re-check every README link (5 min).
    7. Open https://firebasehybridaihackathon.devpost.com/rules once yourself: the site blocks my automated reader, so my checklist (`docs/submission-checklist.md`) is from Nov 26. Tell me if anything looks new (5 min).
    8. Devpost → the hackathon → **Enter a Submission**: copy the fields from `docs/devpost.md`; platform **Web/Chrome** (add iOS only if it ran on your iPhone); video link; repo link; "Try it out": https://tell-hybrid.web.app. Then **Submit** (20 min).
-7. **Optional, 3 min: make Google's bot check less strict.** On the live site, Google's security check (App Check with reCAPTCHA)
+6. **Optional, 3 min: make Google's bot check less strict.** On the live site, Google's security check (App Check with reCAPTCHA)
    sometimes refuses my automated test browser. Tell then runs the weaker on-device stranger, clearly labelled. Real visitors usually pass,
    but judges might hit it too. Firebase console → tell-hybrid → **App Check** → **Apps** → "Tell Web" → **reCAPTCHA Enterprise** → the
    **risk score threshold** (default 0.5) → set it to **0.3** → Save. Tell me "threshold done".
-8. **Decision: judging week (Dec 10–16) cloud limit.** Google's free tier allows only **20 stranger tests per day** on the main
+7. **Decision: judging week (Dec 10–16) cloud limit.** Google's free tier allows only **20 stranger tests per day** on the main
    model for the whole project (web + iPhone + all judges), then smaller daily caps on two backup models. After that, Tell still
    works but the stranger runs on the device (weaker, clearly labelled). Options: (a) accept that; (b) keep a billing account on
    tell-hybrid during judging with a $5 budget alert (cost is likely cents). This is your money, so your call. **My recommendation: (b) if you can.**
-9. **Still open, optional:** the 5-photo false-clue check by eye (`results/manual-check.md`).
+8. **Still open, optional:** the 5-photo false-clue check by eye (`results/manual-check.md`).
 
 (Dropped Nov 28: the billing / Maps steps, because you skipped quota and Maps; the "recorded run" decision, because the no-AI page now shows real screenshots; the old video-v8 review, because the video is re-recorded after the freeze.)
 
