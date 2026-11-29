@@ -4,7 +4,7 @@ Deadline: **Nov 30, 2026, 2:00 PM PT** (Dec 1, 03:00 UTC+5). Internal: code-comp
 Nov 29 video and polish, Nov 30 buffer.
 Resume protocol: read CLAUDE.md, then this file, then `git log --oneline | head`.
 
-## STATUS (updated Nov 29, 00:30 UTC+5): FINAL PRODUCT PUSH
+## STATUS (updated Nov 29, 10:30 UTC+5): FINAL PRODUCT PUSH
 
 Feature freeze: **Nov 29, 18:00 Almaty**. After that only bug fixes, then the video is re-recorded. Quota/Maps skipped (owner, Nov 28).
 
@@ -17,6 +17,7 @@ Feature freeze: **Nov 29, 18:00 Almaty**. After that only bug fixes, then the vi
 | QA #1 + #2 (hosted, Nano Chrome) | ✅ fixed | #1: on-device fallback overwrote a cloud answer; "no guess" at 0,0 shown as 5,728 km; sign-in request racing into reading; empty re-check spent a call. #2: rough sign read not hidden (1 of 3 runs), telemetry after an App Check 403, failed attempts unlabelled, duplicate sent lines, no feedback on slow sample load. All fixed, tested, live |
 | Judge #6 (whole entry) | ✅ fixed | Tech 4 · Design 4 · Impact 3 · Idea 4. Fixed: real-run walkthrough for browsers without on-device AI, a partial read is never "Safe to post", clue type labels, no-GPS photos send nothing (never "Safe to post"), iOS framed as a bonus port |
 | Judge #5 (live landing) | ✅ fixed | Tech 4 · Design 3 · Impact 3 · Idea 4 → top 5 fixed and live. Next judge after the QA fixes |
+| Nov 29 10:30 check | ✅ | Web 117 tests + tsc + lint green; iOS 80 unit tests green; git history scan: no keys, tokens or private files; rules checklist re-ticked (the Devpost rules page blocks automated reading, so NEEDS JAKE 5.7). No new photos or footage yet. Next: 13:17 fresh real run → new walkthrough screenshots + numbers, then the final judge |
 | Demo video | paused | Re-record after the freeze (Nov 29, 18:00) |
 
 <details><summary>Earlier status notes</summary>
@@ -87,8 +88,15 @@ Nothing blocks the work right now. In order of when it matters:
    Not your own home: the video would show where you live.
 3. **Real iPhone footage + optional voice-over (~30 min).** The shot list is in docs/video.md. Put files in `~/tell/videos/inbox/` with the names the video script asks for.
 4. **Before filming in the Gemini Nano Chrome:** that Chrome profile has crypto-wallet extensions installed (they load on every page). Turn them off in `chrome://extensions` (in the Chrome window that opens from `npm run eval:chrome`) or tell me to record without them.
-5. **Nov 30, before submitting (5 min):** GitHub → Jasekeee/tell → Settings → Change visibility → **Public**. Then check that "Apache-2.0 license" shows in the About box.
-6. **Nov 30: submit on Devpost (~20 min).** Copy-paste fields from `docs/devpost.md`; upload the video to YouTube as Public (≤ 3:00).
+5. **Nov 30: the submission day, in this exact order (~1.5 h; the hard deadline is Dec 1, 03:00 Almaty = Nov 30, 2:00 PM PT. Aim to finish by Nov 30, 22:00 Almaty).**
+   1. Watch the final video I leave in `~/tell/videos/` (the name will be in STATUS). Tell me anything to change (10 min).
+   2. Optional: record your voice-over and/or the iPhone shot (item 3) and drop them in `~/tell/videos/inbox/`. I rebuild the video with them (30 min).
+   3. Upload the video to YouTube as **Public** (not Unlisted), English title, length ≤ 3:00. Copy the link (10 min).
+   4. Paste the YouTube link to me. I put it into the app, the README and `docs/devpost.md`, then redeploy (10 min, me).
+   5. GitHub → Jasekeee/tell → Settings → Change visibility → **Public** (2 min).
+   6. Open the repo page: the right-hand "About" box must show **Apache-2.0 license**. Tell me "public", and I re-check every README link (5 min).
+   7. Open https://firebasehybridaihackathon.devpost.com/rules once yourself: the site blocks my automated reader, so my checklist (`docs/submission-checklist.md`) is from Nov 26. Tell me if anything looks new (5 min).
+   8. Devpost → the hackathon → **Enter a Submission**: copy the fields from `docs/devpost.md`; platform **Web/Chrome** (add iOS only if it ran on your iPhone); video link; repo link; "Try it out": https://tell-hybrid.web.app. Then **Submit** (20 min).
 7. **Optional, 3 min: make Google's bot check less strict.** On the live site, Google's security check (App Check with reCAPTCHA)
    sometimes refuses my automated test browser. Tell then runs the weaker on-device stranger, clearly labelled. Real visitors usually pass,
    but judges might hit it too. Firebase console → tell-hybrid → **App Check** → **Apps** → "Tell Web" → **reCAPTCHA Enterprise** → the
