@@ -64,6 +64,36 @@ final class RecUITests: XCTestCase {
         mark("end")
     }
 
+    /// FINAL film (Nov 29): Zlín sample ONLINE (1 stranger check through Firebase AI Logic): reading → result (held) →
+    /// scroll to the clues → Hide (the numbered boxes, held). No Proof page. -devSample only: no DEV pill.
+    func testFinal() {
+        let app = tell(["-devSample", "e02"])
+        _ = app.staticTexts["Reading your photo on this device"].waitForExistence(timeout: 30); mark("reading")
+        XCTAssert(app.staticTexts["What gives it away"].waitForExistence(timeout: 300)); mark("result")
+        sleep(8)
+        scroll(app, 0.25); sleep(3); mark("result scrolled")
+        let hide = button(app, startingWith: "Hide ")
+        scrollTo(app, hide); sleep(2)
+        hide.tap(); mark("fix")
+        XCTAssert(app.staticTexts["Hide what gives it away"].waitForExistence(timeout: 10))
+        sleep(7)
+        mark("end")
+    }
+
+    /// FINAL film, hide screen only: Zlín sample with -cloudOff YES (no cloud call; the covers come from the on-device
+    /// reading, the same either way) → Hide → hold. Held long because simctl drops the last seconds of a recording.
+    func testFix() {
+        let app = tell(["-devSample", "e02", "-cloudOff", "YES"])
+        XCTAssert(app.staticTexts["What gives it away"].waitForExistence(timeout: 300)); mark("result")
+        sleep(2)
+        let hide = button(app, startingWith: "Hide ")
+        scrollTo(app, hide); sleep(1)
+        hide.tap(); mark("fix")
+        XCTAssert(app.staticTexts["Hide what gives it away"].waitForExistence(timeout: 10))
+        sleep(25)
+        mark("end")
+    }
+
     /// Zlín sample, no cloud at all: real Apple on-device reader + on-device stranger → result → proof → hide.
     func testOnDevice() {
         let app = tell(["-devSample", "e02", "-cloudOff", "YES"])

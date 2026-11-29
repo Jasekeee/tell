@@ -19,21 +19,24 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 inbox="$root/videos/inbox"
 mkdir -p "$inbox/old"
 out="$inbox/$name.mov"
+SIM_NAME="${SIM_NAME:-iPhone 18 Pro Max}"
+dev="$(xcrun simctl list devices booted | grep -F "    $SIM_NAME (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
+[[ -n "$dev" ]] || { echo "Simulator \"$SIM_NAME\" is not booted."; exit 1; }
 
 if ! xcrun simctl list devices booted | grep -q Booted; then
   echo "No Simulator is booted. Start the app in Xcode (or: xcrun simctl boot <device>) first."; exit 1
 fi
 [[ -f "$out" ]] && mv "$out" "$inbox/old/$name.$(date +%Y%m%d-%H%M%S).mov"
 
-xcrun simctl status_bar booted override --time "9:41" --batteryState charged --batteryLevel 100 \
+xcrun simctl status_bar "$dev" override --time "9:41" --batteryState charged --batteryLevel 100 \
   --cellularMode active --cellularBars 4 --wifiBars 3 --operatorName "" || true
-restore() { xcrun simctl status_bar booted clear >/dev/null 2>&1 || true; }
+restore() { xcrun simctl status_bar "$dev" clear >/dev/null 2>&1 || true; }
 trap restore EXIT
 
 echo "Recording the Simulator to ${out#$root/}. Press Ctrl+C to stop."
 # --force overwrites; h264 so ffmpeg and QuickTime both read it. SIGINT makes simctl finish the file cleanly.
 trap 'echo' INT   # a handler (not ignore), so simctl still gets Ctrl+C but this script carries on
-xcrun simctl io booted recordVideo --codec=h264 --force "$out" || true
+xcrun simctl io "$dev" recordVideo --codec=h264 --force "$out" || true
 trap - INT
 if [[ -s "$out" ]]; then
   echo "Saved ${out#$root/} ($(ffprobe -v error -show_entries format=duration -of csv=p=0 "$out" | cut -d. -f1) s). Run: node video/assemble.mjs"

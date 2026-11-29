@@ -10,11 +10,12 @@
 set -euo pipefail
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 name="$1"; test="$2"
+export SIM_NAME="${SIM_NAME:-iPhone 18 Pro Max}"   # two Simulators can be booted: always name the device
 root="$(cd "$(dirname "$0")/.." && pwd)"
-drv="$root/video/sim-driver"; dd="$root/videos/build/sim-dd"; inbox="$root/videos/inbox"; mkdir -p "$inbox"
+drv="$root/video/sim-driver"; dd="$root/videos/sim-dd-${SIM_NAME// /-}"; inbox="$root/videos/inbox"; mkdir -p "$inbox"  # sim-dd: outside videos/build, which assemble.mjs wipes
 if [[ ! -d "$dd/Build/Products" ]]; then
   (cd "$drv" && xcodegen generate -q && xcodebuild build-for-testing -project TellRec.xcodeproj -scheme RecUITests \
-    -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath "$dd" -quiet)
+    -destination "platform=iOS Simulator,name=$SIM_NAME" -derivedDataPath "$dd" -quiet)
 fi
 xctestrun="$(ls "$dd"/Build/Products/*.xctestrun | head -1)"
 raw="$root/videos/build/$name.marks.raw"; rm -f "$raw"; log="$root/videos/build/$name.rec.log"
@@ -24,9 +25,9 @@ rec=$!
 n=0; until grep -q "Recording started" "$log" 2>/dev/null || [ $n -ge 50 ]; do sleep 0.2; n=$((n+1)); kill -0 $rec 2>/dev/null || { cat "$log"; exit 1; }; done
 t0=$(python3 -c 'import time; print(time.time())')
 TEST_RUNNER_REC_MARKS="$raw" xcodebuild test-without-building -xctestrun "$xctestrun" \
-  -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:"RecUITests/RecUITests/$test" -quiet || echo "TEST FAILED (keeping the recording)"
-sleep 1
-pkill -INT -f "simctl io booted recordVideo" || true
+  -destination "platform=iOS Simulator,name=$SIM_NAME" -only-testing:"RecUITests/RecUITests/$test" -quiet || echo "TEST FAILED (keeping the recording)"
+sleep 8  # simctl drops the last seconds of a recording: keep filming after the test ends
+pkill -INT -f "simctl io .* recordVideo" || true
 wait $rec || true
 cat "$log"
 python3 - "$raw" "$t0" "$inbox/$name.marks.tsv" <<'PY'

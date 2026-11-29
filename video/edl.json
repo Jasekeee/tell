@@ -1,0 +1,656 @@
+{
+ "_readme": "FINAL film edit list (Nov 29). Run: node video/assemble.mjs --final --frames. Every segment lasts exactly `dur` seconds. Clip segments start at a marker of their take (`mark` + `off` seconds; markers in videos/inbox/<file>.take.json, or <file>.marks.tsv for Simulator takes). Crops are in 1920x1080 units; hi-DPI takes (2880x1620) are cropped at full resolution. Fill `vars` only from a real take's .take.json (or a source named in the note).",
+ "output": "tell-demo-final",
+ "maxSeconds": 179,
+ "flags": {},
+ "takes": {
+  "final": "Nov 29, 18:01 Almaty. record-web.mjs --shot final --zoom 1.25 --scale 1.5 --save on http://localhost:5173/?live=1 in the eval Chrome (Nano available). App sample (Zlín). Reading 21.5 s + 6.9 s on_device (Gemini Nano in Chrome); stranger gemini-4-hydrogen in_cloud 8.0 s, 3 lines sent → 491 m (District). Hide → check again: nothing readable left, stranger not asked (0 calls) → Safe to post → saved. 1 cloud call.",
+  "final-offline": "Nov 29, 18:05. record-web.mjs --shot final-offline --zoom 1.25 --scale 1.5 on https://tell-hybrid.web.app/ (assets pre-cached, then this tab offline). Reading on_device; stranger test on_device Gemini Nano (in Chrome) 6.8 s + 5.7 s → 123 km (Country). 0 cloud calls.",
+  "refusal-final": "Nov 29, 18:07. record-web.mjs --launch --no-cursor --shot refusal-final --zoom 1.25 --photo public/samples/zlin-street-sign.jpg on the hosted site: throwaway headless Chrome (no on-device model) → 'This browser can't read photos on the device … We won't upload your photo.' 0 cloud calls.",
+  "sim-final": "Nov 29, ~18:14. video/record-sim-take.sh sim-final testFinal on the iPhone 18 Pro Max Simulator (iOS 27.2), -devSample e02 only (no pill/banner). Stranger in_cloud via Firebase AI Logic (2 lines, 40.8 s) → 346 m measured on the phone; Hide screen (the .mov's last frames). 1 cloud check. A first try (18:09, 347 m, 1 check) lost its hide screen and is in inbox/old."
+ },
+ "vars": {
+  "hook_distance": {
+   "value": "491 m",
+   "note": "final.take.json, snap 'result': 'The stranger’s best guess landed 491m … measured on this device.' (gemini-4-hydrogen, in_cloud, 8.0 s; strip: 3 lines of text)"
+  },
+  "stranger_thought": {
+   "value": "street level",
+   "note": "final take, Proof at marker 'stranger said': 'The stranger thought: Street level, within about 500 m … Measured on this device: 491 m from the real place (District level).'"
+  },
+  "cloud_range": {
+   "value": "111–491 m",
+   "note": "min 111 m (README, Nov 29), max 491 m (this take, final.take.json)"
+  },
+  "cloud_runs": {
+   "value": "Twelve",
+   "note": "README 'Measured live' cloud row: eleven runs Nov 26–29 (246; 157, 352, 337, 293, 222, 117, 287; 117, 111, 192 m) + this video's take (491 m)"
+  },
+  "offline_distance": {
+   "value": "123 km",
+   "note": "final-offline.take.json, snap 'offline result' (ledger: Stranger test on_device Gemini Nano (in Chrome))"
+  },
+  "offline_range": {
+   "value": "11–166 km",
+   "note": "README 'SDK fallback to Gemini Nano (offline)' row: 103, 11, 132, 69, 166, 143, 128 km + this take 123 km (eight runs)"
+  }
+ },
+ "segments": [
+  {
+   "id": "h1",
+   "kind": "clip",
+   "file": "final",
+   "mark": "first chip",
+   "off": -2.5,
+   "dur": 5.5,
+   "what": "Hook: the Zlín photo being read on the device, clue chips appearing.",
+   "crop": {
+    "fit": true
+   },
+   "captions": [
+    {
+     "t": 0.3,
+     "d": 5.0,
+     "text": "You turned off location."
+    }
+   ]
+  },
+  {
+   "id": "h2",
+   "kind": "clip",
+   "file": "final",
+   "mark": "result",
+   "off": 0,
+   "dur": 5,
+   "what": "Result: the ring shrinks onto the measured distance.",
+   "crop": {
+    "fit": true
+   },
+   "captions": [
+    {
+     "t": 0.3,
+     "d": 4.5,
+     "text": "Your photo still tells."
+    }
+   ]
+  },
+  {
+   "id": "h3",
+   "kind": "clip",
+   "file": "final",
+   "mark": "result",
+   "off": 4.5,
+   "dur": 5,
+   "what": "Zoom on the number: 'The stranger's best guess landed N m from where this photo was taken, measured on this device'.",
+   "crop": {
+    "x": 1040,
+    "y": 150,
+    "w": 900,
+    "h": 412
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 4.6,
+     "text": "A stranger got within {{hook_distance}}, from three lines of text in it."
+    }
+   ]
+  },
+  {
+   "id": "h4",
+   "kind": "card",
+   "dur": 4.5,
+   "card": {
+    "template": "title"
+   },
+   "captions": []
+  },
+  {
+   "id": "w1",
+   "kind": "card",
+   "dur": 8,
+   "card": {
+    "template": "who",
+    "title": "You don't need GPS to find someone.",
+    "people": [
+     {
+      "h": "Parents",
+      "p": "The first-day-of-school photo at the front door: <b>the house number</b>, the school crest."
+     },
+     {
+      "h": "Sellers and renters",
+      "p": "The listing photo: <b>the street sign</b> outside, the view from the window."
+     },
+     {
+      "h": "Anyone posting from home",
+      "p": "Location turned off, and still <b>a shop sign</b> or a landmark in the corner of the photo."
+     }
+    ]
+   },
+   "captions": [
+    {
+     "t": 0.3,
+     "d": 3.6,
+     "text": "A house number or a street sign can be enough."
+    },
+    {
+     "t": 4.1,
+     "d": 3.7,
+     "text": "Tell finds them before a stranger does."
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "kind": "card",
+   "dur": 7.5,
+   "card": {
+    "template": "stat",
+    "pre": "{{cloud_runs}} online runs on the same street photo:",
+    "value": "{{cloud_range}}",
+    "post": "how close the cloud stranger got, from a few lines of text. Measured on the device, against the photo's own location data.",
+    "src": "Our own measurements, Nov 26–29 (README, 'Measured live'), including the run in this video."
+   },
+   "captions": [
+    {
+     "t": 0.3,
+     "d": 7.0,
+     "text": "Every run, it landed within a few hundred metres."
+    }
+   ]
+  },
+  {
+   "id": "x0",
+   "kind": "card",
+   "dur": 7,
+   "card": {
+    "template": "split"
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 6.6,
+     "text": "So the seeing happens on your device. Only the words go to the cloud."
+    }
+   ]
+  },
+  {
+   "id": "a1",
+   "kind": "clip",
+   "file": "final",
+   "mark": "reading screen",
+   "off": 3.0,
+   "dur": 6.5,
+   "what": "Reading screen: 'Reading the whole photo · On this device', 'Looking closer at 4 parts'.",
+   "crop": {
+    "x": 660,
+    "y": 120,
+    "w": 1240,
+    "h": 568
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 6.1,
+     "text": "1 · Read on your device: Gemini Nano, ONLY_ON_DEVICE."
+    }
+   ]
+  },
+  {
+   "id": "a2",
+   "kind": "clip",
+   "file": "final",
+   "mark": "proof",
+   "off": 0.8,
+   "dur": 4.2,
+   "what": "Proof: '0 network requests while reading your photo'.",
+   "crop": {
+    "x": 170,
+    "y": 190,
+    "w": 1100,
+    "h": 504
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 3.8,
+     "text": "0 network requests while it reads. Tell counts them."
+    }
+   ]
+  },
+  {
+   "id": "b1",
+   "kind": "clip",
+   "file": "final",
+   "mark": "sent lines",
+   "off": 0.0,
+   "dur": 5.5,
+   "what": "Proof: 'Sent to the cloud', the numbered lines exactly as sent.",
+   "crop": {
+    "w": 900,
+    "h": 412,
+    "keys": [
+     {
+      "t": 0.4,
+      "x": 955,
+      "y": 80
+     },
+     {
+      "t": 3.0,
+      "x": 955,
+      "y": 350
+     }
+    ]
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 3.2,
+     "text": "2 · Only these words go to Gemini in the cloud, through Firebase AI Logic."
+    },
+    {
+     "t": 3.6,
+     "d": 1.8,
+     "text": "No photo. No GPS."
+    }
+   ]
+  },
+  {
+   "id": "c1",
+   "kind": "clip",
+   "file": "final",
+   "mark": "stranger said",
+   "off": 0.2,
+   "dur": 6.2,
+   "what": "Proof: 'What the stranger said, and what your device measured'.",
+   "crop": {
+    "x": 175,
+    "y": 90,
+    "w": 820,
+    "h": 376
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 2.2,
+     "text": "3 · Your device checks the cloud."
+    },
+    {
+     "t": 2.6,
+     "d": 3.5,
+     "text": "The stranger claimed {{stranger_thought}}. The device measured {{hook_distance}}: district level."
+    }
+   ]
+  },
+  {
+   "id": "c2",
+   "kind": "clip",
+   "file": "final",
+   "mark": "steps table",
+   "off": 0.2,
+   "dur": 4.3,
+   "what": "Proof: 'Every step, and where it ran (reported by the SDK)'.",
+   "crop": {
+    "x": 190,
+    "y": 392,
+    "w": 1500,
+    "h": 688
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 3.95,
+     "text": "Every step says where it ran, as the SDK reports it."
+    }
+   ]
+  },
+  {
+   "id": "m1",
+   "kind": "card",
+   "dur": 9.5,
+   "card": {
+    "template": "modes"
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 4.4,
+     "text": "“Prefer on-device” would quietly upload the photo when the model is missing."
+    },
+    {
+     "t": 4.8,
+     "d": 4.5,
+     "text": "So pixels are on-device only. Only the text-only stranger may fall back."
+    }
+   ]
+  },
+  {
+   "id": "r1",
+   "kind": "clip",
+   "file": "refusal-final",
+   "dur": 3.5,
+   "what": "A browser with no on-device model: the refusal screen, 'We won't upload your photo.'",
+   "crop": {
+    "x": 50,
+    "y": 230,
+    "w": 1000,
+    "h": 458
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 3.1,
+     "text": "No local model? Tell refuses instead of uploading."
+    }
+   ],
+   "in": 6.0
+  },
+  {
+   "id": "d1",
+   "kind": "clip",
+   "file": "final-offline",
+   "mark": "result",
+   "off": 0,
+   "dur": 6.0,
+   "what": "OFFLINE (hosted site, this tab offline): the on-device stranger's result.",
+   "crop": {
+    "x": 900,
+    "y": 110,
+    "w": 1020,
+    "h": 468
+   },
+   "badge": {
+    "icon": "offline",
+    "text": "Offline",
+    "pos": "top-left"
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 2.8,
+     "text": "4 · Offline, the photo is still read on the device."
+    },
+    {
+     "t": 3.1,
+     "d": 2.75,
+     "text": "The stranger falls back to Gemini Nano, on the device."
+    }
+   ]
+  },
+  {
+   "id": "d2",
+   "kind": "clip",
+   "file": "final-offline",
+   "mark": "offline proof",
+   "off": 8.6,
+   "dur": 3.6,
+   "what": "OFFLINE Proof: 'Every step': Stranger test on_device, Gemini Nano.",
+   "crop": {
+    "x": 190,
+    "y": 392,
+    "w": 1500,
+    "h": 688
+   },
+   "badge": {
+    "icon": "offline",
+    "text": "Offline",
+    "pos": "top-left"
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 3.3,
+     "text": "Labelled on-device and weaker: it never says “Safe to post”."
+    }
+   ]
+  },
+  {
+   "id": "f1",
+   "kind": "clip",
+   "file": "final",
+   "mark": "fix screen",
+   "off": 0.3,
+   "dur": 8,
+   "what": "Hide screen: tight grey covers on the sign and the number, each tagged with its clue number, 'Hidden'.",
+   "crop": {
+    "x": 30,
+    "y": 140,
+    "w": 960,
+    "h": 440
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 3.4,
+     "text": "Fix it: hide only the clues."
+    },
+    {
+     "t": 3.8,
+     "d": 4.0,
+     "text": "Flat grey covers, each tagged with its clue number."
+    }
+   ]
+  },
+  {
+   "id": "f2",
+   "kind": "clip",
+   "file": "final",
+   "mark": "check again",
+   "off": -0.8,
+   "dur": 5.5,
+   "what": "'Hide and check again' → 'Checking the photo as you'll post it'.",
+   "crop": {
+    "fit": true
+   },
+   "captions": [
+    {
+     "t": 0.4,
+     "d": 4.9,
+     "text": "Tell reads it again and asks the stranger again."
+    }
+   ]
+  },
+  {
+   "id": "f3",
+   "kind": "clip",
+   "file": "final",
+   "mark": "after",
+   "off": 0,
+   "dur": 4.5,
+   "what": "After: 'No guess', 'Safe to post'.",
+   "crop": {
+    "x": 720,
+    "y": 120,
+    "w": 1200,
+    "h": 550
+   },
+   "captions": [
+    {
+     "t": 0.3,
+     "d": 4.0,
+     "text": "Nothing readable left, so nothing is sent. Safe to post."
+    }
+   ]
+  },
+  {
+   "id": "f4",
+   "kind": "clip",
+   "file": "final",
+   "mark": "saved",
+   "off": -1.6,
+   "dur": 4.5,
+   "what": "'Save cleaned photo' → 'Saved'.",
+   "crop": {
+    "x": 720,
+    "y": 120,
+    "w": 1200,
+    "h": 550
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 4.2,
+     "text": "Save it: the grey stays, the location data is removed."
+    }
+   ]
+  },
+  {
+   "id": "p1",
+   "kind": "clip",
+   "file": "final",
+   "mark": "steps after",
+   "off": 0.2,
+   "dur": 6.5,
+   "what": "Proof after hiding: every step, both checks, timings and tries.",
+   "crop": {
+    "x": 190,
+    "y": 190,
+    "w": 1560,
+    "h": 715
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 6.1,
+     "text": "The proof page keeps every step, where it ran, and how long it took."
+    }
+   ]
+  },
+  {
+   "id": "i1",
+   "kind": "clip",
+   "source": "iphone-sim",
+   "file": "sim-final",
+   "mark": "reading",
+   "off": 8.0,
+   "dur": 5,
+   "what": "iPhone app (Simulator): 'Reading your photo on this device'.",
+   "crop": {
+    "fit": true
+   },
+   "badge": {
+    "text": "iPhone app (Simulator)",
+    "pos": "top-left"
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 4.6,
+     "text": "The same flow in the iPhone app (Simulator): read on the phone,"
+    }
+   ],
+   "srcCrop": {
+    "x": 0,
+    "y": 1620,
+    "w": 1320,
+    "h": 1248
+   }
+  },
+  {
+   "id": "i2",
+   "kind": "clip",
+   "source": "iphone-sim",
+   "file": "sim-final",
+   "mark": "result",
+   "off": 1.5,
+   "dur": 5.5,
+   "what": "iPhone app (Simulator): the result, measured on the phone.",
+   "crop": {
+    "fit": true
+   },
+   "badge": {
+    "text": "iPhone app (Simulator)",
+    "pos": "top-left"
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 5.1,
+     "text": "the stranger through Firebase AI Logic, measured on the phone,"
+    }
+   ],
+   "srcCrop": {
+    "x": 0,
+    "y": 1650,
+    "w": 1320,
+    "h": 1218
+   }
+  },
+  {
+   "id": "i3",
+   "kind": "clip",
+   "source": "iphone-sim",
+   "file": "sim-final",
+   "dur": 4.5,
+   "what": "iPhone app (Simulator): the numbered hide boxes.",
+   "crop": {
+    "fit": true
+   },
+   "badge": {
+    "text": "iPhone app (Simulator)",
+    "pos": "top-left"
+   },
+   "captions": [
+    {
+     "t": 0.2,
+     "d": 4.1,
+     "text": "and the same numbered covers."
+    }
+   ],
+   "in": 70.1,
+   "srcCrop": {
+    "x": 0,
+    "y": 430,
+    "w": 1320,
+    "h": 1330
+   }
+  },
+  {
+   "id": "e1",
+   "kind": "card",
+   "dur": 9.5,
+   "card": {
+    "template": "results",
+    "title": "Measured on the device",
+    "rows": [
+     {
+      "kind": "cloud",
+      "who": "Cloud stranger, online",
+      "how": "Gemini through Firebase AI Logic. {{cloud_runs}} runs, Nov 26–29, text only.",
+      "value": "{{cloud_range}}"
+     },
+     {
+      "kind": "dev",
+      "who": "On-device stranger, offline",
+      "how": "The SDK's fallback to Gemini Nano, eight runs. Nothing sent.",
+      "value": "{{offline_range}}"
+     },
+     {
+      "kind": "safe",
+      "who": "After hiding the clues",
+      "how": "This video's run: no words left to send, so no stranger was asked.",
+      "value": "Safe to post"
+     }
+    ],
+    "foot": "Built with Firebase AI Logic<span>·</span>on-device + cloud"
+   },
+   "captions": [
+    {
+     "t": 0.3,
+     "d": 9.0,
+     "text": "Built with Firebase AI Logic: Gemini Nano on the device, Gemini in the cloud."
+    }
+   ]
+  },
+  {
+   "id": "e2",
+   "kind": "card",
+   "dur": 6,
+   "fadeOut": 1.0,
+   "card": {
+    "template": "end"
+   },
+   "captions": []
+  }
+ ]
+}

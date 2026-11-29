@@ -32,7 +32,7 @@ const FPS = 30;
 const PAPER = '0xf4f7f5';
 // every segment is encoded as limited-range BT.709 yuv420p WITH tags: concat -c copy takes the first segment's tags,
 // and a full-range (JPEG-born) web segment first would make every card look grey
-const X264 = ['-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-r', String(FPS), '-g', String(FPS * 2), '-video_track_timescale', '15360'];
+const X264 = ['-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-preset', 'slow', '-crf', '10', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-r', String(FPS), '-g', String(FPS * 2), '-video_track_timescale', '15360'];
 
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
@@ -67,6 +67,15 @@ for (const s of segs) {
   if (s.kind === 'card') continue;
   s.footage = s.file ? findFile(INBOX, s.file, VIDEO_EXT) : undefined;
   if (!s.footage) missingShots.push(s);
+  // "mark": start at a marker of the take (videos/inbox/<file>.take.json, or .marks.tsv for Simulator takes) + "off" seconds
+  if (s.footage && s.mark) {
+    const tj = path.join(INBOX, `${s.file}.take.json`), tsv = path.join(INBOX, `${s.file}.marks.tsv`);
+    const marks = existsSync(tj) ? JSON.parse(readFileSync(tj, 'utf8')).markers
+      : existsSync(tsv) ? readFileSync(tsv, 'utf8').trim().split('\n').map((l) => { const [t, label] = l.split('\t'); return { t: Number(t) - (s.movOffset ?? 0), label }; }) : [];
+    const hit = marks.find((x) => x.label === s.mark);
+    if (!hit) { console.error(`${s.id}: no marker "${s.mark}" in ${s.file}`); process.exit(1); }
+    s.in = Math.max(0, +(hit.t + (s.off ?? 0)).toFixed(2));
+  }
 }
 const missingVars = [...new Set(segs.flatMap((s) => [...s.captions.flatMap((c) => usedVars(c.text)), ...Object.values(s.card ?? {}).flatMap((v) => (typeof v === 'string' ? usedVars(v) : []))]))].filter((k) => vars[k]?.value == null);
 const draft = missingShots.length > 0 || missingVars.length > 0;
@@ -107,12 +116,14 @@ if (flag('--cards-only')) { console.log(`PNGs in ${path.relative(ROOT, path.join
 // the top 1920x880 of the frame; the 200 px band below stays map paper and holds the captions, so they never cover
 // the app. Default size 1280x587 = 1.5x. Between keys the crop pans with an ease-in-out.
 const BAND = 200, CW = 1920, CH = 1080 - BAND;
-function cropFilter(c) {
-  if (!c) return '';
+function cropFilter(c, Z = 1) {
+  // Z: the footage's work scale (2880x1620 hi-DPI takes = 1.5). Crop numbers stay in 1920x1080 units.
+  if (!c) return Z === 1 ? '' : `,scale=1920:1080:flags=lanczos,setsar=1`;
   // fit: the whole frame, scaled to sit above the caption band (nothing cut off)
   if (c.fit) return `,scale=-2:${CH}:flags=lanczos,setsar=1,pad=1920:1080:(ow-iw)/2:0:color=${PAPER},drawbox=x=0:y=${CH}:w=1920:h=2:color=0xc3cec8:t=fill`;
-  const w = c.w ?? Math.round(CW / 1.5), h = c.h ?? Math.round((w * CH) / CW);
-  const keys = c.keys ?? [{ t: 0, x: c.x, y: c.y }];
+  const w0 = c.w ?? Math.round(CW / 1.5), h0 = c.h ?? Math.round((w0 * CH) / CW);
+  const w = Math.round(w0 * Z), h = Math.round(h0 * Z);
+  const keys = (c.keys ?? [{ t: 0, x: c.x, y: c.y }]).map((k) => ({ t: k.t, x: Math.round(k.x * Z), y: Math.round(k.y * Z) }));
   const axis = (k) => {
     let e = String(keys.at(-1)[k]);
     for (let i = keys.length - 2; i >= 0; i--) {
@@ -131,10 +142,13 @@ function buildSegment(s, withCaps) {
   let base;
   if (s.kind !== 'card' && s.footage) {
     if (s.in) inputs.push('-ss', String(s.in));
-    inputs.push('-t', String(s.dur), '-i', s.footage);
+    // "speed": 2 = plays twice as fast (the segment says so on screen with a badge)
+    inputs.push('-t', String(s.dur * (s.speed ?? 1)), '-i', s.footage);
     // srcCrop: cut the ORIGINAL footage first (e.g. one card of a native-resolution phone recording), so it stays sharp
     const sc = s.srcCrop ? `crop=${s.srcCrop.w}:${s.srcCrop.h}:${s.srcCrop.x}:${s.srcCrop.y},` : '';
-    base = `[0:v]${sc}scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos:out_range=tv:out_color_matrix=bt709,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=${PAPER},setsar=1,fps=${FPS},format=yuv420p,tpad=stop_mode=clone:stop_duration=${s.dur},trim=duration=${s.dur},setpts=PTS-STARTPTS${cropFilter(s.crop)}`;
+    const fw = Number(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width', '-of', 'csv=p=0', s.footage]).toString().trim());
+    const Z = !s.srcCrop && fw >= 2880 ? 1.5 : 1, WW = 1920 * Z, WH = 1080 * Z;
+    base = `[0:v]${sc}${s.speed ? `setpts=(PTS-STARTPTS)/${s.speed},` : ''}scale=${WW}:${WH}:force_original_aspect_ratio=decrease:flags=lanczos:out_range=tv:out_color_matrix=bt709,pad=${WW}:${WH}:(ow-iw)/2:(oh-ih)/2:color=${PAPER},setsar=1,fps=${FPS},format=yuv420p,tpad=stop_mode=clone:stop_duration=${s.dur},trim=duration=${s.dur},setpts=PTS-STARTPTS${cropFilter(s.crop, Z)}`;
   } else {
     inputs.push('-loop', '1', '-framerate', String(FPS), '-t', String(s.dur), '-i', png(s.id));
     base = `[0:v]setsar=1,scale=out_range=tv:out_color_matrix=bt709,format=yuv420p`;

@@ -1,0 +1,119 @@
+1
+00:00:00,300 --> 00:00:05,300
+You turned off location.
+
+2
+00:00:05,800 --> 00:00:10,300
+Your photo still tells.
+
+3
+00:00:10,700 --> 00:00:15,300
+A stranger got within 491 m, from three lines of text in it.
+
+4
+00:00:20,300 --> 00:00:23,900
+A house number or a street sign can be enough.
+
+5
+00:00:24,100 --> 00:00:27,800
+Tell finds them before a stranger does.
+
+6
+00:00:28,300 --> 00:00:35,300
+Every run, it landed within a few hundred metres.
+
+7
+00:00:35,700 --> 00:00:42,300
+So the seeing happens on your device. Only the words go to the cloud.
+
+8
+00:00:42,700 --> 00:00:48,800
+1 · Read on your device: Gemini Nano, ONLY_ON_DEVICE.
+
+9
+00:00:49,200 --> 00:00:53,000
+0 network requests while it reads. Tell counts them.
+
+10
+00:00:53,400 --> 00:00:56,600
+2 · Only these words go to Gemini in the cloud, through Firebase AI Logic.
+
+11
+00:00:56,800 --> 00:00:58,600
+No photo. No GPS.
+
+12
+00:00:58,900 --> 00:01:01,100
+3 · Your device checks the cloud.
+
+13
+00:01:01,300 --> 00:01:04,800
+The stranger claimed street level. The device measured 491 m: district level.
+
+14
+00:01:05,100 --> 00:01:09,050
+Every step says where it ran, as the SDK reports it.
+
+15
+00:01:09,400 --> 00:01:13,800
+“Prefer on-device” would quietly upload the photo when the model is missing.
+
+16
+00:01:14,000 --> 00:01:18,500
+So pixels are on-device only. Only the text-only stranger may fall back.
+
+17
+00:01:18,900 --> 00:01:22,000
+No local model? Tell refuses instead of uploading.
+
+18
+00:01:22,400 --> 00:01:25,200
+4 · Offline, the photo is still read on the device.
+
+19
+00:01:25,300 --> 00:01:28,050
+The stranger falls back to Gemini Nano, on the device.
+
+20
+00:01:28,400 --> 00:01:31,700
+Labelled on-device and weaker: it never says “Safe to post”.
+
+21
+00:01:32,000 --> 00:01:35,400
+Fix it: hide only the clues.
+
+22
+00:01:35,600 --> 00:01:39,600
+Flat grey covers, each tagged with its clue number.
+
+23
+00:01:40,200 --> 00:01:45,100
+Tell reads it again and asks the stranger again.
+
+24
+00:01:45,600 --> 00:01:49,600
+Nothing readable left, so nothing is sent. Safe to post.
+
+25
+00:01:50,000 --> 00:01:54,200
+Save it: the grey stays, the location data is removed.
+
+26
+00:01:54,500 --> 00:02:00,600
+The proof page keeps every step, where it ran, and how long it took.
+
+27
+00:02:01,000 --> 00:02:05,600
+The same flow in the iPhone app (Simulator): read on the phone,
+
+28
+00:02:06,000 --> 00:02:11,100
+the stranger through Firebase AI Logic, measured on the phone,
+
+29
+00:02:11,500 --> 00:02:15,600
+and the same numbered covers.
+
+30
+00:02:16,100 --> 00:02:25,100
+Built with Firebase AI Logic: Gemini Nano on the device, Gemini in the cloud.

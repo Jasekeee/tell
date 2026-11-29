@@ -51,6 +51,42 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---------- flows (selectors and labels from src/app/TellApp.tsx) ----------
 // pre = set up, not recorded. act = recorded. m(label) adds a marker, snap(label) also saves what the screen says.
 const FLOWS = {
+  final: {
+    what: 'FINAL film (Nov 29): welcome → sample → reading (whole) → result (ring held) → Proof (0, stranger said vs measured, sent lines, every step) → back → hide (held) → check again → Safe to post → save → Proof after hiding',
+    pre: async () => {},
+    act: async (p, m, snap) => {
+      await home(p); m('welcome'); await parkMouse(p); await sleep(4000);
+      await choosePhoto(p, m);
+      // the moment the first chip appears (clues found on the device)
+      p.waitForSelector('.found .chip', { timeout: 300_000 }).then(() => m('first chip')).catch(() => {});
+      await waitResult(p, m); await snap('result'); await sleep(9000); // ring: ~2.2 s, then hold
+      await clickText(p, 'button', /See what was sent/);
+      await p.waitForSelector('.zero-hero'); m('proof'); await parkMouse(p); await snap('proof'); await sleep(5000);
+      await smoothScroll(p, '#sent-h'); m('sent lines'); await sleep(6000);
+      await smoothScroll(p, '#said-h'); m('stranger said'); await snap('proof said'); await sleep(6000);
+      await smoothScroll(p, '#ledger-h'); m('steps table'); await snap('proof steps'); await sleep(6000);
+      await p.evaluate(() => scrollTo({ top: 0, behavior: 'smooth' })); await sleep(1200);
+      await clickText(p, 'button', /^Back$/); m('back'); await p.waitForSelector('.verdict');
+      await p.evaluate(() => scrollTo(0, 0)); await sleep(2000);
+      await clickText(p, 'button', /^Hide \d+ clues?$/);
+      await p.waitForSelector('text=Hide what gives it away'); m('fix screen'); await parkMouse(p); await snap('fix'); await sleep(7000);
+      await spacing(m);
+      await clickText(p, 'button', /and check again/); m('check again'); await parkMouse(p);
+      await p.waitForSelector('text=After hiding', { timeout: 300_000 });
+      await p.waitForSelector('.verdict', { timeout: 300_000 }); m('after'); await sleep(2500);
+      const safe = await p.getByRole('heading', { name: 'Safe to post' }).count();
+      await snap(`after: ${safe ? 'SAFE' : 'not safe'}`); await sleep(3500);
+      const save = p.getByRole('button', { name: /Save cleaned photo/ });
+      if (safe && (await save.count())) { await moveTo(p, save); await sleep(900); await save.click(); m('saved'); await sleep(3500); await snap('saved'); }
+      const pr = p.getByRole('button', { name: /See what was sent/ }).first();
+      if (await pr.count()) {
+        await moveTo(p, pr); await sleep(400); await pr.click();
+        await p.waitForSelector('.zero-hero'); m('proof after'); await parkMouse(p); await sleep(2500);
+        await smoothScroll(p, '#sent-h'); m('sent after'); await snap('proof after sent'); await sleep(5000);
+        await smoothScroll(p, '#ledger-h'); m('steps after'); await snap('proof after steps'); await sleep(5000);
+      }
+    },
+  },
   take: {
     what: 'whole web story in one tab: welcome → result → clues → proof → hide + check again → OFFLINE → ONLINE',
     pre: async () => {},
@@ -112,6 +148,9 @@ const FLOWS = {
       await p.waitForSelector('#st-h', { timeout: 60_000 }); m('state screen'); await parkMouse(p); await snap('refusal'); await sleep(5000);
     },
   },
+  'final-offline': { what: 'FINAL film offline part: hosted site, assets pre-cached (no cloud call), this tab offline: reading + on-device stranger + Proof', pre: async (p) => { await home(p); console.log(`  warmed ${await warmAssets(p)} files`); }, act: async (p, m, snap) => hybrid(p, m, snap, true) },
+  'refusal-final': { what: 'refusal (final film, use --launch --photo <jpg>): a PICKED photo in a browser with no on-device model → the refusal screen. No cloud call.', pre: async (p) => { await home(p); },
+    act: async (p, m, snap) => { await sleep(1000); await choosePhoto(p, m); await p.waitForSelector('#st-h', { timeout: 60_000 }); m('state screen'); await parkMouse(p); await snap('refusal'); await sleep(5000); } },
   'shot02-web-ring': { what: 'welcome screen, ring animation Country → Door', pre: async () => {}, act: async (p, m) => { await home(p); m('welcome'); await parkMouse(p); await sleep(8000); } },
   selftest: {
     what: 'capture-path check on a local card page (used by --selftest)', pre: async (p) => {
@@ -160,7 +199,7 @@ async function home(p) {
   await p.evaluate(() => document.fonts.ready);
   await installCursor(p);
 }
-async function goHome(p, m) { await clickText(p, 'button', /Tell, start again/); await p.waitForSelector('h1.h1'); m('home'); await parkMouse(p); }
+async function goHome(p, m) { await clickText(p, 'button', /Tell, start again/); await p.waitForSelector('#l-h1, h1.h1'); m('home'); await parkMouse(p); }
 
 let lastCloud = 0;
 async function spacing(m) {
@@ -250,7 +289,7 @@ async function clickText(p, role, name) { const el = p.getByRole(role, { name })
 async function moveTo(p, loc) {
   await loc.scrollIntoViewIfNeeded();
   const b = await loc.boundingBox();
-  if (b) await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 28 });
+  if (b) await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 40 });
 }
 async function parkMouse(p) { await p.mouse.move(W - 40, H - 40, { steps: 20 }); }
 async function smoothScroll(p, sel) {
@@ -269,7 +308,7 @@ async function installCursor(p) {
     c.style.cssText = 'zoom:' + (1 / zoom) + ';position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:rgb(23 33 29/.28);border:2.5px solid #fff;box-shadow:0 0 0 1.5px rgb(23 33 29/.7),0 2px 8px rgb(0 0 0/.3);pointer-events:none;z-index:2147483647;transition:transform 120ms;transform:translate(-100px,-100px)';
     document.documentElement.appendChild(c);
     let x = -100, y = -100, s = 1;
-    const put = () => (c.style.transform = `translate(${x}px,${y}px) scale(${s})`);
+    const put = () => { c.style.transform = `translate(${x}px,${y}px) scale(${s})`; c.style.opacity = x > innerWidth - 80 && y > innerHeight - 80 ? '0' : '1'; }; // parked in the corner = hidden
     addEventListener('mousemove', (e) => { x = e.clientX; y = e.clientY; put(); }, true);
     addEventListener('mousedown', () => { s = 0.7; put(); }, true);
     addEventListener('mouseup', () => { s = 1; put(); }, true);
@@ -328,7 +367,10 @@ const page = await context.newPage();
 const cdp = await context.newCDPSession(page);
 // The emulated viewport alone decides the captured size: exactly 1920x1080 at scale 1, whatever the window
 // size (do NOT resize the window: then the capture follows the window instead).
-await cdp.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+// --scale 1.5: the same 1920x1080 layout, captured at 2880x1620 device pixels, so zoom-ins in the edit stay sharp
+const SCALE = Number(opt('--scale', '1'));
+const OW = Math.round(W * SCALE), OH = Math.round(H * SCALE);
+await cdp.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: SCALE, mobile: false });
 await cdp.send('Network.enable');
 async function setOffline(on) {
   offline = on;
@@ -370,7 +412,7 @@ cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
 });
 // clock starts before the screencast, and earlier-painted frames are clamped to it, so the file length = the take length
 t0 = Date.now(); tStart = t0 / 1000; recording = true;
-await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
+await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: OW, maxHeight: OH, everyNthFrame: 1 });
 console.log(`Recording ${SHOT} on ${URL}…`);
 try {
   await flow.act(page, mark, snap);
@@ -396,7 +438,7 @@ const offset = Math.min(...frames.map((fr) => fr.recv - fr.ts));
 for (const fr of frames) fr.t = Math.min(tEnd, Math.max(tStart, fr.ts + offset));
 // (the very first frame can come from before the viewport override settles, so check one from the middle)
 const size = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', frames[Math.floor(frames.length / 2)].f]).toString().trim();
-if (size !== `${W},${H}`) console.warn(`WARNING: captured frames are ${size.replace(',', 'x')}, not ${W}x${H}. They will be scaled (softer text). Check the Chrome window.`);
+if (size !== `${OW},${OH}`) console.warn(`WARNING: captured frames are ${size.replace(',', 'x')}, not ${OW}x${OH}. They will be scaled (softer text). Check the Chrome window.`);
 // resample onto an exact 30 fps grid: output frame k shows the newest capture at or before k/30 s
 const seq = path.join(work, 'seq'); mkdirSync(seq);
 const n = Math.round((tEnd - tStart) * FPS);
@@ -410,11 +452,11 @@ const out = SELFTEST ? path.join(ROOT, 'videos', 'build', 'selftest.mp4') : path
 const takeFile = SELFTEST ? out.replace(/\.mp4$/, '.take.json') : path.join(INBOX, `${name}.take.json`);
 for (const f of [out, takeFile]) if (existsSync(f) && !SELFTEST) renameSync(f, path.join(INBOX, 'old', path.basename(f).replace(/(\.take)?\.(mp4|json)$/, `.${stamp}$1.$2`)));
 execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(seq, 's%06d.jpg'),
-  '-vf', `scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0xf4f7f5,format=yuv420p`,
+  '-vf', `scale=${OW}:${OH}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${OW}:${OH}:(ow-iw)/2:(oh-ih)/2:color=0xf4f7f5,format=yuv420p`,
   '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-movflags', '+faststart', out], { stdio: 'inherit' });
 const take = {
   shot: SHOT, url: URL, recordedAt: new Date().toISOString(), seconds: +(tEnd - tStart).toFixed(2), zoom: ZOOM, photo: PHOTO ? path.basename(PHOTO) : 'app sample (Zlín)',
-  cloudChecksStarted: cloudChecks, failed: failed ? failed.message.split('\n')[0] : null, devBanners: dev, markers, snaps,
+  scale: SCALE, cloudChecksStarted: cloudChecks, failed: failed ? failed.message.split('\n')[0] : null, devBanners: dev, markers, snaps,
 };
 writeFileSync(takeFile, JSON.stringify(take, null, 2));
 if (!flag('--keep-frames')) rmSync(work, { recursive: true, force: true });

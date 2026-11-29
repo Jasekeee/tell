@@ -1,136 +1,97 @@
-# Demo video: 3-minute script and shot list
+# Demo video: the final film (Nov 29)
 
-> **draft-v8, Nov 28.** Edit-only pass on draft-v7 (same takes, no cloud calls): neutral "phone" wording, a shorter phone section,
-> a cold-start tag on the reading shot, repo + licence on the end card. Total **2:16.3** with the 8 s real-phone placeholder card. **The voice is a placeholder** (macOS TTS).
-> **Rule: every number on screen or in the voice-over comes from a real take.** Numbers live in `video/edl.json` →
-> `"vars"`, each with a note saying which take and which screen it was read from. An empty var shows as
-> **[from real take]** and puts a DRAFT stamp on every frame.
->
-> The edit itself lives in **`video/edl.json`** (one entry per segment below, same ids). The script, the captions and the
-> timings here match that file. If you change one, change the other.
+> **Final, Nov 29, Almaty.** `videos/final/tell-demo-final.mp4`: **2:31.3**, 1920x1080, 30 fps, H.264 (CRF 10), silent
+> audio track, captions burned in (brand type) and also in `videos/final/tell-demo-final.srt`. Thumbnail:
+> `videos/final/thumbnail-1280x720.png`. One frame per second for reviewers: `videos/final/frames/tNNN.png` (NNN = second).
+> **No voice, no music.** All footage is new from Nov 29 (no older takes are reused).
+> **Rule: every number on screen comes from a real take** (or the README "Measured live" table it cites). Numbers live in
+> `video/edl.json` → `"vars"`, each with a note naming its source. An empty var shows as **[from real take]** and puts a
+> DRAFT stamp on every frame; `--final` refuses to build then.
 
-## The takes
+## The takes (Nov 29)
 
-| Take | Where | What it gave | Numbers on screen (from its `.take.json`) |
+| Take | Where | Numbers on screen (from its `.take.json` / `.marks.tsv`) | Cloud calls |
 |---|---|---|---|
-| `take7` | `localhost:5173/?live=1`, zoom 1.5 (Nov 28) | Result, Proof (numbered sent lines), hide, check again, **Safe to post**, save | Cloud stranger **293 m** (District; gemini-4-hydrogen). Proof **0** requests; **7 lines** sent. After hiding: **No guess**, **Safe to post** on the first check. About 3 calls. |
-| `take07-offline` | `tell-hybrid.web.app`, zoom 1.5, this tab offline (Nov 28, same session) | On-device stranger result | **166 km**, Stranger test `on_device` Gemini Nano, nothing sent. No cloud call. |
-| `take6` (draft-v6, superseded) | `localhost:5173/?live=1`, zoom 1.5 (Nov 28) | Reading, result (ring held), Proof, hide, check again, **Safe to post**, Save cleaned photo, Saved | Cloud stranger **337 m** (District; gemini-4-hydrogen). Proof **0** requests; **3 lines** sent. After hiding: **No guess**, **Safe to post** on the first check. 2 checks. |
-| `sim04-ondevice` | iPhone 17 Simulator, rebuilt app (label fix), `-cloudOff YES` (Nov 28) | Proof 'Every step' card | Reading rows `on_device`, "Apple Foundation Models (on device)". No cloud call. |
-| `take3` (draft-v5, superseded) | `localhost:5173/?live=1`, zoom 1.5, new clue boxes (Nov 27) | Reading, result (ring held after it settles), Proof, hide, check again, After | Cloud stranger **352 m** (District; answered by gemini-3.5-flash-lite, the app's free-tier fallback). Proof **0** requests; **6 lines** sent. After hiding: **No guess**, but **2 clues** still readable ("Clues still readable", **not** "Safe to post"). |
-| `take04-offline` | `tell-hybrid.web.app`, zoom 1.5, assets pre-cached then this tab offline (Nov 27) | On-device stranger result | **69 km** (Region), Stranger test `on_device` Gemini Nano, nothing sent. No cloud call. |
-| `take2` (draft-v4, superseded: old clue boxes) | `http://localhost:5173/?live=1`, CSS zoom 1.5, no cursor dot (Nov 27) | Welcome, reading, result, Proof page, hide → check again → **Safe to post** on the first check → Save cleaned photo | Cloud stranger **157 m**. Proof **0** requests while reading; **6 lines** sent. After hiding: **No guess**, "Safe to post". 2 checks (≈3–4 calls). |
-| `sim03-online` | iPhone 17 Simulator, `-devSample e02` only, real cloud (Nov 27) | Online result measured on the phone; Proof with `in_cloud` stranger | Cloud stranger **347 m** (District), measured on the phone; 5 lines sent. ≈2 calls. |
-| `take01-dev` (no longer used) | `http://localhost:5173/?live=1` (dev server, real cloud calls, App Check debug token) | Welcome, reading, result, clues, Proof page, hide + check again, After screen | Cloud stranger **318 m** (District). Proof: **0** network requests while reading; **3 lines** of text sent. After hiding: **No guess**, but **1 clue** can still be read, so the app said "Clues still readable", **not** "Safe to post". |
-| `sim01-picker`, `sim02-ondevice` | iPhone 17 Simulator, iOS 27.2, `-cloudOff YES` (+ `-devSample e02`) | Photo picker; Apple on-device reading; on-device stranger; Proof `on_device` rows; Hide boxes | On-device stranger 8860 km (on screen only). Proof: nothing sent in the last check, 5 lines stayed on the device. |
-| `take02-hosted-offline` | `https://tell-hybrid.web.app/`, this tab offline (CDP) | Offline reading, the on-device stranger, Proof step table | On-device stranger **84 km** (Region). Proof table: Stranger test · `on_device` · Gemini Nano (in Chrome). "nothing was sent". |
+| `final` | `localhost:5173/?live=1`, eval Chrome (Gemini Nano available), `--zoom 1.25 --scale 1.5` (2880x1620 capture), 18:01 | Reading `on_device` Gemini Nano (in Chrome) 21.5 s + 6.9 s; Proof **0** requests while reading (28.5 s); **3 lines** sent; stranger `gemini-4-hydrogen` `in_cloud` 8.0 s claimed "Street level, within about 500 m"; device measured **491 m** (District). Hide → check again: nothing readable left, stranger not asked → **Safe to post** → saved (EXIF-free copy). | 1 |
+| `final-offline` | `https://tell-hybrid.web.app/`, assets pre-cached, then this tab offline (CDP), 18:05 | Reading `on_device`; stranger test `on_device` Gemini Nano (in Chrome) 6.8 s + 5.7 s (the SDK's fallback); **123 km** (Country); "The stranger ran on this device: nothing was sent." | 0 |
+| `refusal-final` | hosted site, throwaway headless Chrome (no on-device model), a picked photo, 18:07 | "This browser can't read photos on the device … We won't upload your photo." | 0 |
+| `sim-final` | iPhone 18 Pro Max Simulator (iOS 27.2), `-devSample e02` only (no pill/banner), ~18:14 | Reading on the phone 3.5 s + 7.1 s; stranger in the cloud via Firebase AI Logic, 2 lines, 40.8 s; **346 m** measured on the phone; numbered hide covers (the .mov's last frames). | 1 |
+| (unused) `sim-final.try1` (inbox/old), `sim-fix` | Simulator | First try 347 m, lost its hide screen; `sim-fix` = `-cloudOff YES` hide screen, not used. | 1 / 0 |
 
-Both takes use the app's own **"Try a sample photo"**: the public Zlín street photo from Wikimedia Commons (CC BY 4.0;
-its credit is on screen in every shot). So the voice says "a real street photo from Zlín", not "a photo I almost
-posted". If the owner re-films with their own public-place photo, change those two lines back.
+Cloud checks in total: **3** (≥ 30 s apart). Stat-card numbers: README "Measured live" table (eleven online runs, Nov 26–29,
+111–352 m; offline Nano fallback 11–166 km over seven runs) plus this video's takes (491 m: twelve runs, **111–491 m**; 123 km:
+eight offline runs, still **11–166 km**).
 
-Why two places: the dev server sends the sample photo with `Cache-Control: no-cache`, so offline the browser can't
-load it and nothing happens (the offline half of `take01-dev` timed out on the welcome screen and is not used). The
-hosted site caches it, and offline needs no App Check, so the offline take was recorded there. The online takes stay on
-dev, because the hosted site can refuse this CDP-driven Chrome in App Check (then the stranger silently falls back to the
-device).
+## Arc
 
-Cloud use for both takes: 3 stranger checks started by the script (first result, check again, the hosted warm-up), at least 30 s apart. The app may make more than one call per check (its model fallback chain); the check-again one took over a minute.
-
-## iOS Simulator block
-
-**iOS Simulator block (i1a–i5).** Recorded on the iPhone 17 Simulator (iOS 27.2) with `video/record-sim-take.sh`: a
-throwaway UI-test driver in `video/sim-driver/` taps the installed app by bundle id (nothing in `ios/` changed). Launch
-switches: only `-cloudOff YES` and `-devSample e02`, which show no DEV pill or banner (checked frame by frame); no cloud
-request was made. Every iOS frame carries a small **"iOS Simulator"** tag, because footage that claims to be an iPhone
-must be real. The owner's real-iPhone Airplane-mode shot (`s06i`) is an optional slot: it joins the video
-automatically once `videos/inbox/shot06-iphone-airplane.mov` exists. The on-device stranger on iOS landed 8860 km off
-(shown on screen in i3; not said in the voice, because there's no .take.json for Simulator takes).
-The picker take's scripted tap landed while the picker was still loading, so no photo was picked: i1a/i1b use only
-the welcome → picker part, and i2 onwards come from the on-device take.
+| Time | Part | What it shows |
+|---|---|---|
+| 0:00–0:20 | Hook (no logo first) | The photo being read on the device, chips appearing → ring shrinks → zoom on **491 m** "measured on this device" → title card |
+| 0:20–0:42 | Who and why | Parents / sellers and renters / anyone posting from home; our own stat (twelve runs, 111–491 m); the split: seeing on the device, words to the cloud |
+| 0:42–1:31 | How it works | 1 reads on device (Gemini Nano, `ONLY_ON_DEVICE`), 0 network requests · 2 the exact sent lines, Gemini via Firebase AI Logic · 3 the device checks the cloud ("claimed street level", measured 491 m: district) and the SDK-labelled step table · the `PREFER_ON_DEVICE` trap card · refusal screen · 4 offline: on-device stranger 123 km, labelled weaker, never "Safe to post" |
+| 1:31–1:54 | Fix it | Tight numbered grey covers → check again → "Nothing sent … Safe to post" → Save cleaned photo → "Saved" (location data removed) |
+| 1:54–2:16 | Proof + phone | Proof after hiding (every step, both checks, timings); the iPhone app (Simulator, labelled): reading, 346 m, numbered covers |
+| 2:16–2:31 | Close | "Measured on the device" results card; Built with Firebase AI Logic; end card: tell-hybrid.web.app · github.com/Jasekeee/tell · Apache-2.0 |
 
 ## How the video gets built
 
-1. `node video/assemble.mjs` builds the whole video from `video/edl.json`. A segment whose footage file is missing shows
-   a loud placeholder card (what to film, how long, where to put the file). While anything is missing, every frame
-   carries a small **DRAFT** stamp (top left).
-2. **Footage** goes in `videos/inbox/` under the segment's `"file"` name (.mov, .mp4, .m4v or .webm). Several segments
-   can cut from one take with different `"in"` start times. Each segment keeps its length: longer footage is trimmed,
-   shorter footage holds its last frame. Footage is fitted inside the frame, never cropped, so a "Google Maps" sources
-   line can't be cut off.
-3. **Numbers:** `video/edl.json` → `"vars"`, copied from the take's `.take.json` (`snaps[]` = what the screen said at each
-   key moment).
-4. **Voice:** one file for the whole video, `videos/inbox/voiceover.m4a`, or one per segment,
-   `videos/inbox/vo/s01a.m4a`, `vo/s02b.m4a`… (placed at that segment's start). Without voice there's a silent track.
-5. **Badges:** a segment can carry a burned-in label (`"badge"`), used for "Offline · no network in this browser tab".
-6. **Zoom:** a web segment can carry `"crop"` (`{x, y, w, h}` or pan `keys: [{t, x, y}]`, in 1920x1080 source pixels).
-   The cropped area fills the top 1920x880 of the frame; the 200 px band below holds the captions, so they never cover
-   the app. 1.5x by default; a few segments use about 1.35x so a whole column fits.
-7. **Draft voice:** `node video/assemble.mjs --tts` makes a PLACEHOLDER voice-over from the captions with macOS `say`
-   (Ava Premium), one clip per caption at its start, sped up at most 1.3x if it would run into the next line:
-   `videos/inbox/voiceover-draft-tts.m4a`. The owner's own `videos/inbox/voiceover.*` always replaces it.
-8. `node video/assemble.mjs --final` refuses to build while any shot or number is missing.
-9. `node video/doc-table.mjs` regenerates the script table below from the edit list.
+1. Takes: `node video/record-web.mjs --shot final --zoom 1.25 --scale 1.5 --save` (eval Chrome on CDP :9333, never launched by
+   the script; only its own new tab is captured, so no browser chrome, tabs or DevTools). `--shot final-offline --zoom 1.25
+   --scale 1.5 --url https://tell-hybrid.web.app/`. `--launch --no-cursor --shot refusal-final --zoom 1.25 --photo
+   public/samples/zlin-street-sign.jpg --url https://tell-hybrid.web.app/`. `video/record-sim-take.sh sim-final testFinal`
+   (`SIM_NAME` defaults to "iPhone 18 Pro Max"; two Simulators can be booted, so the device is always named).
+2. `node video/assemble.mjs --final --frames` builds `videos/tell-demo-final.mp4` (+ `-silent`, `-clean` with a soft subtitle
+   track, `.srt`) from `video/edl.json`. Segments start at a take **marker** (`"mark"` + `"off"` seconds), so a re-take only
+   needs new vars and a crop check. Crops are in 1920x1080 units; 2880x1620 takes are cropped at full resolution, so zooms stay
+   sharp. Captions sit in the bottom 200 px band, never over the app.
+3. `node video/thumbnail.mjs` → `videos/final/thumbnail-1280x720.png` (number from `vars.hook_distance`).
+4. Copy the mp4 + srt to `videos/final/`, and `ffmpeg -i videos/final/tell-demo-final.mp4 -vf fps=1 -start_number 0
+   videos/final/frames/t%03d.png`.
+5. `node video/doc-table.mjs` regenerates the script table below from the edit list.
 
-| Command | What it does |
-|---|---|
-| `node video/assemble.mjs --frames` | Builds `videos/draft-v1.mp4` (captions burned in), `-silent.mp4`, `-clean.mp4` (captions as a switchable track), `draft-v1.srt`, and one still per segment in `videos/frames/` |
-| `node video/assemble.mjs --cards-only` | Only redraws the cards (fast design check), in `videos/build/png/` |
-| `node video/record-web.mjs --shot take` | The whole online web story in one tab on `localhost:5173/?live=1` (the default URL), with markers |
-| `node video/record-web.mjs --launch --no-cursor --shot welcome-card\|refusal --url https://tell-hybrid.web.app/` | A throwaway headless Chrome (no Nano, no cloud call): the sample card, or the refusal screen |
-| `node video/record-web.mjs --shot hybrid --offline-only --url https://tell-hybrid.web.app/` | One unrecorded online warm-up check, then this tab offline: reading + on-device stranger + Proof table |
-| `video/record-sim.sh <name>` | Records the iOS Simulator (Ctrl+C to stop) with a clean 9:41 status bar |
+Pipeline notes: a parked cursor (bottom-right corner) is hidden; screencast frames arrive ~1 s late against the markers, so
+segments end ≥ 1 s before the take's next scroll. simctl writes variable-frame-rate files with no frames while the screen is
+still, so a Simulator take can look shorter than its markers; the last screen is still in the file. The old draft TTS voice was
+moved to `videos/inbox/old/` so the film stays silent. The previous edit (draft-v8) is kept as `video/edl-v8.json`.
 
-**How web recording works.** `record-web.mjs` attaches to the Chrome that has Gemini Nano (`npm run eval:chrome`, port
-9333), never starts it, opens a **new tab**, and records only that tab's page through CDP: no address bar, no DevTools,
-no console, no other tabs, no desktop. Offline is emulated for that tab only. It closes its tab at the end and touches
-nothing else. It refuses dev banners, keeps cloud checks it starts ≥ 30 s apart, saves a partial take if the flow fails,
-and lists anything on the page that isn't the app (extensions). In both takes the only extra elements were Firebase App
-Check's own invisible reCAPTCHA host and iframes; nothing from the wallet extensions appeared. A grey dot shows the
-mouse, because screencast frames don't include the system cursor.
-
-## Before re-recording (checklist)
-
-- **Photo:** the app sample is safe to show. If you use your own: a public place, never your home, no children's faces.
-- **Where:** online shots on `http://localhost:5173/?live=1` (dev server running); offline shot on the hosted site.
-- **DevTools closed:** dev prints the App Check debug token in the console. (The scripted recording only captures the
-  page, but a whole-screen recording would capture DevTools.)
-- **Quota:** free tier, about 5 calls a minute, shared. A full `take` starts 2 cloud checks, `hybrid --offline-only` 1.
-- **iPhone (later):** Focus mode on, Airplane mode shown on screen. Set `"iphone_shot": true` in `edl.json` to add the
-  10 s `s06i` slot (the video then runs 2:56).
-- **Voice:** quiet room, phone mic close. Read the lines below at an easy pace: the captions are timed to them.
-
-## Script (2:16.3)
+## Script (2:31.3)
 
 Generated from `video/edl.json` by `node video/doc-table.mjs`. "Voice" = the burned-in captions (and the draft TTS).
 Numbers come from the takes' `.take.json` (see the takes table above).
 
 | Seg | Starts | Length | Footage | What's on screen | Voice |
 |---|---|---|---|---|---|
-| s01b | 0:00 | 6.9 s | take7 from 58 s · zoom 1.50x | The result appearing: clue boxes, 293 m; the ring settles by 0:02 and is held. | A real street photo from Zlín, in Czechia. A stranger got only the words in it, and got within **293 m** of where it was taken. |
-| s01c | 0:06.9 | 5 s | card (number) |  | Missed street level (100 m); inside the 1 km district ring. |
-| s02w | 0:11.9 | 6 s | welcome-card from 1.5 s · zoom 1.98x | The welcome page's 'First day of school' sample card: a front door, a house number, a school bag (the parent scenario). | You don't need GPS to find someone. A house number or a street sign can be enough. |
-| s02b | 0:17.9 | 8 s | card (split) |  | A privacy checker that uploads your photo has already failed. So the seeing happens on the device, and only the words go to the cloud. |
-| s03 | 0:25.9 | 4.4 s | take7 from 5.2 s · zoom 1.50x | The reading screen starting: whole photo, on this device. | It reads the whole photo, then four closer parts, all on the device. |
-| s03b | 0:30.3 | 7 s | take7 from 49.5 s · zoom 1.50x · badge "First photo after Chrome starts: the model loads first." | Later in the same reading: chips found, the stranger test running (cloud, text only). | Then a stranger, Gemini in the cloud, gets only this text and tries to find the place. |
-| s04 | 0:37.3 | 4.5 s | take7 from 60.4 s · zoom 1.50x | The result after the ring has settled. | My device checks the stranger, against the photo's real location, right here. |
-| s05 | 0:41.8 | 14 s | take7 from 65.8 s · zoom 1.50x | Proof page: 0, the sent lines, the step table (on_device / in_cloud). | Don't trust me, check. **0** network requests while the photo was read. These are the exact lines that went to the cloud. Every step is labelled by the SDK: on device, or in the cloud. |
-| s06 | 0:55.8 | 3.8 s | take07-offline from 44.8 s · zoom 1.50x · badge "Offline" | OFFLINE (hosted, this tab offline): the on-device stranger result, ring settled, 'nothing was sent'. | Offline? The stranger runs on the device: weaker, and nothing is sent. |
-| s07 | 0:59.6 | 9 s | card (compare) |  | Online, the cloud stranger knows far more of the world. Different runs: **166 km** on the device, **293 m** in the cloud. |
-| s08a | 1:08.6 | 12 s | take7 from 84.7 s · zoom 1.50x | 'Hide what gives it away' with the grey areas (margins around each clue), then 'Checking again with the hidden parts'. | Hide what gives it away. Flat grey, not a blur: nothing left to recognise. Tell hides a margin around each clue: the on-device reader only knows roughly where it is. |
-| s08b | 1:20.6 | 17 s | take7 from 109.2 s · zoom 1.50x | End of the re-check → After: 'No guess', dashed ring of the old guess → 'Safe to post' → 'Save cleaned photo' → 'Saved.' | Tell reads it again, the stranger tries again… and now it can't place it at all. Nothing strong is left: Safe to post. Save it: the grey stays, and the location data is removed. |
-| i2 | 1:37.6 | 5.5 s | sim02-ondevice from 10 s · zoom 1.50x · badge "Simulator" | Simulator: 'Reading your photo on this device', steps on the device. | Read on the phone, with the phone's on-device text recognition where the model declined. |
-| i3 | 1:43.1 | 4.6 s | sim03-online from 75.5 s · zoom 1.50x · badge "Simulator" | Simulator, online (Nov 27): the cloud stranger's distance (347 m), measured on the phone; held silently 2 s. | Its stranger test goes through Firebase AI Logic too. |
-| s06i | 1:47.7 | 8 s | shot06-iphone-airplane | OWNER'S SLOT (real iPhone, not the Simulator). Only in the video once videos/inbox/shot06-iphone-airplane.* exists. Airplane mode ON so the icon shows; Photos → Share → Tell; clues appear. | And on a real phone, in Airplane mode. |
-| s09 | 1:55.7 | 10 s | card (modes) |  | One trap: “prefer on-device” silently uses the cloud when the local model is missing. Anything with pixels runs on-device only. Only the text-only stranger may fall back. |
-| s09r | 2:05.7 | 3 s | refusal from 2.2 s · zoom 2.00x | The refusal screen in a browser with no on-device model: 'This browser can't read photos on the device… We won't upload your photo.' | No local model? Tell refuses rather than uploading. |
-| s10 | 2:08.7 | 3.6 s | shot02-web-ring from 5 s · zoom 1.50x | Welcome screen, still, ring settled on Door (zoom 1.5 test recording, Nov 27, no clicks). | Tell. See how close a stranger could get, before you post. |
-| s10b | 2:12.3 | 4 s | card (end) |  |  |
+| h1 | 0:00 | 5.5 s | final at "first chip" -2.5 s | Hook: the Zlín photo being read on the device, clue chips appearing. | You turned off location. |
+| h2 | 0:05.5 | 5 s | final at "result" | Result: the ring shrinks onto the measured distance. | Your photo still tells. |
+| h3 | 0:10.5 | 5 s | final at "result" +4.5 s · zoom 2.13x | Zoom on the number: 'The stranger's best guess landed N m from where this photo was taken, measured on this device'. | A stranger got within **491 m**, from three lines of text in it. |
+| h4 | 0:15.5 | 4.5 s | card (title) |  |  |
+| w1 | 0:20 | 8 s | card (who) |  | A house number or a street sign can be enough. Tell finds them before a stranger does. |
+| w2 | 0:28 | 7.5 s | card (stat) |  | Every run, it landed within a few hundred metres. |
+| x0 | 0:35.5 | 7 s | card (split) |  | So the seeing happens on your device. Only the words go to the cloud. |
+| a1 | 0:42.5 | 6.5 s | final at "reading screen" +3 s · zoom 1.55x | Reading screen: 'Reading the whole photo · On this device', 'Looking closer at 4 parts'. | 1 · Read on your device: Gemini Nano, ONLY_ON_DEVICE. |
+| a2 | 0:49 | 4.2 s | final at "proof" +0.8 s · zoom 1.75x | Proof: '0 network requests while reading your photo'. | 0 network requests while it reads. Tell counts them. |
+| b1 | 0:53.2 | 5.5 s | final at "sent lines" · zoom 2.13x | Proof: 'Sent to the cloud', the numbered lines exactly as sent. | 2 · Only these words go to Gemini in the cloud, through Firebase AI Logic. No photo. No GPS. |
+| c1 | 0:58.7 | 6.2 s | final at "stranger said" +0.2 s · zoom 2.34x | Proof: 'What the stranger said, and what your device measured'. | 3 · Your device checks the cloud. The stranger claimed **street level**. The device measured **491 m**: district level. |
+| c2 | 1:04.9 | 4.3 s | final at "steps table" +0.2 s · zoom 1.28x | Proof: 'Every step, and where it ran (reported by the SDK)'. | Every step says where it ran, as the SDK reports it. |
+| m1 | 1:09.2 | 9.5 s | card (modes) |  | “Prefer on-device” would quietly upload the photo when the model is missing. So pixels are on-device only. Only the text-only stranger may fall back. |
+| r1 | 1:18.7 | 3.5 s | refusal-final from 6 s · zoom 1.92x | A browser with no on-device model: the refusal screen, 'We won't upload your photo.' | No local model? Tell refuses instead of uploading. |
+| d1 | 1:22.2 | 6 s | final-offline at "result" · zoom 1.88x · badge "Offline" | OFFLINE (hosted site, this tab offline): the on-device stranger's result. | 4 · Offline, the photo is still read on the device. The stranger falls back to Gemini Nano, on the device. |
+| d2 | 1:28.2 | 3.6 s | final-offline at "offline proof" +8.6 s · zoom 1.28x · badge "Offline" | OFFLINE Proof: 'Every step': Stranger test on_device, Gemini Nano. | Labelled on-device and weaker: it never says “Safe to post”. |
+| f1 | 1:31.8 | 8 s | final at "fix screen" +0.3 s · zoom 2.00x | Hide screen: tight grey covers on the sign and the number, each tagged with its clue number, 'Hidden'. | Fix it: hide only the clues. Flat grey covers, each tagged with its clue number. |
+| f2 | 1:39.8 | 5.5 s | final at "check again" -0.8 s | 'Hide and check again' → 'Checking the photo as you'll post it'. | Tell reads it again and asks the stranger again. |
+| f3 | 1:45.3 | 4.5 s | final at "after" · zoom 1.60x | After: 'No guess', 'Safe to post'. | Nothing readable left, so nothing is sent. Safe to post. |
+| f4 | 1:49.8 | 4.5 s | final at "saved" -1.6 s · zoom 1.60x | 'Save cleaned photo' → 'Saved'. | Save it: the grey stays, the location data is removed. |
+| p1 | 1:54.3 | 6.5 s | final at "steps after" +0.2 s · zoom 1.23x | Proof after hiding: every step, both checks, timings and tries. | The proof page keeps every step, where it ran, and how long it took. |
+| i1 | 2:00.8 | 5 s | sim-final at "reading" +8 s · badge "iPhone app (Simulator)" | iPhone app (Simulator): 'Reading your photo on this device'. | The same flow in the iPhone app (Simulator): read on the phone, |
+| i2 | 2:05.8 | 5.5 s | sim-final at "result" +1.5 s · badge "iPhone app (Simulator)" | iPhone app (Simulator): the result, measured on the phone. | the stranger through Firebase AI Logic, measured on the phone, |
+| i3 | 2:11.3 | 4.5 s | sim-final from 70.1 s · badge "iPhone app (Simulator)" | iPhone app (Simulator): the numbered hide boxes. | and the same numbered covers. |
+| e1 | 2:15.8 | 9.5 s | card (results) |  | Built with Firebase AI Logic: Gemini Nano on the device, Gemini in the cloud. |
+| e2 | 2:25.3 | 6 s | card (end) |  |  |
 
 ## Don'ts
 
 - Never show a photo of your home or your street, or a child's school gate. The video itself is a post.
 - Never show DevTools, `.env.local`, the Firebase console with keys, or the App Check debug token.
-- Never say a number that isn't on screen in that take. Don't say "Safe to post": this take didn't.
-- Don't cut out the "Google Maps" sources line if it's ever on screen (grounding was off for these takes).
+- Never put a number on screen that isn't in a take (or the README table it cites). Say "Safe to post" only where the take's screen said it (the final take did, after hiding).
+- Don't cut out the "Google Maps" sources line if it's ever on screen (grounding was off for the Nov 29 takes).
 - Never submit a video with the DRAFT stamp or a placeholder card in it: build the final one with `--final`.

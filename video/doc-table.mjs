@@ -16,8 +16,8 @@ const active = (x) => (!x.onlyIf || e.flags?.[x.onlyIf]) && (!x.unless || !e.fla
 let t = 0, optional = 0;
 const rows = [];
 for (const s of e.segments.filter(active)) {
-  const src = s.kind === 'card' ? `card (${s.card.template})` : `${s.file}${s.in != null ? ` from ${s.in} s` : ''}`;
-  const extras = [s.crop ? `zoom ${(1920 / (s.crop.w ?? 1280)).toFixed(2)}x` : '', s.badge ? `badge "${s.badge.text}"` : ''].filter(Boolean).join(' · ');
+  const src = s.kind === 'card' ? `card (${s.card.template})` : `${s.file}${s.mark ? ` at "${s.mark}"${s.off ? ` ${s.off > 0 ? '+' : ''}${s.off} s` : ''}` : s.in != null ? ` from ${s.in} s` : ''}`;
+  const extras = [s.crop && !s.crop.fit ? `zoom ${(1920 / (s.crop.w ?? 1280)).toFixed(2)}x` : '', s.speed ? `${s.speed}x speed` : '', s.badge ? `badge "${s.badge.text}"` : ''].filter(Boolean).join(' · ');
   const voice = (s.captions ?? []).filter(active).map((c) => fill(c.text)).join(' ');
   rows.push(`| ${s.id} | ${s.optional ? 'optional' : clock(t)} | ${s.dur} s | ${src}${extras ? ` · ${extras}` : ''} | ${(s.what ?? '').replace(/\|/g, '/')} | ${voice} |`);
   if (s.optional) optional += s.dur; else t += s.dur;
