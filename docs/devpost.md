@@ -85,7 +85,7 @@ answers without your photo ever leaving your device.
    answer, Firebase AI Logic's hybrid mode runs the same text-only test on Gemini Nano, and Tell says so on screen.
 3. **Your device checks the stranger.** Tell compares the guess with the photo's own GPS, on the device, and shows one
    measured number: *"The stranger's best guess landed … from where this photo was taken."* On the public Zlín street
-   photo, the live site measured 246 m on Nov 26, and 157–352 m in four later runs (293 m in the demo video, Nov 28). The cloud never learns how right it was.
+   photo, the live site measured 117–352 m across nine online runs, Nov 26–29 (117 m in the final run, Nov 29). The cloud never learns how right it was.
 4. **Fix it.** Tap the clues to hide them (a flat grey fill, not a blur). Tell reads the photo again, runs the stranger
    again, and shows the real difference. "Safe to post" needs all of these: no strong clue left on the device's re-check,
    a guess the device measured at least 5 km away (or no guess at all), so a photo without GPS is never "safe", a cloud stranger rather than the weaker on-device fallback, a complete read
@@ -167,8 +167,8 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 - **Using hybrid routing where it's safe.** Our first build had no hybrid fallback at all, so a dropped connection or an
   App Check refusal simply ended the stranger test. The fix was to turn the fallback around: the text-only stranger test
   now ends with `PREFER_IN_CLOUD`, so the SDK runs it on Gemini Nano when the cloud can't answer. Then we had to be honest
-  about what that means. Measured live on the Zlín sample on Nov 26, the cloud stranger landed 246 m away (157–352 m in four later runs). The on-device
-  fallback landed 11–166 km away in five offline runs, and 74–80 km in two runs where App Check refused the
+  about what that means. Measured live on the Zlín sample on Nov 26, the cloud stranger landed 246 m away (117–352 m across nine online runs, Nov 26–29). The on-device
+  fallback landed 11–166 km away in six offline runs, and 74–139 km in three runs where App Check refused the
   automated browser. Every one was correctly labelled `on_device`. So the fallback result gets a clear notice, no green
   "far away" look, and never a "Safe to post".
 - **Our own request counter caught the SDK.** The first build reported one "network request" per photo. It was the
@@ -218,7 +218,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
   back to the cloud (`ONLY_ON_DEVICE`), and text may fall back to the device (`PREFER_IN_CLOUD`). The mode flag is a
   security boundary: choose it per call, verify `inferenceSource`, and enforce it with a test.
 - A fallback model isn't the same test. On the same photo, the on-device stranger landed 11 km to 166 km away, where the
-  cloud one landed 157–352 m away, so the UI has to say which one answered.
+  cloud one landed 117–352 m away, so the UI has to say which one answered.
 - A cloud model's self-reported confidence isn't a measurement. When the device holds the ground truth, let the device judge.
 - Splitting "seeing" from "knowing" works. A small on-device model is good at reading text in pixels, and a large cloud
   model is good at knowing where "Presidente Carranza, Coyoacán" is.

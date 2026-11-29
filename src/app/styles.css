@@ -24,7 +24,7 @@
   --safe-wash: rgb(28 106 69 / 0.1);
   --caution: #875400;
   --caution-wash: rgb(135 84 0 / 0.1);
-  --hidden: #4a524e; /* the "Hidden" fill: neutral, carries no colour from the photo */
+  --hidden: #5f6361; /* the "Hidden" fill = HIDDEN_FILL in redact.ts, so the preview matches the saved copy */
   --on-hidden: #ffffff;
 
   --font-sign: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
@@ -84,7 +84,7 @@
   --safe-wash: rgb(95 201 147 / 0.12);
   --caution: #e9b45a;
   --caution-wash: rgb(233 180 90 / 0.12);
-  --hidden: #3a423e;
+  --hidden: #5f6361;
   --shadow-sheet: 0 1px 0 rgb(0 0 0 / 0.4), 0 16px 40px -20px rgb(0 0 0 / 0.7);
 }
 @media (prefers-color-scheme: dark) {
@@ -95,7 +95,7 @@
     --overprint: #f07ad4; --on-overprint: #2a0520; --overprint-wash: rgb(240 122 212 / 0.1);
     --overprint-line: rgb(240 122 212 / 0.6); --safe: #5fc993; --on-safe: #0f1513;
     --safe-wash: rgb(95 201 147 / 0.12); --caution: #e9b45a; --caution-wash: rgb(233 180 90 / 0.12);
-    --hidden: #3a423e; --shadow-sheet: 0 1px 0 rgb(0 0 0 / 0.4), 0 16px 40px -20px rgb(0 0 0 / 0.7);
+    --hidden: #5f6361; --shadow-sheet: 0 1px 0 rgb(0 0 0 / 0.4), 0 16px 40px -20px rgb(0 0 0 / 0.7);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -188,7 +188,7 @@ p { margin: 0; }
 .photo { position: relative; border-radius: var(--r-photo); overflow: hidden; background: var(--sunken); user-select: none; }
 .photo img { display: block; width: 100%; height: auto; }
 .region { position: absolute; border: 3px solid var(--overprint); border-radius: 4px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.6) inset; pointer-events: none; }
-.region .tags { position: absolute; left: 3px; top: 3px; display: flex; gap: 4px; flex-wrap: wrap; }
+.region .tags { position: absolute; z-index: 2; left: 3px; top: 3px; display: flex; gap: 4px; flex-wrap: wrap; }
 .tag { min-width: 30px; height: 30px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: 6px; background: var(--overprint); color: var(--on-overprint); font: 600 19px/1 var(--font-sign); box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); }
 .cell { position: absolute; }
 .cell.hidden { background: var(--hidden); display: grid; place-items: center; }

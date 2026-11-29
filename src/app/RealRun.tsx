@@ -8,35 +8,42 @@ import { DEMO_VIDEO_URL, REPO_URL } from './links';
 
 /** The run the screenshots come from. Shown as a permanent label, so it must match the images. */
 const RUN = {
-  date: 'Nov 28, 2026',
+  date: 'Nov 29, 2026',
   shots: [
     {
       step: 'Result',
-      title: 'The stranger got within 293 m',
-      cap: 'The photo was read on this device. A stranger in the cloud got only the words, and its guess landed 293 m away, measured on the device.',
-      src: '/run/nov28/1-cloud-293m.jpg',
-      alt: 'Result screen: clue boxes on the street sign and house number, and the stranger’s best guess landed 293 metres from where the photo was taken',
+      title: 'The stranger got within 117 m',
+      cap: 'The photo was read on this device. A stranger in the cloud got only the words, and its guess landed 117 m away, measured on the device.',
+      src: '/run/nov29/1-result-117m-1600.jpg',
+      alt: 'Result screen: clue boxes on the street sign and house number, and the stranger’s best guess landed 117 metres from where the photo was taken',
+    },
+    {
+      step: 'Hide',
+      title: 'Hide only the clues',
+      cap: 'Tell greys out only the two clues, the house number and the street sign. Anything it missed can be brushed over by hand.',
+      src: '/run/nov29/2-hide-1600.jpg',
+      alt: 'Hide screen: flat grey "Hidden" areas over the house number and the street sign, with both clues ticked',
     },
     {
       step: 'After hiding',
       title: 'Safe to post',
-      cap: 'After hiding the clues with flat grey, the stranger couldn’t guess at all: Safe to post, and the cleaned copy is saved without location data.',
-      src: '/run/nov28/3-safe-to-post.jpg',
-      alt: 'After hiding: every clue gone, no guess, Safe to post, Save cleaned photo',
+      cap: 'Tell read the hidden copy again and found no words left, so nothing was sent and no stranger was asked: Safe to post. The saved copy has no location data.',
+      src: '/run/nov29/3-after-1600.jpg',
+      alt: 'After hiding: both clues gone, nothing sent, Safe to post, Save cleaned photo',
     },
     {
       step: 'Proof',
       title: 'Exactly what was sent',
-      cap: 'Proof: the exact lines of text sent to the cloud, numbered like the clues on the photo. 0 network requests while reading.',
-      src: '/run/nov28/2-sent-lines.jpg',
+      cap: 'Proof: the two lines of text sent to the cloud, numbered like the clues on the photo, and 0 network requests while the photo was read.',
+      src: '/run/nov29/4-proof-1600.jpg',
       alt: 'Proof page: what stayed on the device, and the lines of text sent to the cloud',
     },
     {
       step: 'Offline',
       title: 'Offline, a weaker stranger',
-      cap: 'Offline, a smaller stranger ran on the device instead, from the same words: weaker (166 km off), clearly labelled, nothing sent.',
-      src: '/run/nov28/4-offline-166km.jpg',
-      alt: 'Result screen offline: a notice says the stranger ran on the device; its guess landed 166 kilometres away',
+      cap: 'Offline, a smaller stranger ran on the device instead, from the same words: weaker (143 km off), clearly labelled, nothing sent.',
+      src: '/run/nov29/5-offline-143km-1600.jpg',
+      alt: 'Result screen offline: a notice says the stranger ran on the device; its guess landed 143 kilometres away',
     },
   ],
 };

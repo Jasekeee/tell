@@ -133,16 +133,16 @@ function Hero({ reader, ready, onPick, onSample, onNoModel }: { reader: ReaderSt
       <div className="l-wrap">
         <figure className="l-shot">
           <img
-            src="/landing/real-check-293m-1440.jpg"
-            srcSet="/landing/real-check-293m-800.jpg 800w, /landing/real-check-293m-1440.jpg 1440w"
+            src="/landing/real-check-117m-1440.jpg"
+            srcSet="/landing/real-check-117m-800.jpg 800w, /landing/real-check-117m-1440.jpg 1440w"
             sizes="(max-width: 980px) 100vw, 1200px"
             width={1440}
             height={720}
-            alt="Tell’s result screen: numbered clue boxes on the Zlín street sign and house number, and the stranger’s best guess landed 293 metres from where the photo was taken, measured on the device"
+            alt="Tell’s result screen: numbered clue boxes on the Zlín street sign and house number, and the stranger’s best guess landed 117 metres from where the photo was taken, measured on the device"
             loading="lazy"
           />
           <figcaption>
-            <b>A real check, Nov 28, 2026.</b> The browser’s built-in AI read the Zlín sample on the device. The cloud stranger got only the words, and its guess landed 293 m away, measured on the device.
+            <b>A real check, Nov 29, 2026.</b> The browser’s built-in AI read the Zlín sample on the device. The cloud stranger got only the words, and its guess landed 117 m away, measured on the device.
           </figcaption>
         </figure>
       </div>
@@ -422,8 +422,8 @@ function Results() {
         </div>
         <dl className="l-ledger">
           <div>
-            <dt className="l-num risk">293<small> m</small></dt>
-            <dd>How close the cloud stranger got to where the Zlín photo was taken, from the words alone. Measured on the device, Nov 28. <b>157–352 m</b> across five online runs, Nov 26–28.</dd>
+            <dt className="l-num risk">117<small> m</small></dt>
+            <dd>How close the cloud stranger got to where the Zlín photo was taken, from the words alone. Measured on the device, Nov 29. <b>117–352 m</b> across nine online runs, Nov 26–29.</dd>
           </div>
           <div>
             <dt className="l-num safe">No guess</dt>

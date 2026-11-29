@@ -11,9 +11,9 @@ photo was really taken. Then it helps you hide what gives the place away, and ch
 
 **Your photo never leaves the device. The cloud never learns how close it got.**
 
-On a public street photo from Zlín, Czechia, the cloud stranger's guess landed **293 m** away from the words
-alone (Nov 28; 157–352 m across five online runs). After four clues were hidden, it couldn't guess at all:
-**Safe to post**. While photos were being read, Tell made **0** network requests in all 44 evaluation runs.
+On a public street photo from Zlín, Czechia, the cloud stranger's guess landed **117 m** away from the words
+alone (Nov 29; 117–352 m across nine online runs, Nov 26–29). After the clues were hidden, nothing readable was left
+to send: **Safe to post**. While photos were being read, Tell made **0** network requests in all 44 evaluation runs.
 
 Built for **#BuildHybridAI** with **Firebase AI Logic hybrid inference**: an on-device model for
 everything that touches pixels, a cloud model for everything that needs world knowledge, and the SDK's own
@@ -140,13 +140,13 @@ Firebase AI Logic has two hybrid modes, and Tell uses each one only where its fa
   `PREFER_IN_CLOUD` appears outside `src/attack.ts`, or if `src/extract.ts` uses anything but `ONLY_ON_DEVICE`
   ([src/app/app.test.ts](src/app/app.test.ts), "hybrid inference boundaries").
 
-Measured live on the Zlín sample (Nov 26 on https://tell-hybrid.web.app; Nov 27–28 in the demo video's takes). The cloud's answer varies from run to run:
+Measured live on the Zlín sample (Nov 26 on https://tell-hybrid.web.app; Nov 27–28 in the demo video's takes and QA runs; Nov 29 in the final capture). The cloud's answer varies from run to run:
 
 | Stranger | Measured on the device |
 |---|---|
-| Cloud (online) | 246 m (Nov 26); 157 m, 352 m, 337 m and 293 m in four later runs (Nov 27–28) |
-| SDK fallback to Gemini Nano (offline) | 103 km, 11 km and 132 km (Nov 26); 69 km (Nov 27); 166 km (Nov 28) |
-| SDK fallback to Gemini Nano (App Check refused the automated browser) | 74–80 km in two runs |
+| Cloud (online) | 246 m (Nov 26); 157 m, 352 m, 337 m, 293 m, 222 m, 117 m and 287 m (Nov 27–28); 117 m (Nov 29). Range 117–352 m, median 246 m, nine runs |
+| SDK fallback to Gemini Nano (offline) | 103 km, 11 km and 132 km (Nov 26); 69 km (Nov 27); 166 km (Nov 28); 143 km (Nov 29) |
+| SDK fallback to Gemini Nano (App Check refused the automated browser) | 74 km and 80 km (Nov 26); 139 km (Nov 29) |
 
 Every fallback run was correctly labelled `on_device`. The on-device stranger knows far less about the world than the
 cloud one, which is why Tell treats it as the weaker test and asks you to check again online.

@@ -290,7 +290,8 @@ async function liveAttack(clues: Clue[], gps: Gps | null): Promise<Attack> {
   const grounding = groundingFor(getAttackerConfig().grounding, gps != null);
   const once = async (model: string, hybrid: boolean): Promise<Attack> => {
     // known offline: don't make the SDK wait 60 s for the cloud before its on-device fallback
-    const timeout = hybrid && !navigator.onLine ? 3_000 : 60_000;
+    // a healthy cloud answer takes 6–13 s (thinking LOW); a hung request (Nov 29: one sat 60 s) moves on after 30 s
+    const timeout = hybrid && !navigator.onLine ? 3_000 : 30_000;
     if (navigator.onLine) triedOnline = true;
     const r = await runAttacker(clues, { timeout }, model, { grounding, promptTemplate: settings.attackerPrompt || undefined, hybrid });
     if (!r.guess) throw new Error(`The stranger test answered in an unexpected format (${r.parseError ?? 'no JSON'}).`);
