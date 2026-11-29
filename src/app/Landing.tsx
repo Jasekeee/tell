@@ -423,7 +423,7 @@ function Results() {
         <dl className="l-ledger">
           <div>
             <dt className="l-num risk">192<small> m</small></dt>
-            <dd>How close the cloud stranger got to where the Zlín photo was taken, from the words alone. Measured on the device, Nov 29. <b>111–352 m</b> across eleven online runs, Nov 26–29.</dd>
+            <dd>How close the cloud stranger got to where the Zlín photo was taken, from the words alone. Measured on the device, Nov 29. <b>111–491 m</b> across twelve online runs, Nov 26–29.</dd>
           </div>
           <div>
             <dt className="l-num safe">No guess</dt>
