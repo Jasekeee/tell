@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../firebase', () => ({ ai: {}, appCheckReady: false, firebaseApp: {} }));
 import { RES, snapRead, snapShown, type Pixels } from './snap';
 import { cellsBox, GRID, hideRect, rectCells, type Rect } from './regions';
-import { hideMoreCells, shownClues } from './clueview';
+import { hideMoreCells, shownClues, tagGroups } from './clueview';
 
 const N = GRID * RES;
 type RGB = [number, number, number];
@@ -136,6 +136,25 @@ describe('snapped clues', () => {
     const n27 = snapped.find((c) => c.text === '27')!;
     expect(n27.reads).toEqual([{ r0: 16, c0: 32, r1: 32, c1: 48 }]); // no plate added
     expect(snapped.find((c) => c.text === 'LARKSPUR LANE')!.reads).toContainEqual({ r0: 25, c0: 65, r1: 35, c1: 92 });
+  });
+  it('signs choose their nearby plate first: a house number listed before a rough-only street sign does not take it (door, Nov 29 14:10)', () => {
+    const BRICK: RGB = [178, 74, 52];
+    const px = canvas(BRICK).fill({ r0: 25, c0: 65, r1: 35, c1: 92 }, [246, 244, 238]);
+    for (const c0 of [69, 75, 81]) px.fill({ r0: 28, c0, r1: 32, c1: c0 + 4 }, [30, 30, 30]);
+    const shown = shownClues([
+      { type: 'house_number', text: '27', region: 'r0c0/bottom-right', confidence: 0.95 }, // numbered 1, searched first before
+      { type: 'street_sign', text: 'LARKSPUR LANE', region: 'right', confidence: 0.9 }, // whole-photo read only
+    ]);
+    const snapped = snapShown(shown, px);
+    const sign = { r0: 25, c0: 65, r1: 35, c1: 92 };
+    expect(snapped.find((c) => c.text === 'LARKSPUR LANE')!.reads).toEqual([sign]);
+    expect(snapped.find((c) => c.text === '27')!.reads).not.toContainEqual(sign);
+    // each outline carries only the numbers of clues whose own reading is in it
+    const g = tagGroups(snapped);
+    const onSign = g.find((x) => x.box.x * 96 <= 65 && (x.box.x + x.box.w) * 96 >= 92)!;
+    expect(onSign.nums).toEqual([2]);
+    // rule 1 still holds
+    shown.forEach((c, i) => expect(c.hideCells.every((cell) => snapped[i].hideCells.includes(cell))).toBe(true));
   });
   it('a school crest searches nearby too (the navy crest patch on the school bag)', () => {
     const px = canvas(YELLOW).fill({ r0: 57, c0: 37, r1: 70, c1: 50 }, [36, 44, 92]);

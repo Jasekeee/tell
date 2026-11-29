@@ -68,6 +68,8 @@ it.skipIf(!process.env.GEN_HIDE_CASES)('writes hide-cases.json', () => {
     qa('house_number', '27', 'center'), qa('street_sign', 'LARKSPUR LANE', 'r0c1/center'), qa('school_crest', "St Aldwyn's PRIMARY", 'r1c0/center')] });
   photos.push({ id: 'door-nov29-3', source: 'Door sample, real Nano read Nov 29 (eval Chrome, run 3)', clues: [
     qa('street_sign', 'LARKSPUR LANE', 'r0c1/center'), qa('house_number', '27', 'r0c0/right'), qa('school_crest', "St Aldwyn's PRIMARY", 'r1c0/center')] });
+  photos.push({ id: 'door-nov29-1410', source: 'Door sample, real Nano read Nov 29 14:10 (live build): the street sign read only on the whole photo', clues: [
+    qa('house_number', '27', 'r0c0/bottom-right'), qa('street_sign', 'LARKSPUR LANE', 'right'), qa('school_crest', "St Aldwyn's PRIMARY", 'r1c0/top')] });
   const evalPath = join(root, 'results', 'eval-raw.json');
   if (existsSync(evalPath)) {
     for (const [id, v] of Object.entries<{ full?: { clues: Clue[] }; tiles?: { clues: Clue[] } }>(JSON.parse(readFileSync(evalPath, 'utf8')))) {

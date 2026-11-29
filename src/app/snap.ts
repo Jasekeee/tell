@@ -241,26 +241,25 @@ export function snapShown(shown: ShownClue[], px: Pixels | null | undefined): Sh
         }),
       )
       .sort((a, b) => a.taken - b.taken || a.d - b.d)[0]?.p;
+  // nearby plates are chosen in two passes: street/shop signs first, so their plates count as claimed before a house
+  // number or a crest looks around (door sample, Nov 29: "27" came first and took the sign LARKSPUR LANE found nearby)
+  const extra: (Rect | undefined)[] = shown.map(() => undefined);
+  for (const signs of [true, false])
+    shown.forEach((c, k) => {
+      if (own[k].length || SIGN_KIND.has(c.type) !== signs || !c.members.some((m) => PLATE_TYPES.has(m.type))) return;
+      // a closer-look read searches around its cells; a whole-photo read around its rough cell (QA2 run C)
+      const areas = c.reads.length ? c.reads : c.rough ? [c.rough] : [];
+      const p = nearest(areas, c.type);
+      if (!p) return;
+      extra[k] = p;
+      claimed.push({ p, type: c.type });
+    });
   const out = shown.map((c, k) => {
-    const plateType = c.members.some((m) => PLATE_TYPES.has(m.type));
-    if (!c.reads.length) {
-      // read only on the whole photo (QA2 run C: the street sign's rough cell sat half on the sign): look for a plate
-      // in and around that cell too, and add it (rule 1: the bare cell, if pre-hidden, stays)
-      const p = c.rough && plateType ? nearest([c.rough], c.type) : undefined;
-      return p ? { ...c, reads: [p], cellReads: [], hideCells: [...new Set([...c.hideCells, ...rectCells(hideRect(p))])] } : c;
-    }
-    let plates = own[k];
-    // any member counts: "32" folded into a group led by the landmark "32 REVOLUCI" is still a house number
-    if (!plates.length && plateType) {
-      // nearest plate, preferring one no other clue sits on: the house number takes its own plate, not the street
-      // sign's; but two clues on one sign may share it (QA Nov 28: "Třída Tomáše Bati" read just above the sign
-      // that "Zlín-město" had snapped to was left on bare wall)
-      const p = nearest(c.reads, c.type);
-      plates = p ? [p] : [];
-    }
+    const plates = own[k].length ? own[k] : extra[k] ? [extra[k]!] : [];
     if (!plates.length) return c;
+    // rule 1: start from the unsnapped cells (already tidied or not, the bare rough cell if pre-hidden) and only add
+    if (!c.reads.length) return { ...c, reads: plates, cellReads: [], hideCells: [...new Set([...c.hideCells, ...plates.flatMap((r) => rectCells(hideRect(r)))])] };
     const reads = [...c.reads, ...plates].filter((r, i, all) => all.findIndex((o) => sameRect(o, r)) === i);
-    // rule 1: start from the unsnapped cells (already tidied or not) and only add
     return { ...c, reads, cellReads: c.reads, hideCells: [...new Set([...c.hideCells, ...reads.flatMap((r) => rectCells(hideRect(r)))])] };
   });
   // clean shapes within the default budget, now that the plates are in (still only adds)

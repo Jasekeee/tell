@@ -124,6 +124,10 @@ Which boxes are added (web):
    first. So a house number takes its own unclaimed plate, not the street sign's, but two clues on one sign share it
    (QA Nov 28: "Třída Tomáše Bati" read just above the sign that "Zlín-město" had snapped to). At most one nearby
    plate per clue.
+   **Order:** clues with an own plate (step 1) take nothing nearby. The nearby search (steps 2 and 3) runs in two
+   passes, each in display order: first `street_sign`/`shop_sign` clues, then all others; every plate a clue takes
+   joins the claimed list at once (with that clue's type). So a house number listed before a street sign can't take
+   the sign's plate (door sample, Nov 29 14:10: "27" came first and took LARKSPUR LANE, which showed tags "1 2").
 3. **Rough-only clues** (no fine read, a coarse `rough` box) with a plate-type member: the same nearby search around the
    rough 32x32 cell (probes as above, `r0..r1`/`c0..c1` of the rough cell), same ranking; the plate found becomes the
    clue's `reads = [plate]`, `cellReads = []`, and `hideCells` = its current cells (the bare cell, if pre-hidden) ∪

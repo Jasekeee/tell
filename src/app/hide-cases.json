@@ -2167,6 +2167,155 @@
    }
   },
   {
+   "id": "door-nov29-1410",
+   "source": "Door sample, real Nano read Nov 29 14:10 (live build): the street sign read only on the whole photo",
+   "clues": [
+    {
+     "type": "house_number",
+     "text": "27",
+     "region": "r0c0/bottom-right",
+     "confidence": 0.9
+    },
+    {
+     "type": "street_sign",
+     "text": "LARKSPUR LANE",
+     "region": "right",
+     "confidence": 0.9
+    },
+    {
+     "type": "school_crest",
+     "text": "St Aldwyn's PRIMARY",
+     "region": "r1c0/top",
+     "confidence": 0.9
+    }
+   ],
+   "expect": {
+    "shown": [
+     {
+      "n": 1,
+      "text": "27",
+      "type": "house_number",
+      "members": [
+       "27"
+      ],
+      "reads": [
+       [
+        32,
+        32,
+        48,
+        48
+       ]
+      ],
+      "rough": null,
+      "hideCells": 484,
+      "areas": [
+       [
+        29,
+        29,
+        51,
+        51
+       ]
+      ]
+     },
+     {
+      "n": 2,
+      "text": "LARKSPUR LANE",
+      "type": "street_sign",
+      "members": [
+       "LARKSPUR LANE"
+      ],
+      "reads": [],
+      "rough": [
+       32,
+       64,
+       64,
+       96
+      ],
+      "hideCells": 1024,
+      "areas": [
+       [
+        32,
+        64,
+        64,
+        96
+       ]
+      ]
+     },
+     {
+      "n": 3,
+      "text": "St Aldwyn's PRIMARY",
+      "type": "school_crest",
+      "members": [
+       "St Aldwyn's PRIMARY"
+      ],
+      "reads": [
+       [
+        48,
+        16,
+        64,
+        32
+       ]
+      ],
+      "rough": null,
+      "hideCells": 484,
+      "areas": [
+       [
+        45,
+        13,
+        67,
+        35
+       ]
+      ]
+     }
+    ],
+    "outlines": [
+     {
+      "rect": [
+       29,
+       29,
+       51,
+       51
+      ],
+      "nums": [
+       1
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       32,
+       64,
+       64,
+       96
+      ],
+      "nums": [
+       2
+      ],
+      "rough": false
+     },
+     {
+      "rect": [
+       45,
+       13,
+       67,
+       35
+      ],
+      "nums": [
+       3
+      ],
+      "rough": false
+     }
+    ],
+    "lowRisk": [],
+    "defaultHidden": 1956,
+    "hideMore": [
+     2628,
+     2816,
+     2816
+    ]
+   }
+  },
+  {
    "id": "e01",
    "source": "Nov 25 eval, public Wikimedia Commons photo: real Gemini Nano output",
    "clues": [
