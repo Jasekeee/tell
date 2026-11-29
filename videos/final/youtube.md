@@ -17,7 +17,7 @@ it found go to a "stranger" in the cloud. Your device then measures how close th
 photo's own GPS, and the cloud never learns how close it got. Then Tell helps you hide just those clues, checks again,
 and saves a clean copy without location data. The photo never leaves your device.
 
-In this video (real runs, the public Zlín sample photo): a stranger got within {N} m from {L} lines of text. After
+In this video (real runs, the public Zlín sample photo): a stranger got within 491 m from 3 lines of text. After
 hiding the clues: Safe to post.
 
 How it's built: Firebase AI Logic hybrid inference.
@@ -25,7 +25,7 @@ How it's built: Firebase AI Logic hybrid inference.
 • The stranger test: clue text only, Gemini in the cloud; if the cloud can't answer, Firebase AI Logic falls back to
   Gemini Nano on the device.
 • App Check, Remote Config, Anonymous Auth, Firestore and Hosting.
-• Plus an iPhone app (SwiftUI) with the same flow{IOS_NOTE}.
+• Plus an iPhone app (SwiftUI) with the same flow (shown in the Simulator).
 
 Try it (desktop Chrome with the on-device model): https://tell-hybrid.web.app
 Code (open source, Apache-2.0): https://github.com/Jasekeee/tell
@@ -41,7 +41,3 @@ Made for the #BuildHybridAI 2026 hackathon.
 Tell, BuildHybridAI, Firebase AI Logic, Firebase, Gemini, Gemini Nano, hybrid AI, on-device AI, privacy, photo privacy,
 geolocation, location privacy, EXIF, web app, Chrome built-in AI, open source
 
-## Before publishing, fill in
-
-- `{N}` and `{L}`: the distance and the number of lines from the final take (docs/video.md, "vars").
-- `{IOS_NOTE}`: " (shown in the Simulator)" if the phone part is from the Simulator; nothing if it's from a real iPhone.
