@@ -49,7 +49,11 @@ xcuserdata/
 DerivedData/
 
 # demo video: renders, raw takes and iPhone footage (scripts live in video/)
-videos/
+videos/*
+!videos/final/
+videos/final/*
+!videos/final/*.md
+!videos/final/*.srt
 
 # Firebase CLI hosting cache
 .firebase/

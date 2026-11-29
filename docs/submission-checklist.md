@@ -1,5 +1,47 @@
 # Submission checklist (#BuildHybridAI 2026)
 
+## Tonight (Nov 29): submit in this order
+
+The hard deadline is **Nov 30, 2:00 PM PT = Dec 1, 03:00 at UTC+5**. Submitting tonight leaves a full day of buffer:
+Devpost lets you edit a submission until the deadline.
+
+1. **Watch** `videos/final/tell-demo-final.mp4` (about 3 min). Tell me anything to change.
+2. **YouTube** (10 min): follow `videos/final/youtube.md` (title, description, tags, thumbnail, subtitles). Visibility
+   **Public**. Copy the link and paste it to me.
+3. **Me** (10 min): I put the link into the site, the README and `docs/devpost.md`, check, then redeploy and push.
+4. **GitHub** (2 min): github.com/Jasekeee/tell → Settings → General → bottom "Danger Zone" → Change visibility →
+   **Public** → confirm.
+5. **Check the repo while logged out** (3 min): open it in a private window. The About box on the right must show
+   **Apache-2.0 license**. The README must show pictures.
+6. **Rules page** (3 min): open https://firebasehybridaihackathon.devpost.com/rules yourself (it blocks my reader) and
+   check that "What to Submit" still asks for: text description, public repo with license, public YouTube video
+   ≤ 3 min, platform choice. Tell me if it asks for anything else.
+7. **Devpost** (15 min): the hackathon page → **Enter a Submission**. Fill the fields from the table below. Save.
+8. **Submit**, then reload the hackathon page and check it says your project is submitted.
+
+### Devpost fields, ready to paste
+
+| Field | Paste this |
+|---|---|
+| Project name | `Tell` |
+| Elevator pitch / tagline | `See how close a stranger could get before you post.` |
+| About the project (the story) | Everything in `docs/devpost.md` from "## Inspiration" to the end of "## What's next for Tell" (Devpost accepts the same Markdown headings) |
+| Built with | `firebase, firebase-ai-logic, gemini-nano, chrome-built-in-ai, gemini-api, firebase-app-check, recaptcha-enterprise, firebase-remote-config, firebase-authentication, cloud-firestore, firebase-hosting, react, typescript, vite, swiftui` |
+| Try it out links | `https://tell-hybrid.web.app` and `https://github.com/Jasekeee/tell` |
+| Video demo link | the public YouTube link from step 2 |
+| Image gallery | `public/run/nov29b/1-result-192m.jpg`, `3-after.jpg`, `4-proof.jpg` (or the thumbnail) |
+| Platform | **Web/Chrome** (the entry). iOS is a bonus port, shown in the video |
+| New or existing | New, built during the submission period (first commit Nov 23, 2026), with an AI coding assistant |
+| Code repository | `https://github.com/Jasekeee/tell` (public from step 4) |
+| Testing instructions | the "Testing instructions" quote in `docs/devpost.md` |
+| Anything else the form asks | tell me the question; I'll write the answer |
+
+Never paste keys, tokens or passwords into the form.
+
+---
+
+## Reference: requirement checks (Nov 26, see the dated rows)
+
 Checked against the official pages on **Nov 26, 2026**:
 - Official Rules: https://firebasehybridaihackathon.devpost.com/rules (sections 4, 5, 6, 7, 8)
 - Overview ("What to Build", "What to Submit", "Judging Criteria"): https://firebasehybridaihackathon.devpost.com/
