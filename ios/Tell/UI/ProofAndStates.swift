@@ -178,9 +178,10 @@ struct ProofScreen: View {
                             if let n = s.note, s.status != .done { Caption(t: n) }
                             if let d = s.detail { Caption(t: d + ".") }
                             // the stranger's fallback chain, in order: which tries failed and why, and which one answered
-                            if s.id == answeringStep(r), !r.attack.attempts.isEmpty {
+                            let tries = !s.attempts.isEmpty ? s.attempts : s.id == answeringStep(r) ? r.attack.attempts : []
+                            if !tries.isEmpty {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    ForEach(Array(r.attack.attempts.enumerated()), id: \.offset) { k, t in
+                                    ForEach(Array(tries.enumerated()), id: \.offset) { k, t in
                                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                                             Text("\(k + 1).").font(T.text(14)).foregroundStyle(T.ink2).monospacedDigit()
                                             (Text(t.model).bold() + Text(" " + t.label)).font(T.text(14))

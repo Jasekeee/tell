@@ -28,6 +28,9 @@ struct Step: Identifiable, Sendable {
     /// Extra fact for the proof page (e.g. a part read by Vision because Apple's model declined it).
     var detail: String?
     var progress: (done: Int, total: Int)?
+    /// A stranger step: every try of its own fallback chain, in order (kept per step, so a re-test never hides the
+    /// first test's tries on the proof page).
+    var attempts: [StrangerAttempt] = []
 
     enum Where: Sendable { case device, cloud }
 }
@@ -215,6 +218,7 @@ enum Engine {
             run.steps[2].source = result.source
             run.steps[2].model = result.model
             run.steps[2].ms = result.totalMs ?? result.latencyMs   // the whole chain, not only the answering try
+            run.steps[2].attempts = result.attempts
             if let why = result.skipped { run.steps[2].note = why == .noGps ? Attack.noGpsNote : Attack.nothingToSendNote }
             if result.skipped == nil { cloudWindows.append((c0, Date())) }
         } catch {
@@ -242,6 +246,7 @@ enum Engine {
                 run.steps[3].source = result.source
                 run.steps[3].model = result.model
                 run.steps[3].ms = result.totalMs ?? result.latencyMs
+                run.steps[3].attempts = result.attempts
                 cloudWindows.append((c1, Date()))
             } catch {
                 run.steps[3].status = .error

@@ -26,7 +26,7 @@ struct StrangerAnswer: Sendable {
 
 /// One try of the stranger test in the fallback chain. Mirrors StrangerAttempt in src/app/engine.ts.
 struct StrangerAttempt: Sendable, Equatable {
-    enum Status: String, Sendable { case ok, error, quota, blocked, offline }
+    enum Status: String, Sendable { case ok, error, quota, blocked, offline, timeout }
     var model: String
     /// cloud = a cloud model; device = the on-device stranger (the hybrid step).
     var onDevice: Bool
@@ -40,13 +40,22 @@ struct StrangerAttempt: Sendable, Equatable {
         case .quota: "failed: daily limit"
         case .blocked: "blocked by the security check"
         case .offline: "failed: offline"
+        case .timeout: "gave up: no answer"
         case .error: "failed: server error"
         }
+    }
+
+    /// The try's own timeout fired (URLError.timedOut, or the SDK's "timed out" / "Timeout has expired."): the model hung,
+    /// so waiting for it again would only repeat that. Mirrors TIMED_OUT in src/app/engine.ts.
+    static func timedOut(_ error: Error) -> Bool {
+        if (error as? URLError)?.code == .timedOut { return true }
+        return String(describing: error).range(of: "timeout has expired|timed? ?out|Code=-1001", options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// Mirrors attemptStatus in src/app/engine.ts: App Check / 403 refusals are "blocked".
     static func status(_ error: Error) -> Status {
         if Stranger.isOffline(error) { return .offline }
+        if timedOut(error) { return .timeout }
         let msg = String(describing: error)
         if msg.range(of: "429|quota|RESOURCE_EXHAUSTED", options: [.regularExpression, .caseInsensitive]) != nil { return .quota }
         if msg.range(of: "app ?check|appcheck|403|permission|forbidden|recaptcha|attestation", options: [.regularExpression, .caseInsensitive]) != nil { return .blocked }
@@ -76,7 +85,10 @@ enum Stranger {
     )
 
     /// One call to one model. Mirrors runAttacker in src/attack.ts.
-    static func ask(_ req: StrangerRequest, timeout: TimeInterval = 60) async throws -> StrangerAnswer {
+    /// 30 s per cloud try (was 60): a hung model goes to the next one instead of burning a minute (web fdf6417).
+    static let cloudTimeout: TimeInterval = 30
+
+    static func ask(_ req: StrangerRequest, timeout: TimeInterval = cloudTimeout) async throws -> StrangerAnswer {
         let ai = FirebaseAI.firebaseAI(backend: .googleAI(), useLimitedUseAppCheckTokens: true)
         let grounded = req.grounding != .none
         let thinking = ThinkingConfig(thinkingLevel: .low)
@@ -148,7 +160,9 @@ enum Stranger {
                             if msg.range(of: "per ?day|PerDay|daily", options: [.regularExpression, .caseInsensitive]) != nil { QuotaBook.markExhausted(model) }
                             break attempts // next model
                         }
-                        if msg.range(of: "50\\d|deadline|timeout|timed out|unavailable|high demand", options: [.regularExpression, .caseInsensitive]) != nil, attempt == 0 {
+                        // hung (Nov 29: twice in a row on the same model): straight to the next model, no second wait
+                        if StrangerAttempt.timedOut(error) { break attempts }
+                        if msg.range(of: "50\\d|deadline|unavailable|high demand", options: [.regularExpression, .caseInsensitive]) != nil, attempt == 0 {
                             try? await Task.sleep(for: .seconds(3))
                             continue // one retry on the same model
                         }

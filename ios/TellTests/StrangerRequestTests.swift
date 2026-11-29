@@ -232,4 +232,21 @@ struct AttemptTests {
         #expect(StrangerAttempt(model: "m", onDevice: true, status: .ok, ms: 5).label == "answered (on this device)")
         #expect(StrangerAttempt(model: "m", onDevice: false, status: .quota, ms: 5).label == "failed: daily limit")
     }
+
+    @Test("a hung try is a timeout (no retry on the same model), labelled 'gave up: no answer'; 30 s per try")
+    func timeouts() {
+        #expect(StrangerAttempt.status(URLError(.timedOut)) == .timeout)
+        #expect(StrangerAttempt.status(E(description: "Timeout has expired.")) == .timeout)
+        #expect(StrangerAttempt.status(E(description: "The request timed out. Code=-1001")) == .timeout)
+        #expect(!StrangerAttempt.timedOut(E(description: "504 DEADLINE_EXCEEDED")))   // a server deadline still gets its one retry
+        #expect(!StrangerAttempt.timedOut(URLError(.notConnectedToInternet)))
+        #expect(StrangerAttempt(model: "m", onDevice: false, status: .timeout, ms: 30_000).label == "gave up: no answer")
+        #expect(Stranger.cloudTimeout == 30)
+    }
+
+    @Test("each stranger step keeps its own tries, so a re-test doesn't hide the first test's")
+    func perStep() throws {
+        let stranger = try String(contentsOf: PrivacyGuardTests.appDir.appendingPathComponent("Engine/Engine.swift"), encoding: .utf8)
+        #expect(stranger.contains("run.steps[2].attempts = result.attempts") && stranger.contains("run.steps[3].attempts = result.attempts"))
+    }
 }
