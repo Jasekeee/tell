@@ -230,7 +230,9 @@ export function tagGroups(shown: ShownClue[]): TagGroup[] {
     const onPlate = (b: Box) => plates.some((r) => { const p = rectBox(r); return p.x >= b.x - 1e-9 && p.y >= b.y - 1e-9 && p.x + p.w <= b.x + b.w + 1e-9 && p.y + p.h <= b.y + b.h + 1e-9; });
     const areas = components(new Set(c.hideCells)).map(cellsBox).filter((b) => b != null)
       .sort((a, b) => Number(onPlate(b)) - Number(onPlate(a)) || a.y - b.y || a.x - b.x);
-    if (areas.length) areas.forEach((b, k) => add(b, k === 0 ? c.n : null, false));
+    // the number on EVERY area of the clue: an area merged into another clue's outline must not leave the clue's own
+    // area untagged (door sample, Nov 29: LARKSPUR LANE's box had no tag)
+    if (areas.length) areas.forEach((b) => add(b, c.n, false));
     else if (c.rough) add(rectBox(c.rough), c.n, true);
   }
   for (const g of groups) g.nums.sort((a, b) => a - b);

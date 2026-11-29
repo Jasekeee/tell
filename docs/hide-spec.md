@@ -111,12 +111,15 @@ pixels; iOS may use Vision text/rectangle boxes instead (`ios/Tell/Pixels/TextLo
 Which boxes are added (web):
 
 1. **Own plate**: for each fine read, `snapRead(read)` (below). Every plate found is added.
-2. **Nearby plate**, only for clues with at least one `house_number`, `street_sign` or `shop_sign` member (a group led
+2. **Nearby plate**, only for clues with at least one `house_number`, `street_sign`, `shop_sign`, `school_crest` or
+   `license_plate` member (a group led
    by the landmark "32 REVOLUCI" that holds the house number "32" counts) none of whose reads found an own plate:
    for each read, probe boxes of 16x16 cells with top-left `(r, c)`, `r` from `r0 - 16` to `r1` and `c` from `c0 - 32` to
    `c1 + 16`, both in steps of 8 (for a 16x16 read: within 1 read-height up or down and 2 read-widths sideways, because
    Nano's cell is most often off sideways), skipping probes that leave the photo. Run `snapRead(probe)` on each; collect distinct plates. Sort them
-   by (1) taken: 0 if the plate overlaps (shares a cell with) no clue's own plate from step 1, else 1, then (2) centre
+   by (1) taken: 0 if the plate overlaps (shares a cell with) no clue's own plate from step 1, else 1. A plate owned by other clues is a candidate only if one owner is of the same kind (same type, or both
+   `street_sign`/`shop_sign`): a house number never takes the street sign (door sample, Nov 29: "27" took LARKSPUR
+   LANE). Then (2) centre
    distance to the read's centre (Euclidean, in cells), ties: first found (reads in order, probes row-major). Add the
    first. So a house number takes its own unclaimed plate, not the street sign's, but two clues on one sign share it
    (QA Nov 28: "Třída Tomáše Bati" read just above the sign that "Zlín-město" had snapped to). At most one nearby
@@ -131,7 +134,11 @@ Web algorithm, on a 192x192 RGBA thumbnail of the upright photo (2x2 samples per
 
 1. **Seeds.** In the read box, a sample is a seed if HSV saturation `(max-min)/max >= 0.35` and value `max/255 >= 0.25`.
    Bin seeds by hue into 12 bins of 30°, take the fullest bin (ties: lowest bin). It must hold at least 8 % of the read
-   box's samples, or stop (no snap). `C` = the mean RGB of those seeds.
+   box's samples, or skip to the light pass. `C` = the mean RGB of those seeds.
+   **Light pass** (Nov 29, the door sample's white "LARKSPUR LANE" plate on red brick): when the coloured pass found no
+   plate (too few seeds, or its blob failed step 3), seeds are samples with saturation `<= 0.18` and value `>= 0.82`
+   (at least 8 % of the box), and the flood fill accepts saturation `<= 0.25`, value `>= 0.70` and RGB distance `<= 70`;
+   steps 3–4 are the same (a white wall or sky is cut by the window or too big).
 2. **Flood fill**, 4-neighbour, from those seeds, inside a window = the read box widened by 2 read-widths left and right
    and 1 read-height up and down (clipped to the photo). A sample joins if saturation `>= 0.25` and its RGB distance to
    `C` is `<= 70`.
@@ -200,8 +207,8 @@ second press.
   pixel edges grown by 1 px on every side (no seam of the original), re-encoded as JPEG 0.92 from a canvas, so no EXIF
   (no GPS) survives. No blur, no mosaic: nothing of the hidden colour or texture is left.
 - Result screen and Fix screen outlines: one outline per 4-connected group of a clue's `hideCells` (its bounding box),
-  the clue's number on the first group (a group containing a snapped plate first, then top-most, then left-most); a
-  rough-only clue gets its dashed coarse box.
+  the clue's number on EVERY group (door sample, Nov 29: a clue's first area merged into another clue's outline left its
+  own area untagged); a rough-only clue without an area gets its dashed coarse box.
 - **One outline for one sign** (`SAME_IOU = 0.6`, `INSIDE_SHARE = 0.5`): outlines are added clue by clue in display
   order; an outline joins the first existing outline of the same kind (dashed or not) with which it has IoU `>= 0.6`,
   OR whose intersection is `>= 0.5 x` the area of the smaller of the two (the smaller is at least half inside the

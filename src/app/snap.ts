@@ -23,6 +23,10 @@ export const SNAP = {
   maxShare: 0.08, // the plate's bounding box is at most this share of the photo
   minSolid: 0.85, // plate + the holes it fully encloses / bounding box: a plate is a solid shape, a patch of sky is not
   minText: 0.02, // enclosed holes / bounding box: a plate has letters on it
+  lightSeedSat: 0.18, // a light plate's seed: nearly grey …
+  lightSeedVal: 0.82, // … and bright (white, cream)
+  lightFillSat: 0.25, // its flood fill: still nearly grey …
+  lightFillVal: 0.7, // … and light, within fillDist of the seeds' mean colour
 } as const;
 
 export interface Pixels { n: number; data: Uint8ClampedArray } // RGBA, n x n
@@ -98,11 +102,12 @@ function meanRGB(px: Pixels, seeds: number[]): [number, number, number] {
  * Flood-fill (4-neighbour) from `seeds` inside window W, accepting samples close to colour C, then test whether the
  * blob is a plate. Returns the plate (in cells) or null, plus the samples the fill took (so a caller can skip them).
  */
-function fillPlate(px: Pixels, seeds: number[], C: [number, number, number], W: Box): { plate: Rect | null; filled: number[] } {
+function fillPlate(px: Pixels, seeds: number[], C: [number, number, number], W: Box, light = false): { plate: Rect | null; filled: number[] } {
   const n = px.n, res = n / GRID;
   const ok = (i: number) => {
     const p = hsv(px.data, i);
-    return p.s >= SNAP.fillSat && Math.hypot(p.r - C[0], p.g - C[1], p.b - C[2]) <= SNAP.fillDist;
+    const near = Math.hypot(p.r - C[0], p.g - C[1], p.b - C[2]) <= SNAP.fillDist;
+    return near && (light ? p.s <= SNAP.lightFillSat && p.v >= SNAP.lightFillVal : p.s >= SNAP.fillSat);
   };
   const inBlob = new Uint8Array(n * n);
   const seen = new Uint8Array(n * n);
@@ -169,8 +174,18 @@ export function snapRead(px: Pixels, read: Rect): Rect | null {
   let best = 0;
   for (let k = 1; k < 12; k++) if (bins[k].length > bins[best].length) best = k;
   const seeds = bins[best];
-  if (seeds.length < SNAP.seedShare * (S.y1 - S.y0) * (S.x1 - S.x0)) return null;
-  return fillPlate(px, seeds, meanRGB(px, seeds), windowOf(read, read.c1 - read.c0, read.r1 - read.r0, res)).plate;
+  const enough = (k: number) => k >= SNAP.seedShare * (S.y1 - S.y0) * (S.x1 - S.x0);
+  const W = windowOf(read, read.c1 - read.c0, read.r1 - read.r0, res);
+  const coloured = enough(seeds.length) ? fillPlate(px, seeds, meanRGB(px, seeds), W).plate : null;
+  if (coloured) return coloured;
+  // a white (or very light) plate on a coloured wall: the door sample's "LARKSPUR LANE" sign on red brick (Nov 29)
+  const light: number[] = [];
+  for (let y = S.y0; y < S.y1; y++)
+    for (let x = S.x0; x < S.x1; x++) {
+      const p = hsv(px.data, y * px.n + x);
+      if (p.s <= SNAP.lightSeedSat && p.v >= SNAP.lightSeedVal) light.push(y * px.n + x);
+    }
+  return enough(light.length) ? fillPlate(px, light, meanRGB(px, light), W, true).plate : null;
 }
 
 /**
@@ -194,7 +209,7 @@ export function platesNear(px: Pixels, area: Rect): Rect[] {
 }
 
 /** Clue types printed on plates: the ones worth a neighbourhood search when Nano's cell holds no plate. */
-const PLATE_TYPES = new Set<ShownClue['type']>(['house_number', 'street_sign', 'shop_sign']);
+const PLATE_TYPES = new Set<ShownClue['type']>(['house_number', 'street_sign', 'shop_sign', 'school_crest', 'license_plate']);
 const overlaps = (a: Rect, b: Rect) => a.r0 < b.r1 && b.r0 < a.r1 && a.c0 < b.c1 && b.c0 < a.c1;
 const centre = (r: Rect) => [(r.r0 + r.r1) / 2, (r.c0 + r.c1) / 2];
 const dist = (a: Rect, b: Rect) => Math.hypot(centre(a)[0] - centre(b)[0], centre(a)[1] - centre(b)[1]);
@@ -211,17 +226,27 @@ const dist = (a: Rect, b: Rect) => Math.hypot(centre(a)[0] - centre(b)[0], centr
 export function snapShown(shown: ShownClue[], px: Pixels | null | undefined): ShownClue[] {
   if (!px || !SNAP_ON) return shown;
   const own = shown.map((c) => c.reads.map((r) => snapRead(px, r)).filter((p) => p != null));
-  const claimed = own.flat();
-  const nearest = (areas: Rect[]) =>
+  const claimed = own.flatMap((ps, k) => ps.map((p) => ({ p, type: shown[k].type })));
+  // a plate another clue claimed may be shared only by a clue of the same kind: two street-name clues on one sign
+  // (Třída + Zlín-město), never a house number taking the street sign (door sample, Nov 29: "27" took LARKSPUR LANE)
+  const SIGN_KIND = new Set<ShownClue['type']>(['street_sign', 'shop_sign']);
+  const sameKind = (a: ShownClue['type'], b: ShownClue['type']) => a === b || (SIGN_KIND.has(a) && SIGN_KIND.has(b));
+  const nearest = (areas: Rect[], type: ShownClue['type']) =>
     areas
-      .flatMap((r) => platesNear(px, r).map((p) => ({ p, d: dist(p, r), taken: claimed.some((q) => overlaps(p, q)) ? 1 : 0 })))
+      .flatMap((r) =>
+        platesNear(px, r).flatMap((p) => {
+          const owners = claimed.filter((q) => overlaps(p, q.p));
+          if (owners.length && !owners.some((q) => sameKind(q.type, type))) return []; // someone else's sign
+          return [{ p, d: dist(p, r), taken: owners.length ? 1 : 0 }];
+        }),
+      )
       .sort((a, b) => a.taken - b.taken || a.d - b.d)[0]?.p;
   const out = shown.map((c, k) => {
     const plateType = c.members.some((m) => PLATE_TYPES.has(m.type));
     if (!c.reads.length) {
       // read only on the whole photo (QA2 run C: the street sign's rough cell sat half on the sign): look for a plate
       // in and around that cell too, and add it (rule 1: the bare cell, if pre-hidden, stays)
-      const p = c.rough && plateType ? nearest([c.rough]) : undefined;
+      const p = c.rough && plateType ? nearest([c.rough], c.type) : undefined;
       return p ? { ...c, reads: [p], cellReads: [], hideCells: [...new Set([...c.hideCells, ...rectCells(hideRect(p))])] } : c;
     }
     let plates = own[k];
@@ -230,7 +255,7 @@ export function snapShown(shown: ShownClue[], px: Pixels | null | undefined): Sh
       // nearest plate, preferring one no other clue sits on: the house number takes its own plate, not the street
       // sign's; but two clues on one sign may share it (QA Nov 28: "Třída Tomáše Bati" read just above the sign
       // that "Zlín-město" had snapped to was left on bare wall)
-      const p = nearest(c.reads);
+      const p = nearest(c.reads, c.type);
       plates = p ? [p] : [];
     }
     if (!plates.length) return c;

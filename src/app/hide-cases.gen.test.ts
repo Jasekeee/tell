@@ -64,6 +64,10 @@ it.skipIf(!process.env.GEN_HIDE_CASES)('writes hide-cases.json', () => {
     qa('street_sign', 'Třída Tomáše Bati', 'center'), qa('street_sign', 'Zlín-město', 'center'), qa('landmark', '32 REVOLUCI', 'top-right'), qa('house_number', '32', 'r0c1/center'), qa('street_sign', 'REVOLUČNÍ', 'r0c1/center')] });
   photos.push({ id: 'zlin-qa-mobile', source: 'Zlín sample, QA mobile run Nov 28 (real Nano): the street name read on the wall above the sign', clues: [
     qa('street_sign', 'Třída Tomáše Bati', 'r0c0/center'), qa('street_sign', 'Zlín-město', 'r1c0/top-right'), qa('house_number', '32', 'r0c1/center'), qa('landmark', '32 REVOLUCI', 'top-right')] });
+  photos.push({ id: 'door-nov29-1', source: 'Door sample, real Nano read Nov 29 (eval Chrome, run 1)', clues: [
+    qa('house_number', '27', 'center'), qa('street_sign', 'LARKSPUR LANE', 'r0c1/center'), qa('school_crest', "St Aldwyn's PRIMARY", 'r1c0/center')] });
+  photos.push({ id: 'door-nov29-3', source: 'Door sample, real Nano read Nov 29 (eval Chrome, run 3)', clues: [
+    qa('street_sign', 'LARKSPUR LANE', 'r0c1/center'), qa('house_number', '27', 'r0c0/right'), qa('school_crest', "St Aldwyn's PRIMARY", 'r1c0/center')] });
   const evalPath = join(root, 'results', 'eval-raw.json');
   if (existsSync(evalPath)) {
     for (const [id, v] of Object.entries<{ full?: { clues: Clue[] }; tiles?: { clues: Clue[] } }>(JSON.parse(readFileSync(evalPath, 'utf8')))) {

@@ -116,6 +116,33 @@ describe('snapped clues', () => {
     expect(shown[0].hideCells.every((i) => c.hideCells.includes(i))).toBe(true); // the bare cell stays (rule 1)
     expect(rectCells({ r0: 37, c0: 10, r1: 56, c1: 47 }).every((i) => c.hideCells.includes(i))).toBe(true);
   });
+  it('a white plate on red brick is found too (door sample, Nov 29: LARKSPUR LANE was left two-thirds visible)', () => {
+    const BRICK: RGB = [178, 74, 52];
+    const px = canvas(BRICK).fill({ r0: 25, c0: 65, r1: 35, c1: 92 }, [246, 244, 238]).fill({ r0: 27, c0: 67, r1: 33, c1: 90 }, [250, 250, 248]);
+    for (const c0 of [69, 75, 81]) px.fill({ r0: 28, c0, r1: 32, c1: c0 + 4 }, [30, 30, 30]); // the letters
+    // Nano's real cell for it: r0c1/center = rows 16-32, cols 64-80 (only the sign's top-left part)
+    expect(snapRead(px, { r0: 16, c0: 64, r1: 32, c1: 80 })).toEqual({ r0: 25, c0: 65, r1: 35, c1: 92 });
+    // a white wall or sky the size of the window is not a plate
+    expect(snapRead(canvas([245, 245, 245]), { r0: 16, c0: 64, r1: 32, c1: 80 })).toBeNull();
+  });
+  it('a house number never takes the street sign another clue snapped to; it keeps its own area (door sample)', () => {
+    const BRICK: RGB = [178, 74, 52];
+    const px = canvas(BRICK).fill({ r0: 25, c0: 65, r1: 35, c1: 92 }, [246, 244, 238]);
+    for (const c0 of [69, 75, 81]) px.fill({ r0: 28, c0, r1: 32, c1: c0 + 4 }, [30, 30, 30]);
+    const snapped = snapShown(shownClues([
+      { type: 'street_sign', text: 'LARKSPUR LANE', region: 'r0c1/center', confidence: 1 },
+      { type: 'house_number', text: '27', region: 'r0c0/right', confidence: 0.95 },
+    ]), px);
+    const n27 = snapped.find((c) => c.text === '27')!;
+    expect(n27.reads).toEqual([{ r0: 16, c0: 32, r1: 32, c1: 48 }]); // no plate added
+    expect(snapped.find((c) => c.text === 'LARKSPUR LANE')!.reads).toContainEqual({ r0: 25, c0: 65, r1: 35, c1: 92 });
+  });
+  it('a school crest searches nearby too (the navy crest patch on the school bag)', () => {
+    const px = canvas(YELLOW).fill({ r0: 57, c0: 37, r1: 70, c1: 50 }, [36, 44, 92]);
+    for (const c0 of [39, 44]) px.fill({ r0: 62, c0, r1: 66, c1: c0 + 3 }, WHITE);
+    const [c] = snapShown(shownClues([{ type: 'school_crest', text: "St Aldwyn's PRIMARY", region: 'r1c0/center', confidence: 0.9 }]), px);
+    expect(c.reads).toContainEqual({ r0: 57, c0: 37, r1: 70, c1: 50 });
+  });
   it('a sign type with no plate nearby gains nothing', () => {
     const shown = shownClues([{ type: 'house_number', text: '32', region: 'r1c1/bottom-right', confidence: 1 }]);
     expect(snapShown(shown, sign())[0]).toBe(shown[0]);

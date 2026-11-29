@@ -105,7 +105,7 @@ describe('each area belongs to its clue', () => {
     expect(c.members).toHaveLength(2);
     expect(components(new Set(c.hideCells))).toHaveLength(2);
     expect(hiddenFraction(c.hideCells)).toBeLessThan(0.11); // two 22x22 areas, not the 96x96 bounding box
-    expect(tagGroups([c]).map((g) => g.nums)).toEqual([[1], []]); // two outlines, the number on the first
+    expect(tagGroups([c]).map((g) => g.nums)).toEqual([[1], [1]]); // two outlines, the number on each
   });
   it.skipIf(!zlinNov25)("the Zlín sign's two closer-look reads (Nov 25 read) stay two areas (union, no bounding box)", () => {
     const sign = zlinNov25!.expect.shown.find((s) => s.text === 'Třída Tomáše Bati Zlín-město')!;
