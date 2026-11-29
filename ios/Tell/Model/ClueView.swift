@@ -288,7 +288,7 @@ private func alike(_ a: CGRect, _ b: CGRect) -> Bool {
 }
 
 /// The outlines on the photo: exactly what "Hide" pre-fills, one outline per connected area of a clue (a clue read in two
-/// far-apart places gets two outlines), its number on the first (Vision's box first, then top-most). A rough-only clue
+/// far-apart places gets two outlines), its number on every one (Vision's box first, then top-most). A rough-only clue
 /// gets its dashed whole-photo cell. Two outlines with IoU >= 0.6, or the smaller at least half inside the larger (two clues
 /// on one sign), share one outline and one row of tags (hide-spec section 7).
 func tagGroups(_ shown: [ShownClue]) -> [TagGroup] {
@@ -311,7 +311,8 @@ func tagGroups(_ shown: [ShownClue]) -> [TagGroup] {
             }
         }
         if !areas.isEmpty {
-            for (k, r) in areas.enumerated() { add(r.unit, k == 0 ? n : nil, rough: false) }
+            // the clue's number on EVERY area (a first area merged into another clue's outline mustn't leave the others untagged)
+            for r in areas { add(r.unit, n, rough: false) }
         } else if let r = c.rough {
             add(r.unit, n, rough: true)
         }
