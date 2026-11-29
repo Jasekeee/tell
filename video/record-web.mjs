@@ -174,7 +174,7 @@ async function spacing(m) {
 async function choosePhoto(p, m) {
   await spacing(m);
   if (PHOTO) {
-    const btn = p.getByRole('button', { name: /Choose a photo/ });
+    const btn = p.getByRole('button', { name: /^Check a photo$/ }).first();
     await moveTo(p, btn);
     // a real click; Playwright intercepts the file dialog so no native picker appears on screen
     const [chooser] = await Promise.all([p.waitForEvent('filechooser', { timeout: 10_000 }), btn.click()]);
