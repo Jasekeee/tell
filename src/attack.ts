@@ -118,10 +118,14 @@ const marks = (s: string) => s.normalize('NFD').length - s.normalize('NFD').repl
 /**
  * One line per thing said (QA2 run A sent "Třída Tomáše Bati" and "Trída Tomáše Bati", and "Zlín-město" twice).
  * Two lines are the same when their letters and digits match ignoring case, accents, spaces and punctuation, or when
- * one contains the other and the shorter has at least 4 of them ("32" stays next to "32 REVOLUCI": a lone number is
- * its own clue). The kept line is the most complete spelling: the longer one; for the same letters, the one with more
- * accents ("Třída" over "Trída"); then the higher confidence. Order follows the first occurrence of each line.
+ * one contains the other (a shorter one under 4 characters only as whole words: "32" folds into "32 REVOLUCI", "3" not
+ * into "32"). The kept line is the most complete spelling: the longer one; for the same letters, the one with more
+ * accents ("Třída" over "Trída"); then the higher confidence; it takes the more specific type of the two. Order
+ * follows the first occurrence of each line.
  */
+const words = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+/** Most specific first: a merged line keeps the more specific type ("32" house_number into "32 REVOLUCI" other). */
+const TYPE_RANK: Clue['type'][] = ['house_number', 'street_sign', 'school_crest', 'license_plate', 'shop_sign', 'landmark', 'window_view', 'architecture', 'vegetation', 'other'];
 export function dedupeLines(clues: Clue[]): Clue[] {
   const out: Clue[] = [];
   for (const c of clues) {
@@ -129,8 +133,10 @@ export function dedupeLines(clues: Clue[]): Clue[] {
     const k = out.findIndex((o) => {
       const q = plain(o.text);
       if (p === q) return true;
-      const [short, long] = p.length < q.length ? [p, q] : [q, p];
-      return short.length >= 4 && long.includes(short);
+      const [short, long] = p.length < q.length ? [c, o] : [o, c];
+      const [ps, pl] = p.length < q.length ? [p, q] : [q, p];
+      // a short one (a lone "32") only when it is a whole word of the longer line ("32 REVOLUCI"), not part of one
+      return ps.length >= 4 ? pl.includes(ps) : words(short.text).every((w) => words(long.text).includes(w));
     });
     if (k < 0) {
       out.push(c);
@@ -138,7 +144,9 @@ export function dedupeLines(clues: Clue[]): Clue[] {
     }
     const o = out[k], q = plain(o.text);
     const better = p.length !== q.length ? p.length > q.length : marks(c.text) !== marks(o.text) ? marks(c.text) > marks(o.text) : c.confidence > o.confidence;
-    if (better) out[k] = c;
+    const keep = better ? c : o, other = better ? o : c;
+    const type = TYPE_RANK.indexOf(other.type) < TYPE_RANK.indexOf(keep.type) ? other.type : keep.type;
+    out[k] = type === keep.type ? keep : { ...keep, type };
   }
   return out;
 }

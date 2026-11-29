@@ -258,7 +258,9 @@ describe('sent lines are de-duplicated (QA2 run A sent 8 lines with repeats)', (
       { ...clue('zlín město', 'other'), confidence: 0.8 }, clue('32 REVOLUCI', 'landmark'), clue('32', 'house_number'), clue('REVOLUČNÍ'), clue('Revolucni'),
     ];
     const sent = dedupeLines(run);
-    expect(sent.map((c) => c.text)).toEqual(['Třída Tomáše Bati Zlín-město', '32 REVOLUCI', '32', 'REVOLUČNÍ']);
+    // "32" is a whole word of "32 REVOLUCI": one line, which keeps the house-number type (Zlín Proof, Nov 29)
+    expect(sent.map((c) => [c.text, c.type])).toEqual([['Třída Tomáše Bati Zlín-město', 'street_sign'], ['32 REVOLUCI', 'house_number'], ['REVOLUČNÍ', 'street_sign']]);
+    expect(dedupeLines([clue('3', 'house_number'), clue('32', 'house_number')])).toHaveLength(2); // "3" is not a word of "32"
     const shown = shownClues(run);
     for (const c of sent) expect(shownNumber(c, shown), c.text).not.toBeNull();
     // the spelling with accents wins over the same letters without
