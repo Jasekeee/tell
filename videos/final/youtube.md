@@ -1,7 +1,7 @@
 # YouTube upload: Tell demo
 
 Upload `videos/final/tell-demo-final-v2.mp4` (with the voice-over; `tell-demo-final.mp4` is the captions-only version). Visibility: **Public** (not Unlisted). Audience: "No, it's not made for kids".
-Add the subtitles file `videos/final/tell-demo-final.srt` (Subtitles → Add language → English → Upload file → With timing).
+Subtitles: skip uploading `tell-demo-final.srt` for v2. The same captions are already burned into the picture, so YouTube's CC would show them twice. (The .srt is kept as the text record of the captions.)
 Thumbnail: `videos/final/thumbnail-1280x720.png`.
 
 ## Title (≤ 100 characters)
