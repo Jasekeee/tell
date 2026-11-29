@@ -147,15 +147,15 @@ came from is always visible (small text is fine).
 |---|---|---|---|
 | L-RES-H2 | | **Real runs, real numbers** | |
 | L-RES-SUB | | Measured on the device, on a public street photo from Zlín, Czechia, and on 22 public photos from 20 countries. | |
-| L-RES-1 | **111 m** | How close the cloud stranger got to where the Zlín photo was taken, from the words alone. Measured on the device, Nov 29. | Nov 29 run, `public/run/nov29b/1-result-111m.jpg`; README |
-| L-RES-1-SUB | 111–352 m | Across ten online runs on the same photo, Nov 26–29 (246, 157, 352, 337, 293, 222, 117, 287, 117 and 111 m). | README "Measured live" table |
+| L-RES-1 | **192 m** | How close the cloud stranger got to where the Zlín photo was taken, from the words alone. Measured on the device, Nov 29. | Nov 29 run, `public/run/nov29b/1-result-192m.jpg`; README |
+| L-RES-1-SUB | 111–352 m | Across eleven online runs on the same photo, Nov 26–29 (246, 157, 352, 337, 293, 222, 117, 287, 117, 111 and 192 m). | README "Measured live" table |
 | L-RES-2 | **No guess** | After hiding four clues with grey, the stranger couldn't place the same photo at all. Result: Safe to post. | Nov 28 run, `public/run/nov28/3-safe-to-post.jpg` |
 | L-RES-3 | **0** | Network requests while the photo was being read, in all 44 reading runs of our evaluation (22 photos, whole photo and close-ups). | REPORT.md Finding 1 |
 | L-RES-4 | **2.9 s** | Typical time to read a whole photo on the device: the median over 22 photos, with the model already loaded. The first photo after the browser starts takes longer (20–29 s in our video takes). | REPORT.md (full-image latency p50); README speed row |
 | L-RES-5 | **77%** | Of the street names and house numbers in our door and street photos, read correctly on the device (20 of 26). | REPORT.md criterion 1 |
 | L-RES-6 | **166 km** | Offline, a weaker stranger ran on the device instead (text only). It was clearly labelled, and Tell didn't call the photo safe. Nov 28. | Nov 28 run, `public/run/nov28/4-offline-166km.jpg`; README (11–166 km over five offline runs) |
 
-Recommended set if there is room for only three: **L-RES-1 (111 m)**, **L-RES-3 (0)**, **L-RES-2 (No guess)**. They
+Recommended set if there is room for only three: **L-RES-1 (192 m)**, **L-RES-3 (0)**, **L-RES-2 (No guess)**. They
 tell the whole story: a stranger got close, the photo never left, hiding worked.
 
 Honesty line, small, under the results (keep it, it's what makes the numbers credible):

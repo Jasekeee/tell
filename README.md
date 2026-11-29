@@ -11,8 +11,8 @@ photo was really taken. Then it helps you hide what gives the place away, and ch
 
 **Your photo never leaves the device. The cloud never learns how close it got.**
 
-On a public street photo from Zlín, Czechia, the cloud stranger's guess landed **111 m** away from the words
-alone (Nov 29; 111–352 m across ten online runs, Nov 26–29). After the clues were hidden, nothing readable was left
+On a public street photo from Zlín, Czechia, the cloud stranger's guess landed **192 m** away from three lines
+of text (Nov 29; 111–352 m across eleven online runs, Nov 26–29). After the clues were hidden, nothing readable was left
 to send: **Safe to post**. While photos were being read, Tell made **0** network requests in all 44 evaluation runs.
 
 Built for **#BuildHybridAI** with **Firebase AI Logic hybrid inference**: an on-device model for
@@ -24,8 +24,8 @@ hybrid fallback (`PREFER_IN_CLOUD`) for the one call that carries only text.
 
 | | | |
 |---|---|---|
-| ![Result: the cloud stranger's guess landed 111 m away](public/run/nov29b/1-result-111m.jpg) | ![Hide: flat grey over the house number and street sign](public/run/nov29b/2-hide.jpg) | ![After hiding: nothing sent, Safe to post](public/run/nov29b/3-after.jpg) |
-| **Result.** The photo was read on the device; the cloud stranger got only the words. Its guess landed 111 m away, measured on the device. | **Hide.** Flat grey over only the clues Tell found, plus a brush for anything it missed. | **After.** The hidden copy was read again: no words left, nothing sent. **Safe to post**, saved without location data. |
+| ![Result: the cloud stranger's guess landed 192 m away](public/run/nov29b/1-result-192m.jpg) | ![Hide: flat grey over the house number and street sign](public/run/nov29b/2-hide.jpg) | ![After hiding: nothing sent, Safe to post](public/run/nov29b/3-after.jpg) |
+| **Result.** The photo was read on the device; the cloud stranger got only the words. Its guess landed 192 m away, measured on the device. | **Hide.** Flat grey over only the clues Tell found, plus a brush for anything it missed. | **After.** The hidden copy was read again: no words left, nothing sent. **Safe to post**, saved without location data. |
 | ![Proof: 0 network requests while reading, and the exact lines sent](public/run/nov29b/4-proof.jpg) | ![Offline: the stranger ran on the device, 128 km off](public/run/nov29b/5-offline-128km.jpg) | ![No location data: clues found, nothing sent](public/run/nov29b/6-door-result.jpg) |
 | **Proof.** 0 network requests while reading, the exact lines sent, and what the stranger claimed versus what the device measured. | **Offline.** The SDK's hybrid mode ran the text-only stranger on Gemini Nano: 128 km off, labelled, never "Safe to post". | **No location data.** Clues are found on the device, but no stranger is asked, so nothing leaves the device. |
 
@@ -145,7 +145,7 @@ Measured live on the Zlín sample (Nov 26 on https://tell-hybrid.web.app; Nov 27
 
 | Stranger | Measured on the device |
 |---|---|
-| Cloud (online) | 246 m (Nov 26); 157 m, 352 m, 337 m, 293 m, 222 m, 117 m and 287 m (Nov 27–28); 117 m and 111 m (Nov 29). Range 111–352 m, median 234 m, ten runs |
+| Cloud (online) | 246 m (Nov 26); 157 m, 352 m, 337 m, 293 m, 222 m, 117 m and 287 m (Nov 27–28); 117 m, 111 m and 192 m (Nov 29). Range 111–352 m, median 222 m, eleven runs |
 | SDK fallback to Gemini Nano (offline) | 103 km, 11 km and 132 km (Nov 26); 69 km (Nov 27); 166 km (Nov 28); 143 km and 128 km (Nov 29) |
 | SDK fallback to Gemini Nano (App Check refused the automated browser) | 74 km and 80 km (Nov 26); 139 km (Nov 29) |
 

@@ -39,7 +39,7 @@ type Screen =
   | { k: 'fix' }
   | { k: 'after' }
   | { k: 'proof'; back: Screen }
-  | { k: 'state'; kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'verify' | 'error'; msg?: string; reader?: ReaderState; nogps?: boolean };
+  | { k: 'state'; kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'verify' | 'error'; msg?: string; reader?: ReaderState; nogps?: boolean; fromFile?: boolean };
 
 const theme = new URLSearchParams(location.search).get('theme');
 /** DEV only: ?state=nomodel|download|limit|offline|error opens a state screen directly (for reviewing them). */
@@ -69,8 +69,19 @@ export default function TellApp() {
   }, []);
 
   const go = useCallback((s: Screen) => {
+    // one browser-history entry for the whole visit inside the app, so Back returns to the start page, not off the site
+    if (s.k !== 'welcome' && history.state?.tell !== 'app') history.pushState({ tell: 'app' }, '');
     setScreen(s);
     window.scrollTo({ top: 0 });
+  }, []);
+  useEffect(() => {
+    const back = () => {
+      if (history.state?.tell === 'app') return;
+      setScreen({ k: 'welcome' });
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
   }, []);
 
   const fail = useCallback(
@@ -121,7 +132,7 @@ export default function TellApp() {
       setPartialClues(null);
       const r = await checkReader();
       // no reader: the walkthrough opens on the run that matches the sample picked (a photo without location data → that step)
-      if (r === 'unavailable') return go({ k: 'state', kind: 'nomodel', nogps: !!p.sample && !p.gps });
+      if (r === 'unavailable') return go({ k: 'state', kind: 'nomodel', nogps: !!p.sample && !p.gps, fromFile: !p.sample });
       if (r !== 'available') {
         pending.current = p;
         return go({ k: 'state', kind: 'download', reader: r });
@@ -197,7 +208,8 @@ export default function TellApp() {
 
   // DEV only: lets test scripts read the last results (no coordinates exist in these objects)
   if (import.meta.env.DEV) (window as unknown as { __tell: unknown }).__tell = { before, after, hidden: [...hidden] };
-  const home = () => go({ k: 'welcome' });
+  // Tell's own Home: undo the history entry go() added, so Back from the start page leaves as expected
+  const home = () => (history.state?.tell === 'app' ? history.back() : go({ k: 'welcome' }));
   // hide areas snapped to the signs they sit on (snap.ts, this device's pixels): computed once here, so the Result
   // outlines, the Fix pre-fill, Hide more and the saved file all use the same areas
   const [px, setPx] = useState<{ file: File; px: Pixels | null } | null>(null);
@@ -251,7 +263,7 @@ export default function TellApp() {
       break;
     case 'state':
       body = (
-        <StateView kind={screen.kind} msg={screen.msg} progress={dl} reader={screen.reader} hasClues={!!partialClues?.length} found={partialClues ?? []} nogps={screen.nogps}
+        <StateView kind={screen.kind} msg={screen.msg} progress={dl} reader={screen.reader} hasClues={!!partialClues?.length} found={partialClues ?? []} nogps={screen.nogps} fromFile={screen.fromFile}
           onHome={home}
           onRetry={() => photo && start(photo)}
           onHideFound={async () => {
@@ -1150,38 +1162,53 @@ function FoundOnDevice({ clues, title = 'Found on this device' }: { clues: Clue[
   );
 }
 
-function StateView({ kind, msg, progress, reader, hasClues, found, nogps, onHome, onRetry, onHideFound, onDownload }: {
-  kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'verify' | 'error'; msg?: string; progress: number | null; reader?: ReaderState; hasClues: boolean; found: Clue[]; nogps?: boolean;
+function StateView({ kind, msg, progress, reader, hasClues, found, nogps, fromFile, onHome, onRetry, onHideFound, onDownload }: {
+  kind: 'nomodel' | 'download' | 'limit' | 'offline' | 'verify' | 'error'; msg?: string; progress: number | null; reader?: ReaderState; hasClues: boolean; found: Clue[]; nogps?: boolean; fromFile?: boolean;
   onHome: () => void; onRetry: () => void; onHideFound: () => void; onDownload: () => void;
 }) {
-  if (kind === 'nomodel')
-    // the walkthrough of a real run comes first; the honest refusal and the setup steps follow (and are linked at the top)
+  if (kind === 'nomodel') {
+    // someone who picked their own photo sees the honest refusal first (a sample's walkthrough above it would read like
+    // their result); someone who picked a sample sees the walkthrough of a real run first, and the setup steps after it
+    const H = fromFile ? 'h1' : 'h2';
+    const setup = (
+      <div className="state nm-setup">
+        <span className="icon stop"><I.Stop /></span>
+        <H className="h2" id="st-h" tabIndex={-1}>This browser can’t read photos on the device</H>
+        <p className="lede">Tell only reads photos on your device, so we stopped. We won’t upload your photo.</p>
+        <p className="steps-intro">To turn it on:</p>
+        <ol>
+          <li>Use Chrome 139 or newer on a desktop or laptop computer.</li>
+          <li>Open chrome://flags, turn on “Prompt API for Gemini Nano with Multimodal Input”, and restart Chrome.</li>
+          <li>In chrome://settings/system, turn on “On-device AI”.</li>
+        </ol>
+        <div className="actions"><button className="btn primary" onClick={onRetry}>Try again</button><button className="btn ghost" onClick={onHome}>Back to start</button></div>
+        {msg && <p className="caption">Details: {msg}</p>}
+      </div>
+    );
     return (
-      <main className="state-wrap wide" aria-labelledby="rr-h">
+      <main className="state-wrap wide" aria-labelledby={fromFile ? 'st-h' : 'rr-h'}>
         <ContourField />
-        <p className="nm-note" role="note">
-          <I.Stop />
-          <span>
-            This browser has no built-in AI, so Tell can’t read photos here. It won’t upload them instead.{' '}
-            <a href="#st-h">How to turn it on</a>
-          </span>
-        </p>
-        <RealRun startAt={nogps ? 'nogps' : undefined} />
-        <div className="state nm-setup">
-          <span className="icon stop"><I.Stop /></span>
-          <h2 className="h2" id="st-h" tabIndex={-1}>This browser can’t read photos on the device</h2>
-          <p className="lede">Tell only reads photos on your device, so we stopped. We won’t upload your photo.</p>
-          <p className="steps-intro">To turn it on:</p>
-          <ol>
-            <li>Use Chrome 139 or newer on a desktop or laptop computer.</li>
-            <li>Open chrome://flags, turn on “Prompt API for Gemini Nano with Multimodal Input”, and restart Chrome.</li>
-            <li>In chrome://settings/system, turn on “On-device AI”.</li>
-          </ol>
-          <div className="actions"><button className="btn primary" onClick={onRetry}>Try again</button><button className="btn ghost" onClick={onHome}>Back to start</button></div>
-          {msg && <p className="caption">Details: {msg}</p>}
-        </div>
+        {fromFile ? (
+          <>
+            {setup}
+            <RealRun headingLevel={2} />
+          </>
+        ) : (
+          <>
+            <p className="nm-note" role="note">
+              <I.Stop />
+              <span>
+                This browser has no built-in AI, so Tell can’t read photos here. It won’t upload them instead.{' '}
+                <a href="#st-h">How to turn it on</a>
+              </span>
+            </p>
+            <RealRun startAt={nogps ? 'nogps' : undefined} />
+            {setup}
+          </>
+        )}
       </main>
     );
+  }
   if (kind === 'download')
     return (
       <main className="state-wrap" aria-labelledby="st-h">

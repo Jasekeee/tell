@@ -85,7 +85,7 @@ answers without your photo ever leaving your device.
    answer, Firebase AI Logic's hybrid mode runs the same text-only test on Gemini Nano, and Tell says so on screen.
 3. **Your device checks the stranger.** Tell compares the guess with the photo's own GPS, on the device, and shows one
    measured number: *"The stranger's best guess landed … from where this photo was taken."* On the public Zlín street
-   photo, the live site measured 111–352 m across ten online runs, Nov 26–29 (111 m in the final run, Nov 29). The cloud never learns how right it was.
+   photo, the live site measured 111–352 m across eleven online runs, Nov 26–29 (192 m in the final run, Nov 29). The cloud never learns how right it was.
 4. **Fix it.** Tap the clues to hide them (a flat grey fill, not a blur). Tell reads the photo again, runs the stranger
    again, and shows the real difference. "Safe to post" needs all of these: no strong clue left on the device's re-check,
    a guess the device measured at least 5 km away (or no guess at all), so a photo without GPS is never "safe", a cloud stranger rather than the weaker on-device fallback, a complete read
@@ -167,7 +167,7 @@ If your browser has no on-device model, Tell doesn't quietly fall back to the cl
 - **Using hybrid routing where it's safe.** Our first build had no hybrid fallback at all, so a dropped connection or an
   App Check refusal simply ended the stranger test. The fix was to turn the fallback around: the text-only stranger test
   now ends with `PREFER_IN_CLOUD`, so the SDK runs it on Gemini Nano when the cloud can't answer. Then we had to be honest
-  about what that means. Measured live on the Zlín sample on Nov 26, the cloud stranger landed 246 m away (111–352 m across ten online runs, Nov 26–29). The on-device
+  about what that means. Measured live on the Zlín sample on Nov 26, the cloud stranger landed 246 m away (111–352 m across eleven online runs, Nov 26–29). The on-device
   fallback landed 11–166 km away in seven offline runs, and 74–139 km in three runs where App Check refused the
   automated browser. Every one was correctly labelled `on_device`. So the fallback result gets a clear notice, no green
   "far away" look, and never a "Safe to post".

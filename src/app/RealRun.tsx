@@ -13,10 +13,10 @@ const RUN: { date: string; shots: Shot[] } = {
   shots: [
     {
       step: 'Result',
-      title: 'The stranger got within 111 m',
-      cap: 'The photo was read on this device. A stranger in the cloud got only the words, and its guess landed 111 m away, measured on the device against the photo’s own location.',
-      src: '/run/nov29b/1-result-111m.jpg',
-      alt: 'Result screen: four numbered clues on the street sign and house number, and the stranger’s best guess landed 111 metres from where the photo was taken',
+      title: 'The stranger got within 192 m',
+      cap: 'The photo was read on the device. A stranger in the cloud got only three lines of text, and its guess landed 192 m away, measured on the device against the photo’s own location.',
+      src: '/run/nov29b/1-result-192m.jpg',
+      alt: 'Result screen: three numbered clues on the street sign and house number, and the stranger’s best guess landed 192 metres from where the photo was taken',
     },
     {
       step: 'Hide',
